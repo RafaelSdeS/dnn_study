@@ -108,7 +108,7 @@
 
 \begin{frame}{Metodologia: Experimento}
   \begin{itemize}\setlength{\itemsep}{0.35em}
-    \item \textbf{Dados:} Tiny ImageNet~\cite{tiny}: 100 mil imagens 64\by64, 200 classes; top-1 em 10 mil imagens de teste
+    \item \textbf{Dados:} Tiny ImageNet~\cite{tiny}: 100 mil imagens 64\by64, 200 classes; top-1 em 10 mil imagens de teste. CIFAR-100 para testar robustez
     \item \textbf{Um fator por vez:} pares de redes iguais exceto num fator (kernel, cabeça, stride\ldots)
     \item \textbf{Mesma receita para todas:} SGD (gradiente descendente estocástico) com momentum, sem parada antecipada
     \item \textbf{Ruído:} o mesmo treino com 3 sementes varia $\pm$0,8 p.p.; diferença menor é empate. 340 treinos ao todo
@@ -193,13 +193,13 @@
 
 \begin{frame}{Conclusões}
   \begin{itemize}\setlength{\itemsep}{0.6em}
-    \item Com cabeça GAP, kernels 2\by2 e 3\by3 custam pouca acurácia e cortam muitos MACs
+    \item Com cabeça GAP, kernels 2\by2 e 3\by3 custam pouca acurácia e cortam muitos MACs; com FC, o 2\by2 perde mais porque generaliza pior
     \item O que mais pesa é o resto da rede: stride da primeira conv e duas convs por estágio recuperam a perda
     \item Uma rede só com 2\by2 chega a 60,5\,\%, acima da VGG16 (59,3\,\%)
     \item INT8 é de graça; no acelerador, F(2,3) também. Tiles maiores precisam de escalas calibradas
   \end{itemize}
   \bigskip
-  \textbf{Próximos passos:} submeter o artigo e separar se o erro do F(6,3) cresce pela sequência de convs ou pelo número delas.
+  \textbf{Próximos passos:} o teste que separa a sequência de convs F(6,3) do número delas está na fila; depois, submeter o artigo.
 \end{frame}
 
 \begin{frame}{Referências}

@@ -70,7 +70,9 @@ def early_best(runs, net):
     before EARLY_FRAC of its budget; False when that summary is not under `runs`."""
     from scripts.phase11.analyze_geometry import EARLY_FRAC
 
-    for p in sorted(runs.glob(f"phase_1[14]_*/{net}/results/{net}_summary.json")):
+    pats = (f"phase_11/phase_11_*/{net}/results/{net}_summary.json",  # Phase 11's sit under phase_11/ (ml/runtime.py:experiment_dir)
+            f"phase_14_*/{net}/results/{net}_summary.json")
+    for p in sorted(q for pat in pats for q in runs.glob(pat)):
         d = json.loads(p.read_text())
         if d.get("epochs_budget") and d["config"]["experiment"]["seed"] == 42:
             return d["epochs"] + 1 < EARLY_FRAC * d["epochs_budget"]  # epochs is 0-based

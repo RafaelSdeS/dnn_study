@@ -36,6 +36,17 @@ def test_arm_minus_fp32_and_medians(tmp_path):
     assert m.loc["f23", "median_d"] == -5.5 and m.loc["f63", "median_d"] == -20.0  # f63: only net_a's arm exists
 
 
+def test_early_best_finds_the_phase_11_cell(tmp_path):
+    """The ring of figure 01: a Phase 11 cell's FP32 run is read from its grouped dir (outputs/<runtime>/phase_11/<exp>/)."""
+    def fp32(exp_dir, net, epochs):
+        res = tmp_path / exp_dir / net / "results"
+        res.mkdir(parents=True)
+        (res / f"{net}_summary.json").write_text(json.dumps({"epochs": epochs, "epochs_budget": 500, "config": {"experiment": {"seed": 42}}}))
+    fp32("phase_11/phase_11_dropout_pretraining", "cell", 100)  # best epoch 101 of 500: early
+    fp32("phase_14_winograd_fp32", "net", 450)
+    assert wn.early_best(tmp_path, "cell") and not wn.early_best(tmp_path, "net") and not wn.early_best(tmp_path, "absent")
+
+
 def test_no_arm_yet(tmp_path, capsys):
     wn.main(tmp_path / "runs", tmp_path / "out")
     assert "no finished" in capsys.readouterr().out and not (tmp_path / "out").exists()

@@ -2674,3 +2674,16 @@ controls, the FC bullet of the introduction (+ "a perda é de generalização"),
 não por que...") and the future-work item (now: why the 2x2 body's features generalize worse with an FC head). The 2026-12-02 slide
 "Kernel ou Capacidade?" got one sentence (figure 0.92 -> 0.80 of the width so the frame fits). Not done: a pair with a more regularized
 FC head (the 2026-11-16 note: only if a reviewer asks). 22 pp, no warning; test_artigo_trim 21 passed.
+
+## Figures checked against the data; a miss of the grouping fixed (2026-11-28)
+
+Every data figure regenerated into a scratch dir (the Phase 11 / 12 / 13 analyses and `scripts.phase14.winograd_numerics`, output dirs
+redirected) and pixel-compared with the tracked PNGs: 18 of the 20 the article and the 2026-12-02 slides use are identical, and the 16
+tables are byte-identical. Figure 27 (and the unused 02) lacked the seed dots on the FC + BN bars -- drawn before that column's seeds
+43 / 44 landed; the bars (3-seed means) are unchanged and the caption already says "pontos: cada seed" -- so both were redrawn; 01 differed
+only in the labels' text antialiasing (<= 12 / 255) and was redrawn too. Figure 22 was not regenerated (it needs the checkpoints, PCAD
+only; its 9 cells have not changed since 2026-10-26). The regeneration also caught a miss of the grouping above:
+`scripts/phase14/winograd_numerics.early_best` globbed `phase_1[14]_*/<net>/`, so the two Phase 11 cells' FP32 summaries were no longer
+found and figure 01's "inflated by QAT" ring (AlexNet 3x3, original layout) would have silently vanished at the next rerun. Fixed (it now
+reads `phase_11/phase_11_*/` and `phase_14_*/`) with `test_early_best_finds_the_phase_11_cell`; after the fix the figure regenerates
+pixel-identical to the tracked one. A sweep of every other `glob` / `rglob` under `scripts/` and `ml/` found no other flat-path pattern.
