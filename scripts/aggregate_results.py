@@ -1,7 +1,8 @@
 """Aggregate per-model summary JSONs from a `scripts.cluster submit-sweep` run into one CSV.
 
 Each sweep job runs a single model and writes its own results/{model}_summary.json under
-{runtime.root}/{experiment}/{model}/results/ (see ml/runtime.py's make_model_runs). Reading those
+{runtime.root}/{experiment}/{model}/results/ (phase_11_*: {runtime.root}/phase_11/{experiment}/; see ml/runtime.py's
+experiment_dir). Reading those
 back — rather than relying on scripts/train.py's own {experiment}_comparison.csv, which each job
 merges its row into but two jobs finishing at once can still race on — is the source of truth.
 """
@@ -13,15 +14,16 @@ from pathlib import Path
 
 import pandas as pd
 
-from ml import expand_path, load_profile
+from ml import expand_path, experiment_dir, load_profile
 
 
 def aggregate(experiment: str, runtime: str) -> Path:
     runtime_cfg = load_profile(runtime, "runtime")
     root = expand_path(runtime_cfg.get("root"), default="outputs/pcad") or Path("outputs/pcad")
-    summary_paths = sorted((root / experiment).glob("*/results/*_summary.json"))
+    exp_dir = experiment_dir(root, experiment)
+    summary_paths = sorted(exp_dir.glob("*/results/*_summary.json"))
     if not summary_paths:
-        raise FileNotFoundError(f"No summary JSONs found under {root / experiment}/*/results/")
+        raise FileNotFoundError(f"No summary JSONs found under {exp_dir}/*/results/")
 
     rows = [json.loads(p.read_text()) for p in summary_paths]
     # curated cross-model roll-up belongs in the tracked results/ tree, not in raw outputs/

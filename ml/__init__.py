@@ -28,7 +28,7 @@ from .reporting import (
 )
 from .runtime import (
     set_global_seed, build_runtime_paths, resolve_dataset_train_path, expand_path, capture_provenance, dataset_fingerprint,
-    load_runtime_root, RuntimePaths, load_profile, ensure_dataset_path, make_model_runs, save_resolved_config,
+    load_runtime_root, RuntimePaths, load_profile, ensure_dataset_path, experiment_dir, make_model_runs, save_resolved_config,
 )
 from .quantization_advanced import (
     make_qconfig,

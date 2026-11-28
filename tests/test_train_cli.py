@@ -118,3 +118,10 @@ def test_a_run_whose_int8_does_not_reproduce_its_qat_fails_the_job(monkeypatch, 
             train.main()
     else:
         assert train.main() == 0
+
+
+def test_phase_11_runs_are_grouped_under_phase_11(tmp_path):
+    from ml.runtime import make_model_runs
+
+    assert make_model_runs(tmp_path, "phase_11_kernel_head_bn", "m")[0] == tmp_path / "phase_11" / "phase_11_kernel_head_bn" / "m"
+    assert make_model_runs(tmp_path, "phase_13_hybrids", "m")[0] == tmp_path / "phase_13_hybrids" / "m"

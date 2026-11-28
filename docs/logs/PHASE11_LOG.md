@@ -2615,3 +2615,22 @@ Article (2026-11-22): `report/artigo_kernel/artigo_kernel.tex` carries the 3-see
 (AlexNet with BN 0.73 -> 0.79 FP32, INT8 0.69 -> 0.85; `tab:ruido` now one row for AlexNet and VGG16, ±0,8 / ±0,5; the text's ±0,7 -> ±0,8 and ±0,4 -> ±0,5), 166 main-study runs
 (`tab:blocos`, total 338 with Phase 14's 94), 140 unmarked INT8 runs (166 - 26 marked; the article's 126 was the 2026-11-14 count of 152 runs, stale since the 6 FC controls and FC + BN seeds 43 / 44 -- checked 2026-11-22 against `all_runs.csv`: 126 at 9653625, 140 now; range -0.40..+0.58 and median +0.04 unchanged; training GPUs read from `resolved_config.json:provenance_history`: 105 RTX 4090 / 35 GTX 1080 Ti / 26 RTX 4060 Ti). `scripts.phase13.{hybrids,bottleneck_fire}` rerun
 for the band: `02_caminho` (the + BN step is now the 3-seed FC + BN column, 52.2 %, +8.1) and the two figures' band note redrawn; their contrasts unchanged.
+
+## Run dirs grouped under phase_11/ (2026-11-28)
+
+The TODO's optional item, done now that no Phase 11 job is queued (`squeue` empty): the 26 flat `outputs/pcad/phase_11_*` experiment dirs
+moved to `outputs/pcad/phase_11/phase_11_*/` (the experiment dir keeps its full slug, so a grep for an experiment name still finds its runs,
+and `build_runs_index` still reads the experiment from the model dir's parent). One rule, in one place: `ml/runtime.py:experiment_dir(root,
+experiment)` returns `<root>/phase_11/<experiment>` for a `phase_11_*` name and `<root>/<experiment>` otherwise; `make_model_runs` (so
+`scripts/train.py`, its `refuse_foreign_run_dir` and the Phase 9 scripts), `scripts/aggregate_results.py` and
+`scripts/phase11/analyze_geometry.py` (`load` reads both `<root>/` and `<root>/phase_11/`, since `archive_adamw_recipe/` keeps its flat
+`phase_11_*` dirs; `healthy_run`) go through it, so Phases 12 / 13, which read Phase 11 through `load`, follow. `.gitignore`'s VGG16 FC-head
+`qat_*.pth.gz` pattern (over GitHub's 100 MB) moved with the dirs -- without it the next commit would have tried to add them.
+Laptop: `git mv --sparse` per dir, 2145 renames (1989 checked out + the 156 sparse-hidden `qat_*.pth.gz`, still hidden at the new path), the
+gitignored training logs moved with them (2321 files under `phase_11/`). The same loader counts before and after: 166 Phase 11 runs (166 / 166
+planned done), 39 Phase 12, 39 Phase 13, 166 FP32 logs found, `convergence` misses none, `healthy_run` unchanged. Tests: `test_train_cli`
+(+ `test_phase_11_runs_are_grouped_under_phase_11`), `test_build_runs_index` (the live run of the archive test now grouped),
+`test_phase11_figures` (the fake tree uses `experiment_dir`), `test_phase13_bottleneck_fire`, `test_config` pass; `test_phase11_runs` 169
+passed, 1 failed -- `phase_11_families/mobilenetv2`'s `agreement_qat_int8` 0.8885 < 0.90, the known guard failure (Phase 12 / TODO
+"2026-11-17"), the same data before the move. `runs_index.csv` rebuilt (the 54 sparse-hidden archive rows merged back from git): the same 711
+rows with the new paths, + 4 of Phase 14's every2 arm. No figure or table redrawn: none carries a run path (`all_runs.csv` drops `results`).

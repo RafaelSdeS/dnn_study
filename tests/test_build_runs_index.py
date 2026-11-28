@@ -47,13 +47,15 @@ def test_build_index_covers_all_four_layouts(tmp_path):
 
 def test_runs_under_a_superseded_archive_get_no_phase(tmp_path):
     """A run moved under an archive holding SUPERSEDED.md keeps its experiment name but loses its phase, so a
-    phase_11 filter returns only the current runs; the same layout outside the archive is a normal phase_11 row."""
+    phase_11 filter returns only the current runs; a live one (grouped under phase_11/, ml/runtime.py:experiment_dir) is a
+    normal phase_11 row with the same experiment name."""
     root = tmp_path / "outputs"
-    for parent in (root / "pcad" / "archive_adamw_recipe", root / "pcad"):
+    for parent in (root / "pcad" / "archive_adamw_recipe", root / "pcad" / "phase_11"):
         d = parent / "phase_11_kernel_head_bn" / "alexnet_k3x3_stride2_2pool2x2_map8_gap_bn" / "results"
         d.mkdir(parents=True)
         (d / "alexnet_k3x3_stride2_2pool2x2_map8_gap_bn_summary.json").write_text(json.dumps({"best_val_top1": 1.0}))
     (root / "pcad" / "archive_adamw_recipe" / "SUPERSEDED.md").write_text("old recipe\n")
 
     rows = sorted(build_index(root), key=lambda r: r["superseded"])
-    assert [(r["phase"], r["superseded"]) for r in rows] == [("phase_11", ""), ("", "archive_adamw_recipe")]
+    assert [(r["phase"], r["superseded"], r["experiment"]) for r in rows] == [
+        ("phase_11", "", "phase_11_kernel_head_bn"), ("", "archive_adamw_recipe", "phase_11_kernel_head_bn")]

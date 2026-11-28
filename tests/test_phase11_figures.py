@@ -11,6 +11,7 @@ import pytest
 
 from configs.loader import load_config
 from ml.quantization import QUANT_PROTOCOL
+from ml.runtime import experiment_dir
 
 matplotlib.use("Agg")
 EXPERIMENTS = sorted(p.stem for p in (Path(__file__).resolve().parents[1] / "configs/experiments").glob("phase_11_*.yaml"))
@@ -41,7 +42,7 @@ def _fake_runs(root, keep, experiments=EXPERIMENTS):
         for m in cfg["models"]:
             if not keep(exp, m):
                 continue
-            run = root / exp / m
+            run = experiment_dir(root, exp) / m  # the real layout: phase_11_* under phase_11/
             (run / "results").mkdir(parents=True)
             (run / "logs").mkdir()
             fp32 = 30 + 20 * rng.random()
@@ -90,7 +91,7 @@ def test_every_phase_11_figure_renders(tmp_path, monkeypatch, subset):
     # one row per planned run of the yamls, each fake run found as done (whichever experiment holds it)
     status = pd.read_csv(tables / "design_status.csv")
     assert len(status) == sum(len(load_config(f"experiments/{e}.yaml")["models"]) for e in EXPERIMENTS)
-    assert status.done.sum() == len(list(runs.glob("*/*")))
+    assert status.done.sum() == len(list(runs.glob("phase_11/*/*")))
     if subset != "design":  # a half-finished queue: whatever has data renders, the rest is skipped, nothing crashes
         assert {"01_kernel_original_layout.png", "13_pareto_accuracy_cost.png", "14_main_factorial_grid.png"} <= written
 

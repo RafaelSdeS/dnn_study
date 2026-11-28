@@ -1,4 +1,4 @@
-"""The real Phase 11 runs in the repo (the tracked files under outputs/pcad/phase_11_*, synced from PCAD) are what the
+"""The real Phase 11 runs in the repo (the tracked files under outputs/pcad/phase_11/phase_11_*, synced from PCAD) are what the
 protocol says they are -- checked on the data, not the code: the protocol it ran, the commit, the budget, the INT8
 guards, the files the analysis reads. A run that fails here must not reach a figure. Skips while no run is synced; runs
 on an older QUANT_PROTOCOL (waiting for a re-evaluation or archival) are listed as a warning, not checked."""
@@ -16,7 +16,7 @@ from configs.loader import load_config
 from ml.quantization import QUANT_PROTOCOL
 
 ROOT = Path(__file__).resolve().parents[1]
-SUMMARIES = sorted(ROOT.glob("outputs/pcad/phase_11_*/*/results/*_summary.json"))
+SUMMARIES = sorted(ROOT.glob("outputs/pcad/phase_11/phase_11_*/*/results/*_summary.json"))
 CURRENT = [p for p in SUMMARIES if json.loads(p.read_text()).get("quant_protocol") == QUANT_PROTOCOL]
 CHANCE_TOP1 = 100 / 200
 

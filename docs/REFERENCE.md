@@ -36,7 +36,7 @@ partition that trained it so its FP32/QAT numbers reproduce exactly. Phase 11's 
 `*.pth`/log from all three runtimes, at the same relative path under `~/dnn_study`. Fetch one when
 needed: `rsync -avP rsdsouza@gppd-hpc.inf.ufrgs.br:dnn_study/<relpath> <relpath>`. Before deleting
 a checkpoint on either side, compare by md5, not size — same-model checkpoints have identical sizes.
-What the laptop does hold (checked 2026-11-24): only training logs, all md5-identical on PCAD -- 332 of the live `phase_11_*`
+What the laptop does hold (checked 2026-11-24): only training logs, all md5-identical on PCAD -- 332 of the live `phase_11/phase_11_*`
 runs and 61 of `archive_adamw_recipe/`. Keep them: figures 18 / 19 / 29 (`scripts/phase11/design_figures.py:curve()`) draw from
 them and silently drop a curve whose log is missing, and `convergence.csv` reads a log once (it keeps the row afterwards); bring a
 new run's `logs/` with its sync. The other archives' logs (83, `archive_{old_init,qat_bnfreeze,quantized_logits_qat,unfused_qat}`,
@@ -48,7 +48,9 @@ read by no script) were deleted 2026-11-24. The INT8 artifacts over GitHub's lim
 `results/figures_generated/`, `outputs/*/` **and `configs/experiments/`**. The experiment name
 *is* the output directory name (`outputs/<runtime>/<experiment>/<model>/`), so keeping the
 config filenames on the same slug is what stops the naming drift from coming back — rename the
-experiment, not the folder it produced.
+experiment, not the folder it produced. Phase 11's 26 experiments sit one level down, under
+`outputs/<runtime>/phase_11/<experiment>/` (grouped 2026-11-28; `ml/runtime.py:experiment_dir` is the only
+place that rule lives, so `make_model_runs`, `aggregate_results` and `analyze_geometry.load` follow it).
 
 **One canonical result per model+phase+protocol.** Two runs of the same model under the *same*
 protocol: keep the one with more completed epochs before early stopping. A run under a
@@ -398,7 +400,7 @@ outputs/                  # Raw per-run artifacts & logs — exactly three child
                           #   flat {arch}_best.pth + {arch}_meta.json per phase slug
 ```
 
-Per-run layout under `outputs/<runtime>/<experiment>/<model>/`: `checkpoints/`, `logs/`,
+Per-run layout under `outputs/<runtime>/<experiment>/<model>/` (Phase 11: `outputs/<runtime>/phase_11/<experiment>/<model>/`): `checkpoints/`, `logs/`,
 `tensorboard/`, `results/` (that innermost `results/` is the raw per-model summary JSON — the
 curated tree is the top-level `results/`; `scripts/aggregate_results.py` reads the former and
 writes the latter).

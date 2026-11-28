@@ -1,7 +1,7 @@
 """Phase 11 tables + figure 12, from the raw per-run summaries; also the shared loader and plot helpers of
 scripts/phase11/{plot_kernel_comparison,factor_effects,design_figures}.py.
 
-Reads every outputs/pcad/phase_11_*/<model>/results/*_summary.json -- the live experiments of
+Reads every outputs/pcad/phase_11/phase_11_*/<model>/results/*_summary.json -- the live experiments of
 configs/experiments/phase_11_*.yaml (seeds 43/44 in the *_seed43/_seed44 ones), never outputs/pcad/archive_* -- and writes
   results/phase_11_geometry_analysis/{all_runs,main_grid,kernel_geometry,convergence}.csv
   results/figures_generated/phase_11_kernel_size_comparison/12_quantization_drop_where.png
@@ -32,12 +32,13 @@ from matplotlib.table import Table
 from matplotlib.text import Text
 
 from ml.plotting import BLUE, RED, TEXT_PRIMARY, TEXT_SECONDARY, apply_report_style
+from ml.runtime import experiment_dir
 
 ROOT = Path(__file__).resolve().parents[2]
 TABLES = ROOT / "results/phase_11_geometry_analysis"
 FIGS = ROOT / "results/figures_generated/phase_11_kernel_size_comparison"
 RUNS = (ROOT / "outputs/pcad", ROOT / "outputs/local")  # every runtime a run can come from (CLAUDE.md "Layout")
-ARCHIVE = RUNS[0] / "archive_adamw_recipe"  # the superseded AdamW-recipe runs, same phase_11_*/<model>/results layout
+ARCHIVE = RUNS[0] / "archive_adamw_recipe"  # the superseded AdamW-recipe runs, flat phase_11_*/<model>/results (not grouped)
 
 BASE_KEY = "alexnet_k11-5-3_stride4_3pool3x3_map1_fcdrop_nobn"  # torchvision's AlexNet, unadapted (1x1 map at 64 px), from scratch
 BASE_LABEL = "AlexNet original sem adaptar (mapa 1×1)"
@@ -76,7 +77,9 @@ def load(*roots: Path, prefix: str = "phase_11_") -> pd.DataFrame:
     from ml.quantization import QUANT_PROTOCOL
 
     rows = []
-    for p in sorted(q for r in (roots or RUNS) for q in r.glob(f"{prefix}*/*/results/*_summary.json")):
+    # a live root holds phase_11_* under phase_11/ (ml/runtime.py:experiment_dir), ARCHIVE holds them flat: read both
+    dirs = {d for r in (roots or RUNS) for d in (r, experiment_dir(r, prefix).parent)}
+    for p in sorted(q for d in dirs for q in d.glob(f"{prefix}*/*/results/*_summary.json")):
         d = json.loads(p.read_text())
         prov, key = d["config"]["provenance"], p.parents[1].name
         post_fix = d.get("quant_protocol") == QUANT_PROTOCOL
@@ -218,7 +221,7 @@ def healthy_run():
     from ml.quantization import QUANT_PROTOCOL
 
     for root in RUNS:
-        p = root / "phase_11_input224" / HEALTHY_KEY / "results" / f"{HEALTHY_KEY}_summary.json"
+        p = experiment_dir(root, "phase_11_input224") / HEALTHY_KEY / "results" / f"{HEALTHY_KEY}_summary.json"
         if p.exists():
             d = json.loads(p.read_text())
             if d.get("quant_protocol") == QUANT_PROTOCOL:

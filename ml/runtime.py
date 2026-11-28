@@ -166,9 +166,19 @@ def ensure_dataset_path(runtime_cfg: dict[str, Any]) -> Path:
     return Path(dataset_path) / "tiny-imagenet-200" / "train"
 
 
+GROUPED_PHASE = "phase_11"  # its experiments live under <root>/phase_11/<experiment>/ (26 dirs, grouped 2026-11-28)
+
+
+def experiment_dir(root: Path, experiment_name: str) -> Path:
+    """<root>/<experiment>, or <root>/phase_11/<experiment> for a phase_11_* experiment."""
+    if experiment_name.startswith(GROUPED_PHASE + "_"):
+        return root / GROUPED_PHASE / experiment_name
+    return root / experiment_name
+
+
 def make_model_runs(root: Path, experiment_name: str, model_name: str) -> tuple[Path, Path, Path, Path, Path]:
-    """Create <root>/<experiment>/<model>/{checkpoints,logs,tensorboard,results}; returns (run_root, *those)."""
-    run_root = root / experiment_name / model_name
+    """Create <experiment_dir>/<model>/{checkpoints,logs,tensorboard,results}; returns (run_root, *those)."""
+    run_root = experiment_dir(root, experiment_name) / model_name
     checkpoints = run_root / "checkpoints"
     logs = run_root / "logs"
     tensorboard = run_root / "tensorboard"
