@@ -2640,3 +2640,37 @@ the 19 moved aside, `git pull --ff-only` to `bd06869` (git renamed the 2145 trac
 tensorboard) moved old -> new with `mv -n` (0 left, the 26 old dirs removed empty), the 140 PCAD copies put back at the new paths (cmp identical) and
 the 19 cmp-identical to the checkout (copies deleted). 3649 files / 230,497,716 KB under Phase 11 before and after, and `git status` the same 692
 lines but for the path (and the every2 files, now tracked).
+
+## Why the 2x2 loses with FC, at 3 seeds: generalization, not fit (2026-11-28)
+
+Front C of 2026-11-16 redone now that the FC + BN column has 3 seeds (no new run). Final FP32 train accuracy = the last epoch's
+training-mode top-1 (AutoAugment on, Dropout on where there is one) from `convergence.csv`, and for the width controls (not in the core
+design `convergence` reads) from their logs (`outputs/pcad/phase_11/phase_11_kernel_controls*/<key>/logs/<key>.log`, `LOG_EPOCH`);
+test = FP32 test top-1 from `all_runs.csv`. AlexNet, 64 px layout (stride 2, map 8) unless noted; means over seeds.
+
+| head | seeds | train 2x2 / 3x3 (%) | test 2x2 / 3x3 (%) | test 2x2 - 3x3 (pp) |
+|---|---|---|---|---|
+| GAP + BN | 3 | 57.8 / 73.6 | 52.58 / 53.81 | -1.23 |
+| GAP + BN, 2x2 w150 vs 3x3 | 3 | 70.6 / 73.6 | 53.83 / 53.81 | +0.02 |
+| GAP + BN, 2x2 vs 3x3 w67 | 3 | 57.8 / 59.8 | 52.58 / 52.59 | -0.01 |
+| FC + Dropout + BN | 3 | 96.5 / 97.6 | 45.65 / 50.68 | -5.04 |
+| FC + Dropout + BN, 2x2 w150 vs 3x3 | 3 | 97.8 / 97.6 | 48.02 / 50.68 | -2.66 |
+| FC + Dropout + BN, 2x2 vs 3x3 w67 | 3 | 96.5 / 96.1 | 45.65 / 47.55 | -1.91 |
+| FC + Dropout, no BN | 3 | 95.7 / 97.7 | 39.60 / 42.87 | -3.27 |
+| FC, no Dropout, no BN | 1 | 99.6 / 99.8 | 34.61 / 38.05 | -3.44 |
+| GAP, no BN | 1 | 56.0 / 74.1 | 48.60 / 50.43 | -1.83 |
+| FC + Dropout, no BN, original layout (map 1x1) | 1 | 84.3 / 88.8 | 27.82 / 31.52 | -3.70 |
+| GAP, no BN, original layout (map 1x1) | 1 | 44.3 / 71.6 | 33.23 / 31.84 | +1.39 |
+| two per stage, FC + BN | 1 | 98.8 / 98.5 | 56.89 / 58.90 | -2.01 |
+| two per stage, GAP + BN | 1 | 90.8 / 97.0 | 57.25 / 55.87 | +1.38 |
+
+The 2026-11-16 reading holds at 3 seeds and the width controls make it sharper: with GAP the nets are far from fitting the (augmented)
+training set and both train and test follow capacity (the widened 2x2 trains at 70.6 %, the narrowed 3x3 at 59.8 %; test ties); with
+the FC head (~55M parameters) both nearly memorize it, the widened 2x2 even trains above the 3x3 (97.8 vs 97.6 %) and still tests
+2.66 pp under it -- the loss is generalization, so capacity does not fix it. FC without Dropout (99.6 / 99.8 % train, -3.44) rules out
+Dropout; the 1x1 map (the FC head sees no position: -3.70 with FC, +1.39 with GAP) rules out the spatial information FC keeps and GAP
+drops. The seed spread of the train accuracy is <= 0.5 pp in every 3-seed cell (0.5 = the widened GAP 2x2, 70.4-70.9). Article: one paragraph in `sec:controles` after the FC
+controls, the FC bullet of the introduction (+ "a perda é de generalização"), the limitation ("vem do kernel e é de generalização, mas
+não por que...") and the future-work item (now: why the 2x2 body's features generalize worse with an FC head). The 2026-12-02 slide
+"Kernel ou Capacidade?" got one sentence (figure 0.92 -> 0.80 of the width so the frame fits). Not done: a pair with a more regularized
+FC head (the 2026-11-16 note: only if a reviewer asks). 22 pp, no warning; test_artigo_trim 21 passed.
