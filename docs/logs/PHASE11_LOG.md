@@ -2634,3 +2634,9 @@ planned done), 39 Phase 12, 39 Phase 13, 166 FP32 logs found, `convergence` miss
 passed, 1 failed -- `phase_11_families/mobilenetv2`'s `agreement_qat_int8` 0.8885 < 0.90, the known guard failure (Phase 12 / TODO
 "2026-11-17"), the same data before the move. `runs_index.csv` rebuilt (the 54 sparse-hidden archive rows merged back from git): the same 711
 rows with the new paths, + 4 of Phase 14's every2 arm. No figure or table redrawn: none carries a run path (`all_runs.csv` drops `results`).
+PCAD, the same day (after `c0d9159` / `bd06869` were pushed; `squeue` empty): the pull would have stopped on the 140 `qat_*.pth.gz` PCAD holds
+modified in the old dirs (its re-evaluated copies) and on the 19 every2 files it had untracked, so the 140 were copied aside and `git checkout --`,
+the 19 moved aside, `git pull --ff-only` to `bd06869` (git renamed the 2145 tracked files), then the 1504 files git does not track (`*.pth`, logs,
+tensorboard) moved old -> new with `mv -n` (0 left, the 26 old dirs removed empty), the 140 PCAD copies put back at the new paths (cmp identical) and
+the 19 cmp-identical to the checkout (copies deleted). 3649 files / 230,497,716 KB under Phase 11 before and after, and `git status` the same 692
+lines but for the path (and the every2 files, now tracked).
