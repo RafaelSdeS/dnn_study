@@ -343,3 +343,7 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   ±2 pp of every2 (2.5x the ±0.8 seed band; both arms have one seed) = the count, not the chain; otherwise both, reported as the gap.
   Caveat for the text either way: firsthalf also moves every F(6,3) conv to the first half of the net (the larger maps), which every2
   spreads over the whole depth, so "chained" comes with "early".
+  *Queued 2026-11-28:* PCAD pulled `2e41b55` (ff, code clean); FP32 of both nets copied from `phase_14_winograd_fp32` (cmp-identical, the
+  same checkpoint every2 used); bridge `~/winograd_bridge_m7` f44da9a (BRIDGE_COMMIT.json, clean); dry-run `--exclude tupi4`. Jobs
+  **841757** (resnet18_fpga) and **841758** (vgg13_fpga), `tupi_4090`. Check: the Slurm `.err` must say `wino_on=firsthalf: 9 conv(s)
+  back to exact` (resnet18) / `5` (vgg13) -- every2's line is in `outputs/pcad/logs/phase_14_winograd_f63_every2_pack/*.err`, not the run's log.
