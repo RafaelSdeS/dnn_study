@@ -20,6 +20,7 @@
 \usepackage{multirow}
 \usepackage{xcolor}
 \usepackage{placeins}
+\usepackage{url}
 
 \graphicspath{{../../results/figures_generated/}}
 \newcommand{\pendente}[1]{\textcolor{red}{[#1]}}
@@ -39,16 +40,16 @@
 
 \author{
 \IEEEauthorblockN{Rafael Silva de Souza}
-\IEEEauthorblockA{Curso de Engenharia de Computação \\
-Bolsista do CNPq -- Brasil \\
+\IEEEauthorblockA{Bolsista do CNPq -- Brasil \\
 Instituto de Informática \\
 Universidade Federal do Rio Grande do Sul (UFRGS) \\
+Porto Alegre, Brasil \\
 rafael.souza@inf.ufrgs.br}
 \and
 \IEEEauthorblockN{Mateus Grellert da Silva}
-\IEEEauthorblockA{Professor Adjunto, Orientador \\
-Instituto de Informática \\
+\IEEEauthorblockA{Instituto de Informática \\
 Universidade Federal do Rio Grande do Sul (UFRGS) \\
+Porto Alegre, Brasil \\
 mateus.grellert@inf.ufrgs.br}
 }
 
@@ -59,18 +60,16 @@ mateus.grellert@inf.ufrgs.br}
 
 \begin{abstract}
 O algoritmo de Winograd faz convoluções com menos multiplicações, mas só compensa com kernels pequenos, como 2\by2 e 3\by3, enquanto
-redes clássicas, como a AlexNet, usam kernels bem maiores. Este artigo mede quanto custa trocar esses kernels e como recuperar a
-acurácia perdida. Para isso, fizemos 340 treinos no Tiny ImageNet e no CIFAR-100, quase todos com uma única receita e mudando um fator
-de cada vez, e avaliamos cada rede em FP32 e em INT8. O custo depende da rede e do classificador. Com classificador GAP e BatchNorm,
-passar de 3\by3 para 2\by2 custa de 1,0 a 2,4 pontos percentuais (p.p.) na AlexNet, na VGG16 e na ResNet-18. Na AlexNet com GAP, essa
-perda some quando as duas redes têm a mesma capacidade, e a rede inteira em 2\by2 fica só 0,5 p.p. abaixo dos kernels originais, com
-69\% menos multiplicações; com classificador totalmente conectado, a mesma AlexNet perde 6,6 p.p. (3 seeds), e o 2\by2 fica de 1,9 a
-2,7 p.p. abaixo do 3\by3 mesmo com o mesmo custo nas convoluções. O stride da primeira
-camada pesa mais que o kernel (mediana de $+$9,7 p.p.), duas convoluções pequenas por estágio recuperam a perda, e a quantização para
-INT8 quase não muda a acurácia. Com isso, uma AlexNet só com kernels 2\by2 chega a 60,63\% em INT8, contra 59,45\% da VGG16 (médias de
-3 seeds), com um sexto dos parâmetros. Por fim, simulamos a aritmética de um acelerador Winograd em FPGA em 16 redes: o F(2,3) custa
-0,2 p.p. (mediana), o F(4,3) custa 6,3 p.p., e o F(6,3) derruba seis das redes profundas para perto do acaso. Com as escalas calibradas
-do circuito, porém, o F(4,3) custa 0,8 p.p. e o F(6,3), 4,6 p.p., e nenhuma rede cai para perto do acaso.
+redes clássicas, como a AlexNet, usam kernels maiores. Medimos quanto custa trocar esses kernels e como recuperar a
+acurácia perdida, com 340 treinos no Tiny ImageNet e no CIFAR-100, quase todos com uma única receita, mudando um fator por vez, em
+FP32 e em INT8. Com classificador GAP e BatchNorm, passar de 3\by3 para 2\by2 custa de 1,0 a 2,4 pontos percentuais (p.p.) na AlexNet,
+na VGG16 e na ResNet-18; na AlexNet, essa perda some quando as duas redes têm a mesma capacidade, e a rede inteira em 2\by2 fica só
+0,5 p.p. abaixo dos kernels originais, com 69\% menos multiplicações. Com classificador totalmente conectado, a mesma AlexNet perde
+6,6 p.p., e o 2\by2 perde mesmo com o custo das convoluções igualado. O stride da primeira camada pesa mais que o kernel, duas
+convoluções pequenas por estágio recuperam a perda, e a quantização INT8 quase não muda a acurácia: uma AlexNet só com kernels 2\by2
+chega a 60,63\% em INT8, contra 59,45\% da VGG16 (médias de 3 seeds), com um sexto dos parâmetros. Na aritmética simulada de um
+acelerador Winograd em FPGA, a perda mediana em 16 redes é de 0,2 p.p. com F(2,3) e de 6,3 p.p. com F(4,3), e o F(6,3) leva seis
+redes profundas para perto do acaso; com as escalas calibradas do circuito, as perdas caem para 0,8 e 4,6 p.p., sem nenhum colapso.
 \end{abstract}
 
 \section{Introdução}
@@ -446,7 +445,8 @@ mostram as curvas de treino e de QAT.
 \subsection{Reprodutibilidade}
 
 Fixamos as seeds, usamos convoluções determinísticas e versões fixas das dependências. Cada treino registra a versão do código, a GPU, a CPU e uma assinatura do conjunto de dados. Testes automáticos passam todas as redes do estudo principal por QAT e
-INT8 e conferem o resultado contra a definição da literatura.
+INT8 e conferem o resultado contra a definição da literatura. O código, as configurações e os resultados de cada treino, com os scripts
+que geram as tabelas e as figuras deste artigo, estão em \url{https://github.com/RafaelSdeS/dnn_study}.
 
 O treino FP32 das redes do estudo principal rodou em RTX 4090 (105), GTX 1080 Ti (35) e RTX 4060 Ti (26). Para o resultado não depender
 da máquina, desligamos o TF32, modo de GPUs recentes que troca precisão por velocidade. Medimos que a mesma seed, na mesma GPU, retreina
@@ -838,7 +838,7 @@ quase todas vêm logo após outra convolução F(6,3). Com F(6,3) em só uma con
 cada convolução exata reduz o erro (para 0,6 a 0,7 vezes), e os observadores ficam no máximo 1,8 vezes acima do sinal. Na GoogLeNet, depois das três
 primeiras, toda convolução F(6,3) vem logo após uma convolução 1\by1 exata, que também reduz o erro (para 0,8 vezes). O acúmulo também some quando os
 observadores se calibram nas ativações limpas da rede FP32 ou usam o percentil 99,9 em vez do máximo. Em nenhum desses casos, porém, a ResNet-18 e a
-VGG-13 saem do acaso no início do QAT (no máximo 7,8\%). Repetimos essas medidas com três sementes e em dois tipos de processador, e as conclusões
+VGG-13 saem do acaso no início do QAT (no máximo 7,8\%). Repetimos essas medidas com três seeds e em dois tipos de processador, e as conclusões
 não mudam. Para saber se o QAT as recupera, como recupera a GoogLeNet, treinamos as duas com F(6,3) em uma convolução a cada duas. Depois das 50 épocas,
 a ResNet-18 chega a 44,51\% e a VGG-13, a 46,17\%, contra 0,56\% e 0,48\% com F(6,3) em todas as convoluções e 59,22\% e 58,37\% em FP32 (uma seed).
 As convoluções exatas entre as F(6,3), portanto, evitam o colapso também depois do QAT, mas as duas redes ainda perdem 14,7 e 12,2 p.p. Esse braço
@@ -924,9 +924,6 @@ A. Lavin and S. Gray, ``Fast algorithms for convolutional neural networks,'' in 
 \bibitem{barabasz2020error}
 B. Barabasz, A. Anderson, K. M. Soodhalter, and D. Gregg, ``Error analysis and improving the accuracy of Winograd convolution for deep neural networks,'' \textit{ACM Transactions on Mathematical Software}, vol. 46, no. 4, Art. 37, 2020.
 
-\bibitem{schmitz2026multicore}
-T. H. Schmitz, L. Picinin, P. T. L. Pereira, and M. Grellert, ``A multi-core Winograd F(2,3) FPGA accelerator with low on-chip memory footprint for VGG16 convolution,'' in \textit{Proc. Symposium on Integrated Circuits and Systems Design (SBCCI)}, 2026.
-
 \bibitem{krizhevsky2012imagenet}
 A. Krizhevsky, I. Sutskever, and G. E. Hinton, ``ImageNet classification with deep convolutional neural networks,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, 2012.
 
@@ -950,6 +947,9 @@ R. Wightman, H. Touvron, and H. Jégou, ``ResNet strikes back: An improved train
 
 \bibitem{radosavovic2019network}
 I. Radosavovic, J. Johnson, S. Xie, W.-Y. Lo, and P. Dollár, ``On network design spaces for visual recognition,'' in \textit{Proc. IEEE/CVF International Conference on Computer Vision (ICCV)}, 2019.
+
+\bibitem{jacob2018quantization}
+B. Jacob \textit{et al.}, ``Quantization and training of neural networks for efficient integer-arithmetic-only inference,'' in \textit{Proc. IEEE Conf. Computer Vision and Pattern Recognition (CVPR)}, 2018.
 
 \bibitem{le2015tiny}
 Y. Le and X. Yang, ``Tiny ImageNet visual recognition challenge,'' Stanford CS231N Report, 2015.
@@ -987,23 +987,23 @@ K. He, X. Zhang, S. Ren, and J. Sun, ``Delving deep into rectifiers: Surpassing 
 \bibitem{micikevicius2018mixed}
 P. Micikevicius \textit{et al.}, ``Mixed precision training,'' in \textit{International Conference on Learning Representations (ICLR)}, 2018.
 
+\bibitem{iandola2016squeezenet}
+F. N. Iandola, S. Han, M. W. Moskewicz, K. Ashraf, W. J. Dally, and K. Keutzer, ``SqueezeNet: AlexNet-level accuracy with 50x fewer parameters and $<$0.5MB model size,'' \textit{arXiv preprint arXiv:1602.07360}, 2016.
+
 \bibitem{wu2019convolution}
 S. Wu, G. Wang, P. Tang, F. Chen, and L. Shi, ``Convolution with even-sized kernels and symmetric padding,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, 2019.
 
-\bibitem{jacob2018quantization}
-B. Jacob \textit{et al.}, ``Quantization and training of neural networks for efficient integer-arithmetic-only inference,'' in \textit{Proc. IEEE Conf. Computer Vision and Pattern Recognition (CVPR)}, 2018.
+\bibitem{li2020rethinking}
+H. Li \textit{et al.}, ``Rethinking the hyperparameters for fine-tuning,'' in \textit{International Conference on Learning Representations (ICLR)}, 2020.
 
-\bibitem{wu2020integer}
-H. Wu, P. Judd, X. Zhang, M. Isaev, and P. Micikevicius, ``Integer quantization for deep learning inference: Principles and empirical evaluation,'' \textit{arXiv preprint arXiv:2004.09602}, 2020.
+\bibitem{schmitz2026multicore}
+T. H. Schmitz, L. Picinin, P. T. L. Pereira, and M. Grellert, ``A multi-core Winograd F(2,3) FPGA accelerator with low on-chip memory footprint for VGG16 convolution,'' in \textit{Proc. Symposium on Integrated Circuits and Systems Design (SBCCI)}, 2026.
 
 \bibitem{nagel2021white}
 M. Nagel, M. Fournarakis, R. A. Amjad, Y. Bondarenko, M. van Baalen, and T. Blankevoort, ``A white paper on neural network quantization,'' \textit{arXiv preprint arXiv:2106.08295}, 2021.
 
-\bibitem{efron1993introduction}
-B. Efron and R. J. Tibshirani, \textit{An Introduction to the Bootstrap}. Chapman \& Hall, 1993.
-
-\bibitem{bouthillier2021accounting}
-X. Bouthillier \textit{et al.}, ``Accounting for variance in machine learning benchmarks,'' in \textit{Proc. Machine Learning and Systems (MLSys)}, 2021.
+\bibitem{wu2020integer}
+H. Wu, P. Judd, X. Zhang, M. Isaev, and P. Micikevicius, ``Integer quantization for deep learning inference: Principles and empirical evaluation,'' \textit{arXiv preprint arXiv:2004.09602}, 2020.
 
 \bibitem{luo2016understanding}
 W. Luo, Y. Li, R. Urtasun, and R. Zemel, ``Understanding the effective receptive field in deep convolutional neural networks,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, 2016.
@@ -1011,14 +1011,14 @@ W. Luo, Y. Li, R. Urtasun, and R. Zemel, ``Understanding the effective receptive
 \bibitem{hooker2019what}
 S. Hooker, A. Courville, G. Clark, Y. Dauphin, and A. Frome, ``What do compressed deep neural networks forget?'' \textit{arXiv preprint arXiv:1911.05248}, 2019.
 
+\bibitem{efron1993introduction}
+B. Efron and R. J. Tibshirani, \textit{An Introduction to the Bootstrap}. Chapman \& Hall, 1993.
+
+\bibitem{bouthillier2021accounting}
+X. Bouthillier \textit{et al.}, ``Accounting for variance in machine learning benchmarks,'' in \textit{Proc. Machine Learning and Systems (MLSys)}, 2021.
+
 \bibitem{kendall1938new}
 M. G. Kendall, ``A new measure of rank correlation,'' \textit{Biometrika}, vol. 30, no. 1--2, pp. 81--93, 1938.
-
-\bibitem{li2020rethinking}
-H. Li \textit{et al.}, ``Rethinking the hyperparameters for fine-tuning,'' in \textit{International Conference on Learning Representations (ICLR)}, 2020.
-
-\bibitem{iandola2016squeezenet}
-F. N. Iandola, S. Han, M. W. Moskewicz, K. Ashraf, W. J. Dally, and K. Keutzer, ``SqueezeNet: AlexNet-level accuracy with 50x fewer parameters and $<$0.5MB model size,'' \textit{arXiv preprint arXiv:1602.07360}, 2016.
 
 \end{thebibliography}
 
