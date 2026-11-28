@@ -314,3 +314,20 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   "O presente trabalho foi realizado com apoio do CNPq, Conselho Nacional de Desenvolvimento Científico e Tecnológico - Brasil" if published individually,
   "Bolsista do CNPq - Brasil" if co-authored (RN-028/2015 5.9, individual grants, adds the process number). Both reports are co-authored, so the free sentence in the
   acknowledgments became "Bolsista do CNPq -- Brasil" under the first author's name in the author block of `artigo_kernel.tex` and `ic_report.tex` (22 / 24 pp, no warning).
+- 2026-11-28: **the every2 arm is in: the exact convs in between save both nets after QAT too.** PCAD 840409 (`resnet18_fpga`, 2:26:32) and 840410
+  (`vgg13_fpga`, 1:45:54), both on tupi2, COMPLETED 0:0 on 2026-11-26; `qat_wino` 50 of 50 epochs (best epoch 41 / 44), the summaries' config says
+  `wino_on: every2`. Synced (18 files + `aggregates/phase_14_winograd_f63_every2_pack_comparison.csv`, which the laptop lacked). Test top-1:
+
+  | net | FP32 | f63 (all) | **every2** | f63c | f43 | every2 − FP32 | every2 − f63c |
+  |---|---|---|---|---|---|---|---|
+  | resnet18_fpga | 59.22 | 0.56 | **44.51** | 54.66 | 55.26 | −14.71 | −10.15 |
+  | vgg13_fpga | 58.37 | 0.48 | **46.17** | 53.78 | 53.87 | −12.20 | −7.61 |
+
+  By the rule fixed before the numbers (< 5 % = still collapses) the exact convs in between **do** stop the collapse after QAT, as the probes showed at
+  epoch 0, but the arm stays 7.6-10.2 pp under the calibrated scales: the worst-case scales still cost a lot on the F(6,3) convs that are left. The arm
+  also halves the F(6,3) convs (10 of 19 on resnet18, 5 of 10 on vgg13), so it does not separate "chained" from "how many" -- the article says so
+  (`sec:numerica`, "2x2 ou 3x3?", limitations) and the future-work item became exactly that question. (The FP32 the 2026-11-24 entry quoted as
+  59.21 / 58.39 is 59.22 / 58.37 in `phase_14_winograd_fp32`'s summaries; the table uses those.) `winograd_numerics` does not read the slug (own
+  experiment): compared by hand above. Article: abstract and the "Dados" subsection 338 -> 340 runs, `tab:blocos` + one row (Winograd 94 -> 96, total 340),
+  methods one sentence, `sec:numerica` the result + the caveat, the ResNet-18 sentence of the calibrated paragraph, "2x2 ou 3x3?", limitations, future
+  work. BEST_MODELS item 9 and the 2026-12-02 slides (340 runs, the Winograd note, next steps) too.
