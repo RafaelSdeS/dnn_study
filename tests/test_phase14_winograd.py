@@ -51,6 +51,9 @@ def test_f63_probe_helpers():
     from scripts.phase14.f63_collapse import pct, rel
 
     assert wino_mask(5, "all") == {0, 1, 2, 3, 4} and wino_mask(5, "every2") == {0, 2, 4} and wino_mask(0, "every2") == set()
+    assert wino_mask(5, "firsthalf") == {0, 1, 2} and wino_mask(0, "firsthalf") == set()
+    for n in (10, 19):  # vgg13_fpga / resnet18_fpga: firsthalf keeps every2's count, in a row
+        assert len(wino_mask(n, "firsthalf")) == len(wino_mask(n, "every2")) and wino_mask(n, "firsthalf") == set(range(len(wino_mask(n, "every2"))))
 
     class Stub(torch.nn.Module):  # stands in for a qat_wino conv: weight (cout, cin, 3, 3) and an optional bias
         def __init__(self, bias):
@@ -94,6 +97,8 @@ def test_keep_winograd():
     assert keep_winograd(net, "every2") == ["2.0"]
     assert [type(m) is Wino for m in (net[0], net[2][0], net[3])] == [True, False, True]
     assert torch.allclose(net(x), want, atol=1e-6)
+    net = torch.nn.Sequential(Wino(), torch.nn.ReLU(), torch.nn.Sequential(Wino(), torch.nn.Conv2d(4, 4, 1)), Wino())
+    assert keep_winograd(net, "firsthalf") == ["3"]  # 3 eligible: the first two stay Winograd
 
 
 def test_f63_kept_fractions():

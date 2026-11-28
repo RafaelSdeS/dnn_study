@@ -331,3 +331,15 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   experiment): compared by hand above. Article: abstract and the "Dados" subsection 338 -> 340 runs, `tab:blocos` + one row (Winograd 94 -> 96, total 340),
   methods one sentence, `sec:numerica` the result + the caveat, the ResNet-18 sentence of the calibrated paragraph, "2x2 ou 3x3?", limitations, future
   work. BEST_MODELS item 9 and the 2026-12-02 slides (340 runs, the Winograd note, next steps) too.
+- 2026-11-28 (later): **the firsthalf arm -- "chained" vs "how many" (user OK: "faça isso para deixar o artigo bem fechado").** every2 keeps
+  10 / 5 F(6,3) convs alternated with exact ones; `phase_14_winograd_f63_firsthalf_pack` keeps the same number in a row: `wino_on: firsthalf`
+  = the first ceil(n/2) eligible convs in module order (`ml/winograd_bridge.wino_mask`, one line; `keep_winograd` and the arm's loading path
+  unchanged). Checked on the real nets with the bridge's `convert`: resnet18_fpga 10 of 19 Winograd, `conv1.0` .. `layer2.1.conv1` (every2:
+  `conv1.0`, `conv1.6` and every block's `conv2`); vgg13_fpga 5 of 10, `features.0` .. `features.14` (every2: `features.0/7/14/21/28`). Same
+  recipe, analytic scales, one seed, the f63 arm's FP32 checkpoint; tests `test_phase14_winograd` (mask + swap) and `test_config` (the arm =
+  f63_pack but name / wino_on / models). Cost: 2 QAT runs, ~2-2.5 h each on a 4090 (every2: 2:26 / 1:46).
+  *Decision rule, fixed before the numbers* (per net, test top-1 after the 50 QAT epochs, against every2's 44.51 / 46.17 and all-F63's
+  0.56 / 0.48): < 5 % = the chain collapses (the same count collapses in a row and not alternated: "chained", not "how many"); within
+  ±2 pp of every2 (2.5x the ±0.8 seed band; both arms have one seed) = the count, not the chain; otherwise both, reported as the gap.
+  Caveat for the text either way: firsthalf also moves every F(6,3) conv to the first half of the net (the larger maps), which every2
+  spreads over the whole depth, so "chained" comes with "early".
