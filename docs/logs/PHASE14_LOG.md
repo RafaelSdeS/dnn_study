@@ -406,7 +406,7 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   - `f63_firsthalf_f23rest` (firsthalf, the other half packed F(2,3)): within ±2 pp of firsthalf (50.90 / 51.02) = F(2,3) in the rest costs
     ~nothing on top, the mixed-tile net costs what firsthalf costs; more than 2 pp below = the two tiles' errors add up (gap reported).
   - `f63_laststage` (F(6,3) on layer4 = 4 of 19 / features.28, .31 = 2 of 10): < 5 % = the last stage alone is SUFFICIENT for the collapse;
-    otherwise not (gap to FP32 reported).
+    otherwise not (gap to FP32 reported). *Superseded by the amendment below, before any laststage number.*
   - `f63_notlaststage` (every eligible conv but the last stage: 15 of 19 / 8 of 10): < 5 % = the last stage is not NECESSARY (many F(6,3)
     convs collapse anyway); >= 5 % = keeping the last stage exact avoids the collapse, and then vs firsthalf: within 2 pp = the convs between
     the first half and the last stage cost little.
@@ -418,3 +418,13 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   rows per net the squares crowd at \columnwidth: redo the layout (nets side by side, figure*) when the rows are in. Cost: 12 QAT runs,
   ~1-3 h each on a 4090; fed by `scripts/pcad/feed_queue.sh ~/queue_phase14.txt` (MAX 8 with the 2 lasthalf jobs), in this order: mixed,
   laststage, notlaststage, every3, F(4,3) halves.
+- 2026-11-29 (amendment, 09:55, user OK "Sim faça a correção"): **lasthalf does not collapse, so the laststage rule is restated before any
+  laststage number** (841858 / 841859 still pending, no log). lasthalf left chance from epoch 4-5 (val, resnet18 / vgg13: ep 3 2.04 / 1.29,
+  ep 5 9.35 / 13.36, ep 10 20.33 / 37.98, ep 18 / 15 31.66 / 44.14; every2 at ep 10 37.86 / 43.17, firsthalf 49.73 / 49.46): the "at
+  chance at epoch 2" above was early, not a collapse, and the lasthalf rule is read at epoch 50 as fixed. A 4- / 2-conv laststage arm will
+  almost surely not collapse either, so its "< 5 % = sufficient for the collapse" tells nothing. New rule (per net, test top-1 after 50
+  QAT epochs, against lasthalf's final number): within ±2 pp of lasthalf = the last stage alone carries the late half's cost; more than
+  2 pp above lasthalf (nearer FP32) = the late cost is spread over the second half (gap reported); more than 2 pp below = the last stage
+  costs more alone than inside the late chain (reported as such). The notlaststage rule stands: all-F63 collapses, so "is the last stage
+  necessary for it" is still the question. The laststage yaml's header said "the collapse the lasthalf arm showed": corrected (comment
+  only; the config is unchanged, so the queued jobs are not affected).
