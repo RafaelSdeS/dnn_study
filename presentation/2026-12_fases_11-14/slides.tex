@@ -111,7 +111,7 @@
     \item \textbf{Dados:} Tiny ImageNet~\cite{tiny}: 100 mil imagens 64\by64, 200 classes; top-1 em 10 mil imagens de teste. CIFAR-100 para testar robustez
     \item \textbf{Um fator por vez:} pares de redes iguais exceto num fator (kernel, cabeça, stride\ldots)
     \item \textbf{Mesma receita para todas:} SGD (gradiente descendente estocástico) com momentum, sem parada antecipada
-    \item \textbf{Ruído:} o mesmo treino com 3 sementes varia $\pm$0,8 p.p.; diferença menor é empate. 340 treinos ao todo
+    \item \textbf{Ruído:} o mesmo treino com 3 sementes varia $\pm$0,8 p.p.; diferença menor é empate. 342 treinos ao todo
   \end{itemize}
   \medskip
   \centering
@@ -187,8 +187,8 @@
 
 \begin{frame}{Winograd no Acelerador}
   \centering
-  \includegraphics[height=0.58\textheight]{phase_14_winograd_numerics/01_winograd_numerics.png}
-  \nota{Cada linha é uma rede. Círculos vazados: escalas do ponto fixo calibradas. Sem calibrar, o F(6,3) leva redes profundas ao acaso; convs exatas intercaladas evitam o colapso (ResNet-18 44,5\,\%, VGG-13 46,2\,\%).}
+  \includegraphics[height=0.53\textheight]{phase_14_winograd_numerics/01_winograd_numerics.png}
+  \nota{Cada linha é uma rede. Círculos vazados: escalas do ponto fixo calibradas. Sem calibrar, o F(6,3) leva redes profundas ao acaso; convs exatas intercaladas evitam o colapso (ResNet-18 44,5\,\%, VGG-13 46,2\,\%), e as mesmas convs F(6,3) em sequência no início da rede perdem menos (50,9\,\% e 51,0\,\%).}
 \end{frame}
 
 \begin{frame}{Conclusões}
@@ -199,7 +199,7 @@
     \item INT8 é de graça; no acelerador, F(2,3) também. Tiles maiores precisam de escalas calibradas
   \end{itemize}
   \bigskip
-  \textbf{Próximos passos:} o teste que separa a sequência de convs F(6,3) do número delas está na fila; depois, submeter o artigo.
+  \textbf{Próximos passos:} submeter o artigo e separar se o erro do F(6,3) depende da sequência das convs ou da posição delas na rede.
 \end{frame}
 
 \begin{frame}{Referências}

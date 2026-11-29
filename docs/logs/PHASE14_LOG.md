@@ -347,3 +347,25 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   same checkpoint every2 used); bridge `~/winograd_bridge_m7` f44da9a (BRIDGE_COMMIT.json, clean); dry-run `--exclude tupi4`. Jobs
   **841757** (resnet18_fpga) and **841758** (vgg13_fpga), `tupi_4090`. Check: the Slurm `.err` must say `wino_on=firsthalf: 9 conv(s)
   back to exact` (resnet18) / `5` (vgg13) -- every2's line is in `outputs/pcad/logs/phase_14_winograd_f63_every2_pack/*.err`, not the run's log.
+- 2026-11-29: **the firsthalf arm is in: the same count of F(6,3) convs in a row loses less than alternated.** PCAD 841757 (`resnet18_fpga`,
+  2:30:00) and 841758 (`vgg13_fpga`, 3:07:51), both on tupi5, COMPLETED 0:0 on 2026-11-28; `qat_wino` 50 of 50 epochs (best epoch 37 / 45), the
+  summaries' config says `wino_on: firsthalf`, and the Slurm `.err` the check asked for: `9 conv(s) back to exact FP32` (`layer2.1.conv2` ..
+  `layer4.1.conv2`) / `5` (`features.17` .. `features.31`). The jobs started after PCAD pulled `8f31f16` (analysis and figures only; the
+  summaries record it). Synced (18 files + `aggregates/phase_14_winograd_f63_firsthalf_pack_comparison.csv`, which the laptop lacked; md5 = PCAD).
+  Test top-1:
+
+  | net | FP32 | f63 (all) | every2 | **firsthalf** | f63c | firsthalf − FP32 | firsthalf − every2 | firsthalf − f63c |
+  |---|---|---|---|---|---|---|---|---|
+  | resnet18_fpga | 59.22 | 0.56 | 44.51 | **50.90** | 54.66 | −8.32 | +6.39 | −3.76 |
+  | vgg13_fpga | 58.37 | 0.48 | 46.17 | **51.02** | 53.78 | −7.35 | +4.85 | −2.76 |
+
+  By the rule fixed before the numbers, neither reading: not < 5 % (the chain does not collapse) and not within ±2 pp of every2. The gap is
+  "both, reported as the gap", but it points away from "chained": in a row the same convs lose 4.9-6.4 pp *less* than alternated (6-8x the
+  ±0.8 seed band; one seed each). So half the convs in F(6,3) in a row neither collapse nor cost more, and the collapse needs F(6,3) on all of
+  them (or on the second half too). The caveat of the entry above now carries the result: firsthalf also puts every F(6,3) conv early, so the
+  gap to every2 may be position (every2 has F(6,3) convs in the second half), not the chain; the article says so (`sec:numerica`, limitations)
+  and the future-work item became "chained" vs "where". Agreement with the FP32 net on the test set 0.617 / 0.629 (every2 0.491 / 0.527).
+  `winograd_numerics` does not read the slug (own experiment; its outputs are unchanged): compared by hand above. Article: abstract, "Dados" and
+  `tab:blocos` 340 -> 342 (Winograd 96 -> 98, the every2 row now "metade das convoluções, 4"), methods, `sec:numerica`, "2x2 ou 3x3?",
+  limitations, future work; PDF 22 -> 23 pp (the closing floats, Figs. 20-21, moved to a page of their own). BEST_MODELS item 9, TODO, the 2026-12-02 slides (342 runs, the
+  Winograd note, next steps), runs_index +4 rows (the 54 sparse-hidden archive rows merged back from git).
