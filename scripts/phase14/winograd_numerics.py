@@ -10,6 +10,10 @@ net and each packed-Winograd variant (F23 / F43 / F63), the test top-1 of its `q
                  d per net, one panel per variant, the median a line (the calibrated arm hollow in its base variant's
                  panel, its median dotted); a ring on a net whose FP32 best epoch came early
                  (scripts/phase11/analyze_geometry.py:EARLY_FRAC), as every Phase 11 figure marks it
+    placement.csv / results/figures_generated/phase_14_winograd_numerics/02_f63_placement.png
+                 where the F(6,3) convs sit (arms f63 / every2 / firsthalf / lasthalf, analytic scales, resnet18_fpga and
+                 vgg13_fpga) vs the test top-1: per net, one row per finished arm, its eligible convs in module order
+                 (filled = F(6,3), hollow = exact FP32, ml.winograd_bridge.wino_mask) and its top-1, FP32 a dashed line
 
 The FP32 number is recomputed from `<net>_fp32_test_logits.npz` (copied into every arm dir, the same source for all 16 nets, the two
 Phase 11 cells included); it can differ from a summary's own number by one image (31.53 vs 31.52 on the canary cell).
@@ -40,6 +44,10 @@ NAMES = {
     "alexnet_final_bottleneck_residual_fpga": "AlexNet FinalBottleneckResidual", "vgg_style_fpga": "VGG-Style",
     "vgg13_fpga": "VGG-13", "vgg16_k3x3_stride1_5pool2x2_map2_fcdrop_bn": "VGG16", "resnet18_fpga": "ResNet-18",
     "repvgg_a0_fpga": "RepVGG-A0", "wrn_16_4_fpga": "WRN-16-4", "wrn_28_2_fpga": "WRN-28-2", "googlenet_fpga": "GoogLeNet"}
+# Figure 02: arm slug part -> (row label, wino_on); the F(6,3) placement arms (PHASE14_LOG 2026-11-24 .. 2026-11-29)
+PLACEMENT = {"f63": ("todas", "all"), "f63_every2": ("uma a cada duas", "every2"),
+             "f63_firsthalf": ("primeira metade", "firsthalf"), "f63_lasthalf": ("segunda metade", "lasthalf")}
+ELIGIBLE = {"resnet18_fpga": 19, "vgg13_fpga": 10}  # Winograd-eligible convs: the arms' Slurm .err (PHASE14_LOG 2026-11-29)
 
 
 def fp32_top1(logits_npz):
@@ -124,6 +132,71 @@ def fig_numerics(df, figs):
     savefig(fig, "01_winograd_numerics.png", Path(figs))
 
 
+def collect_placement(runs):
+    """One row per finished placement arm on the nets it ran on: its F(6,3) conv count, test top-1 and the net's FP32."""
+    from ml.winograd_bridge import wino_mask
+
+    rows = []
+    for net, n in ELIGIBLE.items():
+        for arm, (_, mode) in PLACEMENT.items():
+            summary = runs / f"phase_14_winograd_{arm}_pack" / net / "results" / f"{net}_qat_wino_summary.json"
+            if summary.exists():
+                rows.append(dict(net=net, arm=arm, n_f63=len(wino_mask(n, mode)), n_eligible=n,
+                                 top1=json.loads(summary.read_text())["test_eval"]["top1"],
+                                 fp32=fp32_top1(summary.parent / f"{net}_fp32_test_logits.npz")))
+    return pd.DataFrame(rows, columns=["net", "arm", "n_f63", "n_eligible", "top1", "fp32"])
+
+
+def fig_placement(df, figs):
+    """Per net, one row per arm: the eligible convs from input to output (filled = F(6,3)) and the arm's test top-1."""
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+
+    from ml.plotting import BLUE, TEXT_SECONDARY, apply_report_style
+    from ml.winograd_bridge import wino_mask
+    from scripts.phase11.analyze_geometry import savefig
+
+    apply_report_style()
+    nets = [n for n in ELIGIBLE if (df.net == n).any()]
+    rows = [(df.net == n).sum() for n in nets]
+    # printed at \columnwidth in the article: drawn near that size
+    fig, axes = plt.subplots(len(nets), 2, figsize=(3.6, 0.95 + 0.3 * sum(rows) + 0.35 * len(nets)), squeeze=False,
+                             width_ratios=(1.15, 1), height_ratios=rows, sharex="col", layout="constrained")
+    width = max(ELIGIBLE.values())
+    for (ax_m, ax_b), net in zip(axes, nets):
+        s = df[df.net == net].reset_index(drop=True)
+        n = ELIGIBLE[net]
+        for i, r in s.iterrows():
+            keep = wino_mask(n, PLACEMENT[r.arm][1])
+            ax_m.scatter(range(n), [i] * n, marker="s", s=11, linewidths=0.7, edgecolors=BLUE,
+                         facecolors=[BLUE if j in keep else "white" for j in range(n)])
+        ax_m.set_yticks(range(len(s)), [PLACEMENT[a][0] for a in s.arm], fontsize=8)
+        ax_m.set_xlim(-0.8, width - 0.2)
+        ax_m.set_xticks([])
+        ax_m.grid(False)
+        ax_m.set_title(f"{NAMES[net]}: {n} convs elegíveis", fontsize=9, loc="left")
+        for side in ("top", "right", "bottom", "left"):
+            ax_m.spines[side].set_visible(False)
+        ax_b.barh(range(len(s)), s.top1, color=BLUE, height=0.6)
+        for i, v in enumerate(s.top1):  # inside a long bar (clear of the FP32 line), past a short one
+            inside = v > 15
+            ax_b.text(v - 1.5 if inside else v + 1.5, i, f"{v:.1f}", va="center", ha="right" if inside else "left", fontsize=8,
+                      color="white" if inside else TEXT_SECONDARY)
+        ax_b.axvline(s.fp32.iloc[0], color=TEXT_SECONDARY, lw=1, ls="--")
+        ax_b.text(s.fp32.iloc[0], -0.75, f"FP32 {s.fp32.iloc[0]:.1f}", ha="right", va="bottom", fontsize=7.5, color=TEXT_SECONDARY)
+        ax_b.set_yticks([])
+        ax_b.set_ylim(len(s) - 0.5, -0.9)
+        ax_m.set_ylim(len(s) - 0.5, -0.9)
+        ax_b.grid(axis="x", alpha=0.3)
+    axes[-1][0].set_xlabel("convs: entrada → saída", fontsize=8)
+    axes[-1][1].set_xlim(0, 70)
+    axes[-1][1].set_xlabel("top-1 no teste (%)", fontsize=8)
+    handles = [Line2D([], [], ls="none", marker="s", mfc=BLUE, mec=BLUE, label="F(6,3)"),
+               Line2D([], [], ls="none", marker="s", mfc="white", mec=BLUE, label="exata (FP32)")]
+    fig.legend(handles=handles, loc="outside lower center", frameon=False, fontsize=8, ncols=2)
+    savefig(fig, "02_f63_placement.png", Path(figs))
+
+
 def main(runs=DEFAULT_RUNS, out=DEFAULT_OUT, figs=DEFAULT_FIGS):
     df = collect(Path(runs))
     if df.empty:
@@ -137,6 +210,10 @@ def main(runs=DEFAULT_RUNS, out=DEFAULT_OUT, figs=DEFAULT_FIGS):
     print(m.round(2).to_string(index=False))
     df["early"] = [early_best(Path(runs), n) for n in df.net]
     fig_numerics(df, figs)
+    p = collect_placement(Path(runs))
+    if len(p):
+        p.round(4).to_csv(out / "placement.csv", index=False)
+        fig_placement(p, figs)
 
 
 if __name__ == "__main__":

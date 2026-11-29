@@ -187,8 +187,14 @@
 
 \begin{frame}{Winograd no Acelerador}
   \centering
-  \includegraphics[height=0.53\textheight]{phase_14_winograd_numerics/01_winograd_numerics.png}
-  \nota{Cada linha é uma rede. Círculos vazados: escalas do ponto fixo calibradas. Sem calibrar, o F(6,3) leva redes profundas ao acaso; convs exatas intercaladas evitam o colapso (ResNet-18 44,5\,\%, VGG-13 46,2\,\%), e as mesmas convs F(6,3) em sequência no início da rede perdem menos (50,9\,\% e 51,0\,\%).}
+  \includegraphics[height=0.65\textheight]{phase_14_winograd_numerics/01_winograd_numerics.png}
+  \nota{Cada linha é uma rede. Círculos vazados: escalas do ponto fixo calibradas. Sem calibrar, o F(6,3) leva redes profundas ao acaso.}
+\end{frame}
+
+\begin{frame}{Onde Ficam as Convs F(6,3)?}
+  \centering
+  \includegraphics[height=0.64\textheight]{phase_14_winograd_numerics/02_f63_placement.png}
+  \nota{Sem calibrar: F(6,3) em todas as convs leva a rede ao acaso; em metade, não, e em sequência no início ela perde menos.}
 \end{frame}
 
 \begin{frame}{Conclusões}

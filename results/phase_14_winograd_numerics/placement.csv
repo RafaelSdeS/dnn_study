@@ -1,0 +1,7 @@
+net,arm,n_f63,n_eligible,top1,fp32
+resnet18_fpga,f63,19,19,0.56,59.21
+resnet18_fpga,f63_every2,10,19,44.51,59.21
+resnet18_fpga,f63_firsthalf,10,19,50.9,59.21
+vgg13_fpga,f63,10,10,0.48,58.39
+vgg13_fpga,f63_every2,5,10,46.17,58.39
+vgg13_fpga,f63_firsthalf,5,10,51.02,58.39

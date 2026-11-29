@@ -846,8 +846,17 @@ não mudam. Para saber se o QAT as recupera, como recupera a GoogLeNet, treinamo
 a ResNet-18 chega a 44,51\% e a VGG-13, a 46,17\%, contra 0,56\% e 0,48\% com F(6,3) em todas as convoluções e 59,22\% e 58,37\% em FP32 (uma seed).
 As convoluções exatas entre as F(6,3), portanto, evitam o colapso também depois do QAT, mas as duas redes ainda perdem 14,7 e 12,2 p.p. Esse braço
 também reduz à metade as convoluções F(6,3) (10 de 19 na ResNet-18 e 5 de 10 na VGG-13). Com o mesmo número em sequência, nas primeiras convoluções da
-rede, as duas chegam a 50,90\% e 51,02\%, 6,4 e 4,9 p.p. acima do braço intercalado: metade das convoluções em F(6,3), em sequência, não leva ao colapso
+rede, as duas chegam a 50,90\% e 51,02\%, 6,4 e 4,9 p.p. acima do braço intercalado (Figura~\ref{fig:posicao}): metade das convoluções em F(6,3), em sequência, não leva ao colapso
 nem custa mais, e o colapso só aparece com F(6,3) em todas elas. Esse braço, porém, põe todas as F(6,3) no início da rede e não separa a sequência da posição.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{phase_14_winograd_numerics/02_f63_placement.png}
+\caption{Onde ficam as convoluções F(6,3) e quanto a rede acerta depois do QAT, com as escalas de pior caso (uma seed). Em cada linha, as convoluções
+elegíveis da entrada à saída, cheias em F(6,3) e vazadas exatas, e à direita o top-1 no teste; a linha tracejada é o FP32. Com F(6,3) em todas, as duas
+redes caem ao acaso; com metade, não, e em sequência no início da rede elas perdem menos do que intercaladas.}
+\label{fig:posicao}
+\end{figure}
 
 O colapso, porém, \textbf{vem das escalas de pior caso} do simulador. O circuito sintetizado do acelerador traz escalas calibradas para F(4,3) e F(6,3), e com as de F(6,3)
 o sinal atravessa as três redes já no início do QAT: os observadores ficam no máximo 3,0 vezes acima do sinal limpo, pelo menos 66\% dos blocos transformados

@@ -383,3 +383,16 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   firsthalf's lead over every2 is the chain itself (in a row costs less than alternated); >= 5 % and <= every2 + 2 pp = the position (the late
   F(6,3) convs cost, and every2 has half of its F(6,3) convs late); above firsthalf + 2 pp = the end tolerates F(6,3) better than the start
   ("where", the other way); otherwise (between every2 + 2 and firsthalf − 2: 46.51-48.90 / 48.17-49.02) both, reported as the gap.
+  *Queued 2026-11-29:* PCAD pulled `393bb19` (ff; the 19 firsthalf files committed from the laptop sat there untracked: moved aside, pulled,
+  cmp-identical, copies deleted); FP32 of both nets copied from `phase_14_winograd_fp32` (cmp-identical to firsthalf's copy); bridge
+  `~/winograd_bridge_m7` f44da9a (BRIDGE_COMMIT.json, clean); dry-run `--exclude tupi4`. Jobs **841852** (resnet18_fpga) and **841853**
+  (vgg13_fpga), `tupi_4090`. Check: the Slurm `.err` must say `wino_on=lasthalf: 9 conv(s) back to exact FP32` from `conv1.0` up to the conv
+  before `layer2.1.conv1` (resnet18) / `5` = `features.0` .. `features.14` (vgg13).
+- 2026-11-29 (figure): **`02_f63_placement.png`, the placement arms in one picture (user: "criar e/ou alterar algum gráfico para incluir
+  esses números novos").** `scripts.phase14.winograd_numerics` now also writes `placement.csv` and figure 02: per net (resnet18_fpga,
+  vgg13_fpga) one row per finished arm (all F(6,3) / every2 / firsthalf / lasthalf, analytic scales), its eligible convs from input to output
+  (filled = F(6,3), hollow = exact; the mask is `wino_mask`'s, the one the arm trains with) and its test top-1, FP32 dashed (recomputed from
+  the logits as figure 01: 59.21 / 58.39). f63c left out on purpose: another factor (the scales), not the placement. lasthalf's rows appear on
+  the script's next run. Figure 01 redrawn identical. Test `test_placement_arms`. Article: `fig:posicao` (Fig. 16, \columnwidth) beside the
+  every2 / firsthalf paragraph, PDF stays 23 pp; slides: a frame of its own after "Winograd no Acelerador" (15 slides), whose note is back to
+  its short form.

@@ -36,6 +36,20 @@ def test_arm_minus_fp32_and_medians(tmp_path):
     assert m.loc["f23", "median_d"] == -5.5 and m.loc["f63", "median_d"] == -20.0  # f63: only net_a's arm exists
 
 
+def test_placement_arms(tmp_path):
+    """Figure 02's table: the placement arms that finished, each with its F(6,3) count; one still out is absent."""
+    runs, out = tmp_path / "runs", tmp_path / "out"
+    for arm, top1 in [("f63", 0.5), ("f63_every2", 44.0), ("f63_firsthalf", 51.0)]:
+        _arm(runs, arm, "resnet18_fpga", top1, 0.5, fp32_correct=6)  # FP32 60.0
+    _arm(runs, "f63_firsthalf", "vgg13_fpga", 50.0, 0.6, fp32_correct=5)  # FP32 50.0
+    wn.main(runs, out, tmp_path / "figs")
+    assert (tmp_path / "figs" / "02_f63_placement.png").exists()
+    p = pd.read_csv(out / "placement.csv").set_index(["net", "arm"])
+    assert p.n_f63.to_dict() == {("resnet18_fpga", "f63"): 19, ("resnet18_fpga", "f63_every2"): 10,
+                                 ("resnet18_fpga", "f63_firsthalf"): 10, ("vgg13_fpga", "f63_firsthalf"): 5}
+    assert p.loc[("vgg13_fpga", "f63_firsthalf"), "fp32"] == 50.0
+
+
 def test_early_best_finds_the_phase_11_cell(tmp_path):
     """The ring of figure 01: a Phase 11 cell's FP32 run is read from its grouped dir (outputs/<runtime>/phase_11/<exp>/)."""
     def fp32(exp_dir, net, epochs):
