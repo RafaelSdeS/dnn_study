@@ -88,13 +88,27 @@ def _he_init(model):
 
 
 def wino_mask(n: int, mode: str) -> set[int]:
-    """Indices, of n eligible convs in module order, that stay Winograd: all, every second one from the first (every2), or
-    the first / last ceil(n/2) in a row (firsthalf / lasthalf: every2's count, chained instead of alternated)."""
+    """Indices, of n eligible convs in module order, that stay Winograd: all, every second / third one from the first
+    (every2 / every3), or the first / last ceil(n/2) in a row (firsthalf / lasthalf: every2's count, chained instead of
+    alternated)."""
     if mode == "firsthalf":
         return set(range((n + 1) // 2))
     if mode == "lasthalf":
         return set(range(n // 2, n))
-    return set(range(0, n, {"all": 1, "every2": 2}[mode]))
+    return set(range(0, n, {"all": 1, "every2": 2, "every3": 3}[mode]))
+
+
+def wino_keep(names: list[str], wino_on: str) -> set[int]:
+    """Indices of `names` (the eligible convs, module order) that stay Winograd: wino_mask's modes, or by name --
+    `only:p1,p2,...` keeps the convs named p or under p (p.*), `except:p1,...` all the others. One yaml serves two nets,
+    so the list may carry both nets' names; at least one must match this net's convs (a typo fails here, not silently)."""
+    how, _, prefixes = wino_on.partition(":")
+    if how not in ("only", "except"):
+        return wino_mask(len(names), wino_on)
+    hit = {i for i, n in enumerate(names) if any(n == p or n.startswith(p + ".") for p in prefixes.split(","))}
+    if not hit:
+        raise ValueError(f"wino_on={wino_on!r} matches none of {names}")
+    return hit if how == "only" else set(range(len(names))) - hit
 
 
 def to_exact(model, names) -> None:
@@ -111,11 +125,11 @@ def to_exact(model, names) -> None:
 
 
 def keep_winograd(model, wino_on: str = "all") -> list[str]:
-    """Keep Winograd on the qat_wino convs wino_mask picks (module order) and swap the others back to exact FP32 convs,
-    the way a qat_wino model already keeps every non-eligible conv. One definition for the arms
-    phase_14_winograd_f63_{every2,firsthalf,lasthalf}_pack and scripts/phase14/f63_collapse.py --wino-on. Returns the swapped names."""
+    """Keep Winograd on the qat_wino convs wino_keep picks (module order) and swap the others back to exact FP32 convs,
+    the way a qat_wino model already keeps every non-eligible conv. One definition for the placement arms
+    phase_14_winograd_f{43,63}_<wino_on>_pack and scripts/phase14/f63_collapse.py --wino-on. Returns the swapped names."""
     wino = [n for n, m in model.named_modules() if hasattr(m, "act_absmax")]  # duck-typed, as dump_wino_calibration
-    keep = wino_mask(len(wino), wino_on)
+    keep = wino_keep(wino, wino_on)
     swapped = [n for i, n in enumerate(wino) if i not in keep]
     to_exact(model, swapped)
     return swapped
@@ -200,6 +214,17 @@ def load_qat_wino_model(model_name: str, spec: dict[str, Any], checkpoints_dir: 
         exatas = keep_winograd(model, wino_on)
         logging.getLogger(f"pcad_runner.{model_name}").info(
             "wino_on=%s: %d conv(s) back to exact FP32: %s", wino_on, len(exatas), exatas)
+        rest = getattr(cfg, "rest_variant", None)
+        if rest:
+            # convert() replaces only plain nn.Conv2d (its Winograd module is an nn.Module), so a second call with the
+            # other variant takes exactly the convs keep_winograd just sent back: the mixed-tile arm, same packing.
+            if kw.get("hw_params"):
+                raise ValueError("rest_variant with hw_params: the netlist's scales belong to one variant")
+            mistas = qat_wino.convert(model, **{**kw, "variant": rest})
+            if sorted(mistas) != sorted(exatas):
+                raise RuntimeError(f"{model_name}: rest_variant={rest} converted {mistas}, not the exact convs {exatas}")
+            logging.getLogger(f"pcad_runner.{model_name}").info(
+                "rest_variant=%s: the %d exact conv(s) above now %s", rest, len(mistas), rest)
     return model.to(device)
 
 

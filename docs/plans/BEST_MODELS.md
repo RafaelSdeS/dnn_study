@@ -142,7 +142,7 @@ figures 02, 11, 14 and 16.
 
 ### What is not established yet
 
-- **Runs still out (2026-11-29): 2 on PCAD**, Phase 14's `lasthalf` arm (841852 `resnet18_fpga` / 841853 `vgg13_fpga`: firsthalf's chain of F(6,3) convs at the end of the net; PHASE14_LOG "2026-11-29 (later)"). Done and synced: Phase 11 FC + BN seeds 43 / 44, Phase 14 calibrated arms `f43c` / `f63c`, the `every2` arm and the `firsthalf` arm (PHASE14_LOG "2026-11-29"). Done: the FC-head width control (6 of 6) and the one-machine latency re-evaluation of the
+- **Runs still out (2026-11-29): 2 on PCAD + 12 in `~/queue_phase14.txt`**, Phase 14's `lasthalf` arm (841852 `resnet18_fpga` / 841853 `vgg13_fpga`: firsthalf's chain of F(6,3) convs at the end of the net; PHASE14_LOG "2026-11-29 (later)") and the wave of six placement arms (mixed F(6,3) + F(2,3), last stage only / all but it, every3, F(4,3) halves; PHASE14_LOG "2026-11-29 (wave)"). Done and synced: Phase 11 FC + BN seeds 43 / 44, Phase 14 calibrated arms `f43c` / `f63c`, the `every2` arm and the `firsthalf` arm (PHASE14_LOG "2026-11-29"). Done: the FC-head width control (6 of 6) and the one-machine latency re-evaluation of the
   Phase 11 cells (RTX 4090 / i9-14900KF, synced 2026-11-17; batch 1: GPU latency does not follow MACs, Spearman 0.0 over 82 nets; INT8 on the
   CPU is slower than FP32 in 75 of 82, median 2.9x, but faster batched in 82 of 82). Phase 13 (do two convs per stage, a residual skip, an 11×11
   conv1 and conv1 stride 1 add up?, `docs/logs/PHASE13_LOG.md`): 18 of 18 at seed 42 (the last, `k11-2residual` stride 1: 60.48 FP32 / 60.85 INT8, 954 M MACs, PCAD job 835178).

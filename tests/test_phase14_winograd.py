@@ -37,17 +37,22 @@ def test_arm_minus_fp32_and_medians(tmp_path):
 
 
 def test_placement_arms(tmp_path):
-    """Figure 02's table: the placement arms that finished, each with its F(6,3) count; one still out is absent."""
+    """Figure 02's table: the placement arms that finished, each with its Winograd conv count and what the others are; one
+    still out is absent; the F(4,3) halves go to the table, not the F(6,3) figure."""
     runs, out = tmp_path / "runs", tmp_path / "out"
-    for arm, top1 in [("f63", 0.5), ("f63_every2", 44.0), ("f63_firsthalf", 51.0)]:
+    for arm, top1 in [("f63", 0.5), ("f63_every2", 44.0), ("f63_firsthalf", 51.0), ("f63_firsthalf_f23rest", 50.0),
+                      ("f63_laststage", 1.0), ("f43_lasthalf", 55.0)]:
         _arm(runs, arm, "resnet18_fpga", top1, 0.5, fp32_correct=6)  # FP32 60.0
-    _arm(runs, "f63_firsthalf", "vgg13_fpga", 50.0, 0.6, fp32_correct=5)  # FP32 50.0
+    _arm(runs, "f63_notlaststage", "vgg13_fpga", 50.0, 0.6, fp32_correct=5)  # FP32 50.0
     wn.main(runs, out, tmp_path / "figs")
     assert (tmp_path / "figs" / "02_f63_placement.png").exists()
     p = pd.read_csv(out / "placement.csv").set_index(["net", "arm"])
-    assert p.n_f63.to_dict() == {("resnet18_fpga", "f63"): 19, ("resnet18_fpga", "f63_every2"): 10,
-                                 ("resnet18_fpga", "f63_firsthalf"): 10, ("vgg13_fpga", "f63_firsthalf"): 5}
-    assert p.loc[("vgg13_fpga", "f63_firsthalf"), "fp32"] == 50.0
+    r = "resnet18_fpga"
+    assert p.n_wino.to_dict() == {(r, "f63"): 19, (r, "f63_every2"): 10, (r, "f63_firsthalf"): 10, (r, "f63_firsthalf_f23rest"): 10,
+                                  (r, "f63_laststage"): 4, (r, "f43_lasthalf"): 10, ("vgg13_fpga", "f63_notlaststage"): 8}
+    assert p.loc[(r, "f63_firsthalf_f23rest"), "rest"] == "f23" and p.loc[(r, "f63_firsthalf"), "rest"] == "exact"
+    assert p.loc[(r, "f43_lasthalf"), "variant"] == "f43"
+    assert p.loc[("vgg13_fpga", "f63_notlaststage"), "fp32"] == 50.0
 
 
 def test_early_best_finds_the_phase_11_cell(tmp_path):
@@ -72,7 +77,7 @@ def test_f63_probe_helpers():
     exact conv with its weights, the 99.9th percentile of |x| (--observer p999) and the relative drift (the layer fields)."""
     import torch
 
-    from ml.winograd_bridge import to_exact, wino_mask
+    from ml.winograd_bridge import to_exact, wino_keep, wino_mask
     from scripts.phase14.f63_collapse import pct, rel
 
     assert wino_mask(5, "all") == {0, 1, 2, 3, 4} and wino_mask(5, "every2") == {0, 2, 4} and wino_mask(0, "every2") == set()
@@ -81,6 +86,21 @@ def test_f63_probe_helpers():
     for n in (10, 19):  # vgg13_fpga / resnet18_fpga: firsthalf / lasthalf keep every2's count, in a row at the start / end
         k = len(wino_mask(n, "every2"))
         assert wino_mask(n, "firsthalf") == set(range(k)) and wino_mask(n, "lasthalf") == set(range(n - k, n))
+    assert wino_mask(19, "every3") == {0, 3, 6, 9, 12, 15, 18} and wino_mask(10, "every3") == {0, 3, 6, 9}
+    # by name, on the two nets' real eligible convs (the arms' Slurm .err): the last stage is resnet18's layer4, vgg13's
+    # last block; one yaml lists both nets' names
+    last = "layer4,features.28,features.31"
+    for net, n_last in (("resnet18_fpga", 4), ("vgg13_fpga", 2)):
+        names = wn.ELIGIBLE[net]
+        only, rest = wino_keep(names, f"only:{last}"), wino_keep(names, f"except:{last}")
+        assert only == set(range(len(names) - n_last, len(names))) and rest == set(range(len(names))) - only
+        assert wino_keep(names, "firsthalf") == wino_mask(len(names), "firsthalf")
+    try:  # "layer4" is not a prefix of "layer40": a name list that matches nothing fails instead of keeping nothing
+
+        wino_keep(["layer40.conv", "features.280"], f"only:{last}")
+        raise AssertionError("a name list that matches nothing must fail")
+    except ValueError:
+        pass
 
     class Stub(torch.nn.Module):  # stands in for a qat_wino conv: weight (cout, cin, 3, 3) and an optional bias
         def __init__(self, bias):

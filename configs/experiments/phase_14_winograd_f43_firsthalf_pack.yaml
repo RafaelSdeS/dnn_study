@@ -1,0 +1,25 @@
+# Phase 14 (2026-11-29, docs/logs/PHASE14_LOG.md): packed F(4,3) on the first ceil(n/2) eligible convs in a row
+# (resnet18_fpga 10 of 19, vgg13_fpga 5 of 10), the others exact FP32. With phase_14_winograd_f43_lasthalf_pack: does
+# F(4,3)'s ~4 pp loss on these nets (no collapse) also come from the late convs, as F(6,3)'s collapse seems to?
+# Everything else is phase_14_winograd_f43_pack's, tests/test_config.py checks it. Decision rule in PHASE14_LOG "2026-11-29 (wave)".
+# Before submitting a net, copy its FP32 run in, as phase_14_winograd_f63_pack.yaml's header shows
+# (src = outputs/pcad/phase_14_winograd_fp32/$m), with dst=outputs/pcad/phase_14_winograd_f43_firsthalf_pack/$m.
+# Submit with WINOGRAD_FPGA_ROOT=~/winograd_bridge_m7/avaliacao_redes (bridge f44da9a).
+extends: _protocols/no_patience
+name: phase_14_winograd_f43_firsthalf_pack
+stages:
+  - qat_wino
+qat_wino:
+  epochs: 50
+  lr: 1.0e-4
+  eta_min: 1.0e-6
+  weight_decay: 5.0e-4
+  variant: f43
+  pack: true
+  u_w: 9
+  v_w: 8
+  k_dsp: 2
+  wino_on: firsthalf
+models:
+  - resnet18_fpga
+  - vgg13_fpga

@@ -133,16 +133,25 @@ def test_phase_14_runs_the_phase_11_recipe_on_the_winograd_numerics():
     phase_11_nets = {m for n in _experiment_names() if n.startswith("phase_11_") and "_seed" not in n
                      for m in load_config(f"experiments/{n}.yaml")["models"]}
     arms = [n for n in _experiment_names() if n.startswith("phase_14_") and n != "phase_14_winograd_fp32"]
-    assert arms == [f"phase_14_winograd_f{v}_pack" for v in (23, 43, "43c", "63_every2", "63_firsthalf", "63_lasthalf", "63", "63c")]
-    # the every2 (2026-11-24), firsthalf (2026-11-28) and lasthalf (2026-11-29) arms: the f63 arm with Winograd on every
-    # second eligible conv / on the first / last half of them in a row, on the two nets that collapse
-    for mode in ("every2", "firsthalf", "lasthalf"):
-        base, arm = (load_config(f"experiments/phase_14_winograd_{a}_pack.yaml") for a in ("f63", f"f63_{mode}"))
-        assert arm.pop("name") == f"phase_14_winograd_f63_{mode}_pack"
+    assert arms == [f"phase_14_winograd_f{v}_pack" for v in (
+        23, "43_firsthalf", "43_lasthalf", 43, "43c", "63_every2", "63_every3", "63_firsthalf_f23rest", "63_firsthalf",
+        "63_lasthalf", "63_laststage", "63_notlaststage", 63, "63c")]
+    # the placement arms (2026-11-24 on, PHASE14_LOG): their base arm with Winograd on some eligible convs only (wino_on),
+    # the others exact (or F(2,3): rest_variant), on the two nets that collapse
+    last = "layer4,features.28,features.31"
+    placement = {"f63_every2": ("f63", "every2", {}), "f63_every3": ("f63", "every3", {}),
+                 "f63_firsthalf": ("f63", "firsthalf", {}), "f63_lasthalf": ("f63", "lasthalf", {}),
+                 "f63_laststage": ("f63", f"only:{last}", {}), "f63_notlaststage": ("f63", f"except:{last}", {}),
+                 "f63_firsthalf_f23rest": ("f63", "firsthalf", {"rest_variant": "f23"}),
+                 "f43_firsthalf": ("f43", "firsthalf", {}), "f43_lasthalf": ("f43", "lasthalf", {})}
+    for a, (b, mode, extra) in placement.items():
+        base, arm = (load_config(f"experiments/phase_14_winograd_{x}_pack.yaml") for x in (b, a))
+        assert arm.pop("name") == f"phase_14_winograd_{a}_pack"
         assert arm["qat_wino"].pop("wino_on") == mode
+        assert {k: arm["qat_wino"].pop(k) for k in extra} == extra
         assert arm.pop("models") == ["resnet18_fpga", "vgg13_fpga"]
         assert {k: x for k, x in base.items() if k not in ("name", "models")} == arm
-        arms.remove(f"phase_14_winograd_f63_{mode}_pack")
+        arms.remove(f"phase_14_winograd_{a}_pack")
     # the calibrated arms (f63c 2026-11-11, f43c 2026-11-16): their base arm with the netlist's calibrated scales on the
     # same nets, nothing else changed
     for v, hw in (("f43", "f43v3"), ("f63", "f63c")):

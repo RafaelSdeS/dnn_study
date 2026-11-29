@@ -396,3 +396,25 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   the script's next run. Figure 01 redrawn identical. Test `test_placement_arms`. Article: `fig:posicao` (Fig. 16, \columnwidth) beside the
   every2 / firsthalf paragraph, PDF stays 23 pp; slides: a frame of its own after "Winograd no Acelerador" (15 slides), whose note is back to
   its short form.
+- 2026-11-29 (wave): **six more placement arms, 12 QAT runs (user OK: all four options asked, "E por que só do F(6,3)? Não podemos usar
+  outros, como o F(2,3) e F(4,3)?").** Designed while lasthalf runs (still at chance at epoch 2: 0.89 / 1.10 % val, where firsthalf had ~44 %);
+  each arm is informative whatever lasthalf ends at. Code: `wino_on: every3` and by name, `only:<names>` / `except:<names>` (the convs named or
+  under the name, `ml/winograd_bridge.wino_keep`; one yaml carries both nets' names, at least one must match), and `rest_variant` (the convs
+  wino_on leaves out get a second `qat_wino.convert` with that variant instead of exact FP32: convert() replaces only plain nn.Conv2d, and the
+  run fails unless it converted exactly the convs sent back). All on both nets, analytic scales, one seed, the f63 / f43 arm's FP32 checkpoint.
+  Decision rules, fixed before the numbers (per net, test top-1 after 50 QAT epochs; ±2 pp = 2.5x the ±0.8 seed band):
+  - `f63_firsthalf_f23rest` (firsthalf, the other half packed F(2,3)): within ±2 pp of firsthalf (50.90 / 51.02) = F(2,3) in the rest costs
+    ~nothing on top, the mixed-tile net costs what firsthalf costs; more than 2 pp below = the two tiles' errors add up (gap reported).
+  - `f63_laststage` (F(6,3) on layer4 = 4 of 19 / features.28, .31 = 2 of 10): < 5 % = the last stage alone is SUFFICIENT for the collapse;
+    otherwise not (gap to FP32 reported).
+  - `f63_notlaststage` (every eligible conv but the last stage: 15 of 19 / 8 of 10): < 5 % = the last stage is not NECESSARY (many F(6,3)
+    convs collapse anyway); >= 5 % = keeping the last stage exact avoids the collapse, and then vs firsthalf: within 2 pp = the convs between
+    the first half and the last stage cost little.
+  - `f63_every3` (7 of 19 / 4 of 10, spread; it keeps 2 of layer4's 4 convs and features.31): > every2 + 2 pp (44.51 / 46.17) = fewer
+    spread convs cost less (a dose curve with all and every2); within ±2 pp = going from 10 to 7 convs does not help.
+  - `f43_firsthalf` / `f43_lasthalf` (F(4,3), 10 of 19 / 5 of 10 each; f43 on all 55.26 / 53.87, FP32 59.22 / 58.37): lasthalf more than 2 pp
+    under firsthalf = the late convs are fragile for F(4,3) too; within ±2 pp = no position effect resolvable for F(4,3) at one seed.
+  Figure 02 draws every F(6,3) arm (the mixed row's other half light blue, F(2,3)); the F(4,3) halves go to `placement.csv` only. With 8
+  rows per net the squares crowd at \columnwidth: redo the layout (nets side by side, figure*) when the rows are in. Cost: 12 QAT runs,
+  ~1-3 h each on a 4090; fed by `scripts/pcad/feed_queue.sh ~/queue_phase14.txt` (MAX 8 with the 2 lasthalf jobs), in this order: mixed,
+  laststage, notlaststage, every3, F(4,3) halves.

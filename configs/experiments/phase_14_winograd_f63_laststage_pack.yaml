@@ -1,0 +1,25 @@
+# Phase 14 (2026-11-29, docs/logs/PHASE14_LOG.md): packed F(6,3) on the last stage only (resnet18_fpga layer4, 4 of 19
+# eligible convs; vgg13_fpga features.28 / .31, 2 of 10), the others exact FP32: is the last stage SUFFICIENT for the
+# collapse the lasthalf arm showed? Pairs with phase_14_winograd_f63_notlaststage_pack (necessary?).
+# Everything else is phase_14_winograd_f63_pack's, tests/test_config.py checks it. Decision rule in PHASE14_LOG "2026-11-29 (wave)".
+# Before submitting a net, copy its FP32 run in, as phase_14_winograd_f63_pack.yaml's header shows
+# (src = outputs/pcad/phase_14_winograd_fp32/$m), with dst=outputs/pcad/phase_14_winograd_f63_laststage_pack/$m.
+# Submit with WINOGRAD_FPGA_ROOT=~/winograd_bridge_m7/avaliacao_redes (bridge f44da9a).
+extends: _protocols/no_patience
+name: phase_14_winograd_f63_laststage_pack
+stages:
+  - qat_wino
+qat_wino:
+  epochs: 50
+  lr: 1.0e-4
+  eta_min: 1.0e-6
+  weight_decay: 5.0e-4
+  variant: f63
+  pack: true
+  u_w: 9
+  v_w: 8
+  k_dsp: 2
+  wino_on: only:layer4,features.28,features.31
+models:
+  - resnet18_fpga
+  - vgg13_fpga

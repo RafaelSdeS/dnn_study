@@ -44,10 +44,21 @@ NAMES = {
     "alexnet_final_bottleneck_residual_fpga": "AlexNet FinalBottleneckResidual", "vgg_style_fpga": "VGG-Style",
     "vgg13_fpga": "VGG-13", "vgg16_k3x3_stride1_5pool2x2_map2_fcdrop_bn": "VGG16", "resnet18_fpga": "ResNet-18",
     "repvgg_a0_fpga": "RepVGG-A0", "wrn_16_4_fpga": "WRN-16-4", "wrn_28_2_fpga": "WRN-28-2", "googlenet_fpga": "GoogLeNet"}
-# Figure 02: arm slug part -> (row label, wino_on); the F(6,3) placement arms (PHASE14_LOG 2026-11-24 .. 2026-11-29)
-PLACEMENT = {"f63": ("todas", "all"), "f63_every2": ("uma a cada duas", "every2"),
-             "f63_firsthalf": ("primeira metade", "firsthalf"), "f63_lasthalf": ("segunda metade", "lasthalf")}
-ELIGIBLE = {"resnet18_fpga": 19, "vgg13_fpga": 10}  # Winograd-eligible convs: the arms' Slurm .err (PHASE14_LOG 2026-11-29)
+# Figure 02: arm slug part -> (row label, wino_on, variant of the other convs: None = exact FP32), in drawing order; the
+# F(6,3) placement arms (PHASE14_LOG 2026-11-24 ..). The F(4,3) halves are another variant: placement.csv only.
+LAST = "layer4,features.28,features.31"  # the last stage (resnet18_fpga layer4, vgg13_fpga's last block)
+PLACEMENT = {"f63": ("todas", "all", None), "f63_every2": ("1 a cada 2", "every2", None),
+             "f63_every3": ("1 a cada 3", "every3", None), "f63_firsthalf": ("1ª metade", "firsthalf", None),
+             "f63_firsthalf_f23rest": ("1ª metade, resto F(2,3)", "firsthalf", "f23"),
+             "f63_lasthalf": ("2ª metade", "lasthalf", None), "f63_notlaststage": ("menos o último estágio", f"except:{LAST}", None),
+             "f63_laststage": ("só o último estágio", f"only:{LAST}", None),
+             "f43_firsthalf": ("F(4,3) 1ª metade", "firsthalf", None), "f43_lasthalf": ("F(4,3) 2ª metade", "lasthalf", None)}
+# Winograd-eligible convs in module order: the arms' Slurm .err (PHASE14_LOG 2026-11-29)
+ELIGIBLE = {
+    "resnet18_fpga": ["conv1.0", "conv1.3", "conv1.6"] + [f"layer1.{b}.conv{c}" for b in (0, 1) for c in (1, 2)]
+    + ["layer2.0.conv1.0", "layer2.0.conv2", "layer2.1.conv1", "layer2.1.conv2", "layer3.0.conv1.0", "layer3.0.conv2",
+       "layer3.1.conv1", "layer3.1.conv2", "layer4.0.conv1.0", "layer4.0.conv2", "layer4.1.conv1", "layer4.1.conv2"],
+    "vgg13_fpga": [f"features.{i}" for i in (0, 3, 7, 10, 14, 17, 21, 24, 28, 31)]}
 
 
 def fp32_top1(logits_npz):
@@ -133,43 +144,50 @@ def fig_numerics(df, figs):
 
 
 def collect_placement(runs):
-    """One row per finished placement arm on the nets it ran on: its F(6,3) conv count, test top-1 and the net's FP32."""
-    from ml.winograd_bridge import wino_mask
+    """One row per finished placement arm on the nets it ran on: how many convs stay Winograd (its variant, the slug's
+    f43 / f63) and what the others are, test top-1 and the net's FP32."""
+    from ml.winograd_bridge import wino_keep
 
     rows = []
-    for net, n in ELIGIBLE.items():
-        for arm, (_, mode) in PLACEMENT.items():
+    for net, names in ELIGIBLE.items():
+        for arm, (_, mode, rest) in PLACEMENT.items():
             summary = runs / f"phase_14_winograd_{arm}_pack" / net / "results" / f"{net}_qat_wino_summary.json"
             if summary.exists():
-                rows.append(dict(net=net, arm=arm, n_f63=len(wino_mask(n, mode)), n_eligible=n,
-                                 top1=json.loads(summary.read_text())["test_eval"]["top1"],
+                rows.append(dict(net=net, arm=arm, variant=arm[:3], n_wino=len(wino_keep(names, mode)), n_eligible=len(names),
+                                 rest=rest or "exact", top1=json.loads(summary.read_text())["test_eval"]["top1"],
                                  fp32=fp32_top1(summary.parent / f"{net}_fp32_test_logits.npz")))
-    return pd.DataFrame(rows, columns=["net", "arm", "n_f63", "n_eligible", "top1", "fp32"])
+    return pd.DataFrame(rows, columns=["net", "arm", "variant", "n_wino", "n_eligible", "rest", "top1", "fp32"])
 
 
 def fig_placement(df, figs):
-    """Per net, one row per arm: the eligible convs from input to output (filled = F(6,3)) and the arm's test top-1."""
+    """Per net, one row per F(6,3) arm: the eligible convs from input to output (filled = F(6,3), light = F(2,3), hollow =
+    exact) and the arm's test top-1."""
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
 
     from ml.plotting import BLUE, TEXT_SECONDARY, apply_report_style
-    from ml.winograd_bridge import wino_mask
+    from ml.winograd_bridge import wino_keep
     from scripts.phase11.analyze_geometry import savefig
 
     apply_report_style()
+    light = "#90caf9"  # F(2,3): a light tint of BLUE, so the mixed row reads as "Winograd, but the small tile"
+    df = df[df.variant == "f63"]
+    if df.empty:
+        return
     nets = [n for n in ELIGIBLE if (df.net == n).any()]
     rows = [(df.net == n).sum() for n in nets]
     # printed at \columnwidth in the article: drawn near that size
     fig, axes = plt.subplots(len(nets), 2, figsize=(3.6, 0.95 + 0.3 * sum(rows) + 0.35 * len(nets)), squeeze=False,
                              width_ratios=(1.15, 1), height_ratios=rows, sharex="col", layout="constrained")
-    width = max(ELIGIBLE.values())
+    width = max(map(len, ELIGIBLE.values()))
     for (ax_m, ax_b), net in zip(axes, nets):
         s = df[df.net == net].reset_index(drop=True)
-        n = ELIGIBLE[net]
+        n = len(ELIGIBLE[net])
         for i, r in s.iterrows():
-            keep = wino_mask(n, PLACEMENT[r.arm][1])
+            _, mode, rest = PLACEMENT[r.arm]
+            keep = wino_keep(ELIGIBLE[net], mode)
             ax_m.scatter(range(n), [i] * n, marker="s", s=11, linewidths=0.7, edgecolors=BLUE,
-                         facecolors=[BLUE if j in keep else "white" for j in range(n)])
+                         facecolors=[BLUE if j in keep else light if rest else "white" for j in range(n)])
         ax_m.set_yticks(range(len(s)), [PLACEMENT[a][0] for a in s.arm], fontsize=8)
         ax_m.set_xlim(-0.8, width - 0.2)
         ax_m.set_xticks([])
@@ -191,9 +209,11 @@ def fig_placement(df, figs):
     axes[-1][0].set_xlabel("convs: entrada → saída", fontsize=8)
     axes[-1][1].set_xlim(0, 70)
     axes[-1][1].set_xlabel("top-1 no teste (%)", fontsize=8)
-    handles = [Line2D([], [], ls="none", marker="s", mfc=BLUE, mec=BLUE, label="F(6,3)"),
-               Line2D([], [], ls="none", marker="s", mfc="white", mec=BLUE, label="exata (FP32)")]
-    fig.legend(handles=handles, loc="outside lower center", frameon=False, fontsize=8, ncols=2)
+    handles = [Line2D([], [], ls="none", marker="s", mfc=BLUE, mec=BLUE, label="F(6,3)")]
+    if (df.rest == "f23").any():
+        handles.append(Line2D([], [], ls="none", marker="s", mfc=light, mec=BLUE, label="F(2,3)"))
+    handles.append(Line2D([], [], ls="none", marker="s", mfc="white", mec=BLUE, label="exata (FP32)"))
+    fig.legend(handles=handles, loc="outside lower center", frameon=False, fontsize=8, ncols=len(handles))
     savefig(fig, "02_f63_placement.png", Path(figs))
 
 
