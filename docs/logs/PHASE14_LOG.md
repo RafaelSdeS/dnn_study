@@ -369,3 +369,17 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   `tab:blocos` 340 -> 342 (Winograd 96 -> 98, the every2 row now "metade das convoluções, 4"), methods, `sec:numerica`, "2x2 ou 3x3?",
   limitations, future work; PDF 22 -> 23 pp (the closing floats, Figs. 20-21, moved to a page of their own). BEST_MODELS item 9, TODO, the 2026-12-02 slides (342 runs, the
   Winograd note, next steps), runs_index +4 rows (the 54 sparse-hidden archive rows merged back from git).
+- 2026-11-29 (later): **the lasthalf arm -- "chained" vs "where" (user OK: "Faça os dois", with the placement figure).** firsthalf kept
+  every2's count of F(6,3) convs in a row at the start of the net; `phase_14_winograd_f63_lasthalf_pack` keeps the same count in a row at the
+  end: `wino_on: lasthalf` = the last ceil(n/2) eligible convs in module order (`ml/winograd_bridge.wino_mask`, one line; `keep_winograd` and
+  the arm's loading path unchanged). resnet18_fpga 10 of 19, `layer2.1.conv1` .. `layer4.1.conv2` (index 9, `layer2.1.conv1`, is in both
+  halves: n = 19 is odd and the count is every2's); vgg13_fpga 5 of 10, `features.17` .. `features.31`: the names are firsthalf's `.err` list of
+  convs sent back to exact (plus index 9 on resnet18), since the bridge is not on the laptop; the job's `.err` is the check. Same recipe,
+  analytic scales, one seed, the f63 arm's FP32 checkpoint; tests `test_phase14_winograd` (mask + swap) and `test_config` (the arm = f63_pack
+  but name / wino_on / models). Cost: 2 QAT runs, ~2.5-3 h each on a 4090 (firsthalf 2:30 / 3:08).
+  *Decision rule, fixed before the numbers* (per net, test top-1 after the 50 QAT epochs, against firsthalf's 50.90 / 51.02 and every2's
+  44.51 / 46.17; ±2 pp = 2.5x the ±0.8 seed band, every arm one seed): < 5 % = the chain collapses at the end and not at the start ("where"
+  decides, and all-F63's collapse is the late convs'); within ±2 pp of firsthalf = the position does not matter for a chain this long, so
+  firsthalf's lead over every2 is the chain itself (in a row costs less than alternated); >= 5 % and <= every2 + 2 pp = the position (the late
+  F(6,3) convs cost, and every2 has half of its F(6,3) convs late); above firsthalf + 2 pp = the end tolerates F(6,3) better than the start
+  ("where", the other way); otherwise (between every2 + 2 and firsthalf − 2: 46.51-48.90 / 48.17-49.02) both, reported as the gap.

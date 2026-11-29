@@ -133,10 +133,10 @@ def test_phase_14_runs_the_phase_11_recipe_on_the_winograd_numerics():
     phase_11_nets = {m for n in _experiment_names() if n.startswith("phase_11_") and "_seed" not in n
                      for m in load_config(f"experiments/{n}.yaml")["models"]}
     arms = [n for n in _experiment_names() if n.startswith("phase_14_") and n != "phase_14_winograd_fp32"]
-    assert arms == [f"phase_14_winograd_f{v}_pack" for v in (23, 43, "43c", "63_every2", "63_firsthalf", "63", "63c")]
-    # the every2 (2026-11-24) and firsthalf (2026-11-28) arms: the f63 arm with Winograd on every second eligible conv / on
-    # the first half of them in a row, on the two nets that collapse
-    for mode in ("every2", "firsthalf"):
+    assert arms == [f"phase_14_winograd_f{v}_pack" for v in (23, 43, "43c", "63_every2", "63_firsthalf", "63_lasthalf", "63", "63c")]
+    # the every2 (2026-11-24), firsthalf (2026-11-28) and lasthalf (2026-11-29) arms: the f63 arm with Winograd on every
+    # second eligible conv / on the first / last half of them in a row, on the two nets that collapse
+    for mode in ("every2", "firsthalf", "lasthalf"):
         base, arm = (load_config(f"experiments/phase_14_winograd_{a}_pack.yaml") for a in ("f63", f"f63_{mode}"))
         assert arm.pop("name") == f"phase_14_winograd_f63_{mode}_pack"
         assert arm["qat_wino"].pop("wino_on") == mode

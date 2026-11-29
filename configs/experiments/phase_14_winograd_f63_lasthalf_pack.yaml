@@ -1,0 +1,28 @@
+# Phase 14 (2026-11-29, docs/logs/PHASE14_LOG.md): phase_14_winograd_f63_pack with packed F(6,3) on the last ceil(n/2)
+# eligible convs in module order, in a row (resnet18_fpga 10 of 19: layer2.1.conv1 to layer4.1.conv2; vgg13_fpga 5 of 10:
+# features.17-31); the others go back to exact FP32 convs (ml.winograd_bridge.keep_winograd). The firsthalf arm put the
+# same number of F(6,3) convs in a row at the start of the net and lost less than every2's alternated ones (50.90 / 51.02
+# vs 44.51 / 46.17 %), but it also moved them all early; this arm keeps the chain and the count and moves them to the end,
+# so firsthalf vs lasthalf differ only in where the chain sits -- "chained" vs "where", the article's open question.
+# Decision rule in PHASE14_LOG "2026-11-29 (later)". Everything else is phase_14_winograd_f63_pack's, tests/test_config.py
+# checks it. Before submitting a net, copy its FP32 run in, as phase_14_winograd_f63_pack.yaml's header shows
+# (src = outputs/pcad/phase_14_winograd_fp32/$m), with dst=outputs/pcad/phase_14_winograd_f63_lasthalf_pack/$m.
+# Submit with WINOGRAD_FPGA_ROOT=~/winograd_bridge_m7/avaliacao_redes (bridge f44da9a).
+extends: _protocols/no_patience
+name: phase_14_winograd_f63_lasthalf_pack
+stages:
+  - qat_wino
+qat_wino:
+  epochs: 50
+  lr: 1.0e-4
+  eta_min: 1.0e-6
+  weight_decay: 5.0e-4
+  variant: f63
+  pack: true
+  u_w: 9
+  v_w: 8
+  k_dsp: 2
+  wino_on: lasthalf
+models:
+  - resnet18_fpga
+  - vgg13_fpga

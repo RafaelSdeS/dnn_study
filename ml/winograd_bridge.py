@@ -89,9 +89,11 @@ def _he_init(model):
 
 def wino_mask(n: int, mode: str) -> set[int]:
     """Indices, of n eligible convs in module order, that stay Winograd: all, every second one from the first (every2), or
-    the first ceil(n/2) in a row (firsthalf: every2's count, chained instead of alternated)."""
+    the first / last ceil(n/2) in a row (firsthalf / lasthalf: every2's count, chained instead of alternated)."""
     if mode == "firsthalf":
         return set(range((n + 1) // 2))
+    if mode == "lasthalf":
+        return set(range(n // 2, n))
     return set(range(0, n, {"all": 1, "every2": 2}[mode]))
 
 
@@ -111,7 +113,7 @@ def to_exact(model, names) -> None:
 def keep_winograd(model, wino_on: str = "all") -> list[str]:
     """Keep Winograd on the qat_wino convs wino_mask picks (module order) and swap the others back to exact FP32 convs,
     the way a qat_wino model already keeps every non-eligible conv. One definition for the arms
-    phase_14_winograd_f63_{every2,firsthalf}_pack and scripts/phase14/f63_collapse.py --wino-on. Returns the swapped names."""
+    phase_14_winograd_f63_{every2,firsthalf,lasthalf}_pack and scripts/phase14/f63_collapse.py --wino-on. Returns the swapped names."""
     wino = [n for n, m in model.named_modules() if hasattr(m, "act_absmax")]  # duck-typed, as dump_wino_calibration
     keep = wino_mask(len(wino), wino_on)
     swapped = [n for i, n in enumerate(wino) if i not in keep]
