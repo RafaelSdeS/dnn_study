@@ -85,7 +85,10 @@ figures 02, 11, 14 and 16.
    one net that loses in INT8: −1.49 / −1.16 pp FP32 → INT8 at lr 1e-4 / 1e-3, nearly all in QAT itself (−1.15 / −1.25); the other
    173 non-early-best runs of Phases 11-12 stay within −0.40 / +0.76 pp (median +0.04 over all 174). The only pretrained depthwise
    net. Its QAT validation is already ~1 pp under FP32 at QAT epoch 1 (62.76 → 61.82, 53.25 → 51.54) and stays flat for the 10
-   epochs: QAT at 1/100 of the lr does not train the quantization error away. Recipe kept as is (user, 2026-10-30).
+   epochs: QAT at 1/100 of the lr does not train the quantization error away. Recipe kept as is (user, 2026-10-30). Why (2026-11-30,
+   `scripts/phase12/mobilenetv2_int8.py`, PHASE11_LOG): not the functional GAP (requantized, the agreement does not move); from block 8
+   the pretrained runs' activations use 2-7 INT8 steps vs 10-27 in the scratch twin -- per-tensor scales stretched by rare peaks, so the
+   one-step QAT / INT8 rounding differences add up with depth (logits SQNR 16 vs 21 dB). The ImageNet weights bring the peaks.
 6. **It holds under another lr and another dataset (Phase 12).** At lr ×0.5 and ×2 the AlexNet order 3×3 > 11-5-3-3-3 > 2×2 stays
    (52.27 / 52.15 / 51.57 and 54.22 / 53.89 / 53.22, one seed each). On CIFAR-100 (3 seeds) AlexNet alternating 63.42 ≈ 3×3 63.34 >
    11-5-3-3-3 63.00 > 2×2 62.09, VGG16 3×3 71.08 ≈ alternating 70.99 > 2×2 70.31: Kendall's τ against the Tiny ImageNet order is
@@ -125,7 +128,11 @@ figures 02, 11, 14 and 16.
    start; vgg13 2.05, borderline at +-2), the last stage alone 52.29 / 56.92, every third conv 53.60 / 51.41 (9.1 / 5.2 pp above
    every2); all but the last stage gives 46.17 on resnet18 but 4.00 on vgg13 (8 of 10 convs; it leaves chance late, unlike all-F63).
    F(2,3) in firsthalf's other convs (51.21 / 50.00) and F(4,3) on one half only (55.12-57.60; all-F43 55.26 / 53.87) show no
-   resolvable position or mixing effect (PHASE14_LOG 2026-11-30). The netlist's calibrated shifts (`f63c`) remove the
+   resolvable position or mixing effect (PHASE14_LOG 2026-11-30). Why the end costs more (12 probes, PHASE14_LOG "probes in"): not the
+   map size (maps x2 move the late convs' error 4-11 %); the late, many-channel convs err more on their own (median 0.18 / 0.21 vs
+   0.14 / 0.13, up to 0.54 / 0.44) and QAT removes a quarter of it vs half early; what is left costs 7.5 / 6.7 pp late vs ~0 early
+   (against the same trained net run exact). Seeds 43 / 44 of the halves queued (PCAD 842044-842047, FP32 first). The netlist's
+   calibrated shifts (`f63c`) remove the
    starvation: at epoch 0 (first 1000 test images, no QAT; ranges over machines and seeds) `resnet18_fpga` 0.3-0.6 -> 23.5-24.4 %,
    `vgg13_fpga` 0.1-0.8 -> 16.4 %, `googlenet_fpga` 0.2-0.3 -> 38.1-38.4 %; the `f63c` QAT arm on
    `resnet18_fpga` (`phase_14_winograd_f63c_pack`, 50 of 50 epochs, one seed) reaches 54.66 % (F63 default 0.56, F43 55.26, F23 59.00, FP32
