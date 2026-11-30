@@ -88,7 +88,7 @@ figures 02, 11, 14 and 16.
    epochs: QAT at 1/100 of the lr does not train the quantization error away. Recipe kept as is (user, 2026-10-30). Why (2026-11-30,
    `scripts/phase12/mobilenetv2_int8.py`, PHASE11_LOG): not the functional GAP (requantized, the agreement does not move); from block 8
    the pretrained runs' activations use 2-7 INT8 steps vs 10-27 in the scratch twin -- per-tensor scales stretched by rare peaks, so the
-   one-step QAT / INT8 rounding differences add up with depth (logits SQNR 16 vs 21 dB). The ImageNet weights bring the peaks.
+   one-step QAT / INT8 rounding differences add up with depth (the INT8 logits differ from the QAT ones by 15-16 % of their RMS, vs 9 % for the from-scratch twin). The ImageNet weights bring the peaks.
 6. **It holds under another lr and another dataset (Phase 12).** At lr ×0.5 and ×2 the AlexNet order 3×3 > 11-5-3-3-3 > 2×2 stays
    (52.27 / 52.15 / 51.57 and 54.22 / 53.89 / 53.22, one seed each). On CIFAR-100 (3 seeds) AlexNet alternating 63.42 ≈ 3×3 63.34 >
    11-5-3-3-3 63.00 > 2×2 62.09, VGG16 3×3 71.08 ≈ alternating 70.99 > 2×2 70.31: Kendall's τ against the Tiny ImageNet order is
