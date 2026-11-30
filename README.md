@@ -11,7 +11,7 @@ How convolutional **kernel-size restriction** affects CNN accuracy, efficiency a
 | 6 | hardware profiling (latency, power, GPU use) | `docs/plans/PHASE6_PLAN.md` |
 | 7, 8, 9 | detection / segmentation, efficient ViT, bypass ablation + pruning | `docs/logs/PHASE7_LOG.md`, `PHASE8_LOG.md`, `docs/plans/PHASE9_PLAN.md` |
 | **11–13** | **the main study**: kernel size on one recipe (152 runs), its robustness (39), hybrids (18 + seeds) | `docs/plans/BEST_MODELS.md` ("Cross-phase synthesis"), `docs/logs/PHASE11_LOG.md`, `PHASE13_LOG.md`, `docs/plans/PROTOCOL.pdf` |
-| 14 | Winograd-FPGA accelerator numerics (F23 / F43 / F63) on the same recipe — running | `docs/logs/PHASE14_LOG.md` |
+| 14 | Winograd-FPGA accelerator numerics (F23 / F43 / F63) on the same recipe: worst-case and calibrated scales on 16 nets, and Winograd on only part of the convs (2 nets) — done | `docs/logs/PHASE14_LOG.md` |
 
 Results and rankings: **`docs/plans/BEST_MODELS.md`**; open work: `TODO.md`; machine-readable tables: `results/` (`results_aggregate/*.csv`, `runs_index.csv`).
 
@@ -26,7 +26,7 @@ python -m scripts.cluster status <job_id>                             # / cancel
 pytest tests/test_config.py -q                                        # run tests by file
 ```
 
-Phases 1–5 and 7–10 have analysis notebooks under `notebooks/<phase slug>/`; Phases 11–14 are CLI-driven (`scripts/train.py`, `scripts/cluster.py`) and analysed by `scripts/phase11/`, `phase12/`, `phase13/`. Tiny ImageNet downloads through `kagglehub` on first use (set `PCAD_DATASET_ROOT` on the cluster to use staged data). Detection / segmentation: `docs/logs/PHASE7_QUICKSTART.md`.
+Phases 1–5 and 7–10 have analysis notebooks under `notebooks/<phase slug>/`; Phases 11–14 are CLI-driven (`scripts/train.py`, `scripts/cluster.py`) and analysed by `scripts/phase11/`, `phase12/`, `phase13/`, `phase14/`. Tiny ImageNet downloads through `kagglehub` on first use (set `PCAD_DATASET_ROOT` on the cluster to use staged data). Detection / segmentation: `docs/logs/PHASE7_QUICKSTART.md`.
 
 ## Layout
 
