@@ -1,0 +1,6 @@
+# tupi_4090 under QOS short (25 jobs queued / 10 running per user, 4 h wall) instead of normal (10 queued / 5 running):
+# for short jobs that must not take normal's slots -- the Phase 12 QAT-only clip runs (2026-11-30), queued while the
+# Phase 14 seed chains need normal's. A job past 4 h gets USR1 900 s before, stops at its epoch's end and requeues.
+extends: tupi_4090
+qos: short
+time: "04:00:00"

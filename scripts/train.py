@@ -446,7 +446,8 @@ def run_experiment(experiment_cfg: dict[str, Any], runtime_cfg: dict[str, Any]) 
 
         qat_model = None
         if "qat" in stage_list:
-            qat_model = build_qat(model_name, save_dir=checkpoints_dir, device=device)
+            qat_model = build_qat(model_name, save_dir=checkpoints_dir, device=device,
+                                  act_clip_percentile=qat_cfg.act_clip_percentile)
             qat_cfg_run = replace(model_cfg, epochs=qat_cfg.epochs, lr=qat_cfg.lr, eta_min=qat_cfg.eta_min,
                                   weight_decay=qat_cfg.weight_decay, use_amp=False)
             resume_from = auto_resume_path(checkpoints_dir, f"qat_{model_name}")

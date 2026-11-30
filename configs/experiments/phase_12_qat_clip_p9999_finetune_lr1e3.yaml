@@ -1,0 +1,23 @@
+# Phase 12 -- the QAT of outputs/pcad/phase_12_finetune_pretrained_lr1e3/<m> redone with activation ranges from the 99.99-th percentile of each
+# batch instead of its max (ml/quantization.py:_PercentileObserver), on the SAME FP32 checkpoint: does clipping the rare
+# peaks of the ImageNet weights bring the pretrained MobileNetV2 back over the QAT -> INT8 agreement guard?
+# (docs/logs/PHASE11_LOG.md "Pretrained MobileNetV2 under the INT8 guard: why", plan and rule 2026-11-30.) Same protocol as
+# the source run otherwise (tests/test_config.py); same seed, so the same split and data order: paired with it.
+# Before submitting, copy the FP32 in (never resolved_config.json): scripts/train.py then skips the FP32 training (best
+# checkpoint, no resume), keeps its fit fields from the copied summary, re-evaluates it and trains the QAT anew:
+#   for m in <models>; do s=outputs/pcad/phase_12_finetune_pretrained_lr1e3/$m d=outputs/pcad/phase_12_qat_clip_p9999_finetune_lr1e3/$m
+#     mkdir -p $d/checkpoints $d/results && cp -n $s/checkpoints/${m}_best.pth $d/checkpoints/ \
+#     && cp -n $s/results/${m}_summary.json $d/results/; done
+#   python -m scripts.cluster submit --experiment phase_12_qat_clip_p9999_finetune_lr1e3 --runtime pcad --slurm tupi_4090_short --model <m>
+extends: _protocols/no_patience
+name: phase_12_qat_clip_p9999_finetune_lr1e3
+models:
+  - mobilenetv2
+training:
+  epochs: 100
+  lr: 1.0e-3
+qat:
+  epochs: 10
+  lr: 1.0e-5
+  eta_min: 1.0e-7
+  act_clip_percentile: 99.99

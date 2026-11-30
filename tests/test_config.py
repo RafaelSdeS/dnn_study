@@ -259,7 +259,7 @@ def test_every_runtime_config_is_a_dict_with_a_root():
 
 def test_every_slurm_config_has_a_partition_and_gres():
     for name in _slurm_names():
-        slurm_cfg = yaml.safe_load((CONFIGS_DIR / "slurm" / f"{name}.yaml").read_text())
+        slurm_cfg = load_config(f"slurm/{name}.yaml")  # as scripts/cluster.py reads it: extends resolved
         assert isinstance(slurm_cfg, dict), name
         assert slurm_cfg.get("partition"), name
         assert slurm_cfg.get("gres"), name
@@ -286,6 +286,13 @@ PHASE_12_OVERRIDES = {
                                                   "qat": {"epochs": 10, "lr": 1e-6, "eta_min": 1e-8}},
     "phase_12_cifar100": {"data": {"img_size": 32, "num_classes": 100}},
 }
+# the QAT redone on a source run's FP32 with clipped activation ranges (configs/experiments/phase_12_qat_clip_*.yaml): the
+# source's own overrides plus qat.act_clip_percentile, nothing else
+for _pct in (99.9, 99.99):
+    for _src, _base in (("families", {}), ("finetune_lr1e3", PHASE_12_OVERRIDES["phase_12_finetune_pretrained_lr1e3"]),
+                        ("finetune_lr1e4", PHASE_12_OVERRIDES["phase_12_finetune_pretrained_lr1e4"])):
+        PHASE_12_OVERRIDES[f"phase_12_qat_clip_p{str(_pct).replace('.', '')}_{_src}"] = {
+            **_base, "qat": {**_base.get("qat", {}), "act_clip_percentile": _pct}}
 
 
 def test_every_phase_12_experiment_differs_from_phase_11_only_in_its_declared_overrides():

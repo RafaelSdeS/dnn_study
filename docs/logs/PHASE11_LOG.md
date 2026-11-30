@@ -2712,3 +2712,22 @@ on the 10k test images, -> `results/phase_12_robustness/mobilenetv2_int8_<exp>_<
   with depth. Same architecture, same pipeline, the twin passes: the ImageNet weights bring the peaks. Not a bug of ours.
 - Not tested (would need a new QAT): percentile observers or clipping for those activations. Decision unchanged: the runs and the
   guard stay as they are; the article states the cause instead of "não investigamos a causa".
+
+### QAT with clipped activation ranges: plan and rule (2026-11-30, before any number)
+
+The user asked to test the clipping (2026-11-30). `qat.act_clip_percentile` (ml/config.py; None = the max, every earlier run) makes
+every activation observer a `_PercentileObserver` (ml/quantization.py): the EMA min/max observer on each batch's (100-p, p)
+percentiles (a fixed-stride sample of <= 1M values), so values past them clip to the ends of the 8-bit range in QAT and INT8 alike;
+weights unchanged. Eight QAT-only runs (`configs/experiments/phase_12_qat_clip_{p999,p9999}_{families,finetune_lr1e3,finetune_lr1e4}.yaml`):
+p = 99.9 and 99.99 on the 3 pretrained runs plus the from-scratch twin (`phase_11_families/mobilenetv2_scratch`) as control, each on
+its source run's FP32 checkpoint (copied in with its summary; train.py skips the FP32 training, re-evaluates it and trains the QAT
+anew) with the source's own QAT recipe and seed: paired with the source. PCAD, `--slurm tupi_4090_short` (QOS short, 4 h), so the
+Phase 14 seed chains keep QOS normal's 10 slots.
+Rule, per percentile:
+- **works**: the 3 pretrained runs reach agreement_qat_int8 >= 0.90 with test INT8 top-1 >= their source's - 0.5 pp (60.56 / 61.52 / 50.98);
+- **control**: the twin keeps INT8 top-1 >= 47.88 - 0.5 and agreement >= 0.90;
+- agreement up but INT8 top-1 down by more than that = a **trade-off**, not a fix;
+- **mechanism**: `scripts/phase12/mobilenetv2_int8.py --runs <the 8>`: the typical value's steps at blocks 8-14 should rise and the
+  logits' INT8-vs-QAT difference (15-16 % of the signal now) fall towards the twin's 9 %; if it works without that, the peaks were
+  not the reason.
+Whatever comes out, the canonical runs and the guard stay; adopting the clipping is the user's call.

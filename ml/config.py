@@ -57,6 +57,9 @@ class QATConfig:
     # ── observer / BN freeze schedule ────────────────────────────────
     freeze_bn_epoch: Optional[int] = 3  # freeze BN running stats from this epoch on (None: never, Phase 11)
     disable_observer_epoch: Optional[int] = 5  # disable fake-quant observers from this epoch on (None: never)
+    # activation ranges from this percentile of each batch instead of its max (None: the max, every run before
+    # 2026-11-30); ml/quantization.py:_PercentileObserver
+    act_clip_percentile: Optional[float] = None
 
 
 @dataclass

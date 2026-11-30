@@ -19,7 +19,7 @@ import torch.ao.quantization as tq
 import torch.nn.functional as F
 
 import ml.model_registrations  # noqa: F401 -- populates MODEL_REGISTRY
-from ml.quantization import (_FloatLogits, build_qat_from_model, convert_to_int8, find_fuse_groups,
+from ml.quantization import (_FloatLogits, _PercentileObserver, build_qat_from_model, convert_to_int8, find_fuse_groups,
                              int8_kernel_error_steps, make_qat_callback, prepare_qat_model)
 from ml.registry import MODEL_REGISTRY
 from models.baselines import ResNet18TV
@@ -318,3 +318,29 @@ def test_validation_does_not_calibrate_qat_observers_on_val_data():
         qat(100 * torch.randn(2, 3, 8, 8))
     for m, (flag, scale) in zip(fqs, before):
         assert torch.equal(m.observer_enabled, flag) and torch.equal(m.scale, scale)
+
+
+def test_act_clip_percentile_clips_activation_ranges_and_int8_still_follows_qat():
+    """qat.act_clip_percentile (the pretrained MobileNetV2's rare activation peaks, docs/logs/PHASE11_LOG.md 2026-11-30):
+    every activation observer takes the batch's percentile, so one peak no longer sets the scale; the weights keep theirs;
+    the state_dict keeps the default's keys (load_int8_model and scripts/phase12/mobilenetv2_int8.py rebuild it on the
+    default graph); and INT8 still computes what QAT simulated, the clipped peak included (within one output step)."""
+    torch.manual_seed(0)
+    net = tq.QuantWrapper(nn.Sequential(nn.Conv2d(3, 8, 3), nn.BatchNorm2d(8), nn.ReLU(inplace=False)))
+    x = torch.randn(16, 3, 16, 16)
+    x[0, :, 0, 0] = 50  # one rare peak
+    qat = {p: prepare_qat_model(net, [], act_clip_percentile=p) for p in (None, 99.9)}
+    for q in qat.values():
+        q(x)
+    acts = {p: [m for m in q.modules() if isinstance(m, tq.FakeQuantize) and m.qscheme == torch.per_tensor_affine]
+            for p, q in qat.items()}
+    assert len(acts[None]) == len(acts[99.9]) == 2  # the input QuantStub and the fused conv's output
+    assert all(isinstance(m.activation_post_process, _PercentileObserver) for m in acts[99.9])
+    assert all(c.scale < 0.5 * d.scale for c, d in zip(acts[99.9], acts[None]))
+    assert torch.equal(qat[99.9].module[0].weight_fake_quant.scale, qat[None].module[0].weight_fake_quant.scale)
+    assert qat[99.9].state_dict().keys() == qat[None].state_dict().keys()
+    q = qat[99.9].apply(tq.disable_observer).eval()
+    with torch.no_grad():
+        want = q(x)
+        got = convert_to_int8(q)(x)
+    assert (got - want).abs().max() <= acts[99.9][1].scale * 1.001

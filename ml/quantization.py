@@ -21,6 +21,30 @@ LOGITS_PROBE_SHAPE = (1, 3, 64, 64)
 # (2026-10-07, docs/logs/PHASE11_LOG.md "Protocol audit"). Jacob et al. 2018: inference must compute what training simulated.
 _ONEDNN_QAT = tq.get_default_qat_qconfig("onednn", version=0)
 INT8_QAT_QCONFIG = tq.QConfig(activation=_ONEDNN_QAT.activation, weight=_ONEDNN_QAT.weight.with_args(quant_min=-127))
+
+
+class _PercentileObserver(tq.MovingAverageMinMaxObserver):
+    """The EMA min/max observer on each batch's (100-p, p) percentiles instead of its min / max: values past them clip
+    to the end of the 8-bit range, in QAT and INT8 alike (convert() quantizes with the same calculate_qparams). Opt-in,
+    `qat.act_clip_percentile` (ml/config.py): the pretrained MobileNetV2's rare activation peaks stretch the per-tensor
+    scales (docs/logs/PHASE11_LOG.md "Pretrained MobileNetV2 under the INT8 guard: why"). Same state_dict as its parent."""
+
+    def __init__(self, percentile: float = 99.99, **kwargs):
+        super().__init__(**kwargs)
+        self.percentile = percentile
+
+    def forward(self, x_orig):
+        if x_orig.numel() == 0:
+            return x_orig
+        # ponytail: a fixed-stride sample of <= 1M values (no RNG draw, fast on GPU); p99.99 then rests on ~100 values
+        # per batch, smoothed by the EMA -- take the whole tensor (torch.quantile caps at 16M) if that proves noisy
+        x = x_orig.detach().flatten().float()
+        x = x[:: -(-x.numel() // 1_000_000)]
+        q = self.percentile / 100
+        super().forward(torch.quantile(x, torch.tensor([1 - q, q], device=x.device)))  # aminmax of the 2 = (lo, hi)
+        return x_orig
+
+
 # Kernels every INT8 *accuracy* comes from: QNNPACK accumulates u8*s8 products exactly in int32 on any CPU (Jacob et al.
 # 2018's arithmetic). oneDNN does that only with VNNI; without it (beagle, tupi1/2, the laptop) VPMADDUBSW sums u8*s8
 # pairs in int16 and saturates -- the user's job to avoid, per oneDNN's dev guide ("Nuances of int8 computations";
@@ -199,8 +223,10 @@ def prepare_qat_model(
     fuse_pairs: list,
     fuse_root: nn.Module | None = None,
     float_logits: bool = False,
+    act_clip_percentile: float | None = None,
 ) -> nn.Module:
-    """Deep-copy model, fuse Conv-BN(-ReLU) pairs, insert fake-quant observers (INT8_QAT_QCONFIG).
+    """Deep-copy model, fuse Conv-BN(-ReLU) pairs, insert fake-quant observers (INT8_QAT_QCONFIG; with
+    act_clip_percentile, every activation observer is a _PercentileObserver at that percentile, weights unchanged).
 
     float_logits gives the logits Linear an FP32 output (keep_logits_float); build_qat_from_model, the path every real
     run takes, always sets it. Off by default only so toy modules without a logits layer still prepare.
@@ -222,7 +248,9 @@ def prepare_qat_model(
     root_name = "" if fuse_root is None else next(n for n, m in model.named_modules() if m is fuse_root)
     model = copy.deepcopy(model)
     model.train()
-    model.qconfig = INT8_QAT_QCONFIG
+    model.qconfig = INT8_QAT_QCONFIG if act_clip_percentile is None else tq.QConfig(
+        activation=_ONEDNN_QAT.activation.with_args(observer=_PercentileObserver.with_args(percentile=act_clip_percentile)),
+        weight=INT8_QAT_QCONFIG.weight)
     exclude_attention_from_qat(model)
     root = model.get_submodule(root_name)
     if fuse_pairs:
@@ -353,12 +381,14 @@ class _FloatLogits(nn.Module):
         self.linear.weight = None
 
 
-def build_qat_from_model(model: nn.Module, arch_name: str, device: torch.device) -> nn.Module:
+def build_qat_from_model(model: nn.Module, arch_name: str, device: torch.device,
+                         act_clip_percentile: float | None = None) -> nn.Module:
     """Apply QAT preparation to a pre-loaded FP32 model."""
     spec = MODEL_REGISTRY[arch_name]
     root_attr = spec.get("fuse_root_attr")
     fuse_root = getattr(model, root_attr) if root_attr else None
-    return prepare_qat_model(model, spec["fuse_map"], fuse_root=fuse_root, float_logits=True).to(device)
+    return prepare_qat_model(model, spec["fuse_map"], fuse_root=fuse_root, float_logits=True,
+                             act_clip_percentile=act_clip_percentile).to(device)
 
 
 def load_best_model(
@@ -382,13 +412,13 @@ def load_best_model(
     return model
 
 
-def build_qat(arch_name: str, save_dir: str | Path, device: torch.device) -> nn.Module:
+def build_qat(arch_name: str, save_dir: str | Path, device: torch.device, act_clip_percentile: float | None = None) -> nn.Module:
     """Load best FP32 checkpoint → prepare QAT model."""
     spec = MODEL_REGISTRY.get(arch_name)
     if spec is None:
         raise KeyError(f"{arch_name!r} not in MODEL_REGISTRY. Registered: {list(MODEL_REGISTRY)}")
     model = load_best_model(arch_name, spec["ctor"], save_dir, device, eval_mode=False)
-    return build_qat_from_model(model, arch_name, device)
+    return build_qat_from_model(model, arch_name, device, act_clip_percentile)
 
 
 def convert_to_int8(qat_model: nn.Module, inplace: bool = False, engine: str = ACCURACY_ENGINE) -> nn.Module:

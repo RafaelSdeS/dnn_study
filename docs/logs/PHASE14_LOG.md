@@ -515,3 +515,7 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   Reading: the second half costs more because its convs (the many-channel ones) start with a larger error of their own and QAT
   removes less of it; the map size is out. Why QAT corrects less late (fewer layers after them? more channels?) stays open.
   Article: `sec:numerica` paragraph after the other arms, future work.
+- 2026-11-30 (evening): PCAD pulled to the commit of the Phase 12 clipped-range QAT (`qat.act_clip_percentile`, PHASE11_LOG 2026-11-30),
+  with the user's OK, while the seed jobs were queued: FP32 842044 / 842046 / 842047 and the 8 chained QATs run on that commit, 842045
+  (already running) on b98beee. The diff only adds the opt-in option (None = the same observers, same graph), so their training is
+  the same code path; the two hashes are expected in their provenance.
