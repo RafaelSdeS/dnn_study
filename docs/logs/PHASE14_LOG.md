@@ -472,3 +472,26 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   4 -> 18), methods, `sec:numerica`, "2x2 ou 3x3?", limitations, future work (the "chained vs where" item replaced by why resnet18's
   late F(6,3) cost more, with seeds); PDF 23 pp. Also BEST_MODELS item 9, TODO, the 2026-12-02 slides, runs_index +28 rows (the other
   lines unchanged, some reordered); `build_cross_phase_results` output unchanged. Tests `test_phase14_winograd`, `test_config` pass.
+- 2026-11-30 (later): **plan for the article's open Phase 14 items** (user: "mais seeds, entender por que a segunda metade custa mais
+  na ResNet", and the throughput at 64 px). Rules fixed before any number:
+  - **Seeds 43 / 44 of the two halves, end to end.** A 43 / 44 QAT on the seed-42 FP32 would move the 90/10 split under a net trained
+    on the other split (the seed sets both, `scripts/train.py:267`), and the +-0.8 pp band of the rules comes from full replicates;
+    each FP32 is ~4.3 h on a 4090 (`total_training_time_s` 14972 / 15877). `phase_14_winograd_fp32_seed43/44` (resnet18_fpga,
+    vgg13_fpga) and `phase_14_winograd_f63_{firsthalf,lasthalf}_pack_seed43/44`, each arm on its same-seed FP32;
+    `tests/test_config.py` holds them to their base files (only name, seed and a subset of models differ). Rule: **"the second half
+    costs more"** for a net if lasthalf - firsthalf has the same sign in 3 of 3 seeds and the 3-seed mean is past 2 pp (2.5x the
+    seed band); same sign but a mean within 2 pp = "a position effect under 2 pp"; signs differ = "none resolvable at 3 seeds". The
+    vgg13 borderline (-2.05 at seed 42) is decided by the same rule. Other placement arms get no seeds unless the halves ask.
+  - **Why the late F(6,3) convs cost more in resnet18** (no training; `f63_collapse`, PCAD CPU):
+    (a) epoch 0, `--wino-on firsthalf` vs `lasthalf`, both nets, torch seed 0 -- per conv `cos_clean`, `u_kept`, drift;
+    (b) the same at `--img-size 128`: every map doubles, the channels stay (in these nets the second half has both the small maps,
+    16 / 8 / 4 px, and the many channels, 128-512). Rule: per-conv error (1 - cos_clean) of the late convs drops by half or more at
+    128 px = **the map size** (border / padding of the 6x6 tile); within +-20 % = **the channel count** (accumulation over cin
+    under the packing shift); between = both;
+    (c) after QAT, `--qat-ckpt` on the two arms' `qat_wino_<net>_best.pth` (reference = the same trained net with every conv exact).
+    Rule: the late convs' error after QAT >= 2x the early convs' error after QAT, where at epoch 0 they were within 2x = **QAT
+    corrects early errors and not late ones** (fewer layers after them to compensate); both shrink alike = it is not QAT.
+  - **Throughput at 64 px** in the sibling repo (its `run_net_gate.py` + xsim 2026.1 on Hestia, lines f23 / f43v3 / f63c, 16 nets,
+    Fmax from `vivado224/`, geometry-independent): own `results_gate64/` and fresh work dirs, never the 224 ones; every record must
+    be `bit_exato` (output sizes 3-8 were never simulated); VGG16 first on each line. Coverage reported per line (F(6,3) drops the
+    layers with an output under its tile at 64 px: resnet18 16 of 19, vgg13 8 of 10) and the lines compared on their common layers.

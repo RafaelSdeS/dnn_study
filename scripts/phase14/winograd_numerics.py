@@ -14,7 +14,10 @@ net and each packed-Winograd variant (F23 / F43 / F63), the test top-1 of its `q
                  where the F(6,3) convs sit (the placement arms of PLACEMENT, analytic scales, resnet18_fpga and vgg13_fpga)
                  vs the test top-1: the two nets side by side, one row per finished F(6,3) arm, its eligible convs in module
                  order (filled = F(6,3), light = F(2,3), hollow = exact FP32, ml.winograd_bridge.wino_keep) and its top-1,
-                 FP32 a dashed line; the F(4,3) halves are in the CSV only
+                 FP32 a dashed line; the F(4,3) halves are in the CSV only. Seed replicates (`..._pack_seed<N>`, the
+                 halves on both nets, PHASE14_LOG 2026-11-30) are rows of their own (column `seed`, each on its own
+                 same-seed FP32); in the figure an arm's bar is the mean over its seeds, a tick per seed, and FP32 the
+                 mean over the net's seeds
 
 The FP32 number is recomputed from `<net>_fp32_test_logits.npz` (copied into every arm dir, the same source for all 16 nets, the two
 Phase 11 cells included); it can differ from a summary's own number by one image (31.53 vs 31.52 on the canary cell).
@@ -153,12 +156,14 @@ def collect_placement(runs):
     rows = []
     for net, names in ELIGIBLE.items():
         for arm, (_, mode, rest) in PLACEMENT.items():
-            summary = runs / f"phase_14_winograd_{arm}_pack" / net / "results" / f"{net}_qat_wino_summary.json"
-            if summary.exists():
-                rows.append(dict(net=net, arm=arm, variant=arm[:3], n_wino=len(wino_keep(names, mode)), n_eligible=len(names),
+            # the arm and its seed replicates (`_seed<N>`); f63's glob cannot reach f63_every2 & co., "_pack" follows f63
+            for summary in sorted(runs.glob(f"phase_14_winograd_{arm}_pack*/{net}/results/{net}_qat_wino_summary.json")):
+                exp = summary.parents[2].name
+                rows.append(dict(net=net, arm=arm, seed=int(exp.rsplit("_seed", 1)[1]) if "_seed" in exp else 42,
+                                 variant=arm[:3], n_wino=len(wino_keep(names, mode)), n_eligible=len(names),
                                  rest=rest or "exact", top1=json.loads(summary.read_text())["test_eval"]["top1"],
                                  fp32=fp32_top1(summary.parent / f"{net}_fp32_test_logits.npz")))
-    return pd.DataFrame(rows, columns=["net", "arm", "variant", "n_wino", "n_eligible", "rest", "top1", "fp32"])
+    return pd.DataFrame(rows, columns=["net", "arm", "seed", "variant", "n_wino", "n_eligible", "rest", "top1", "fp32"])
 
 
 def fig_placement(df, figs):
@@ -188,7 +193,7 @@ def fig_placement(df, figs):
     for ax_m, ax_b, net in zip(axes[::2], axes[1::2], nets):
         s = df[df.net == net]
         n = len(ELIGIBLE[net])
-        for _, r in s.iterrows():
+        for _, r in s.drop_duplicates("arm").iterrows():
             _, mode, rest = PLACEMENT[r.arm]
             keep = wino_keep(ELIGIBLE[net], mode)
             ax_m.scatter(range(n), [row[r.arm]] * n, marker="s", s=24, linewidths=0.8, edgecolors=BLUE,
@@ -200,14 +205,18 @@ def fig_placement(df, figs):
         ax_m.set_xlabel("entrada → saída", fontsize=8)
         for side in ("top", "right", "bottom", "left"):
             ax_m.spines[side].set_visible(False)
-        ys, top1 = s.arm.map(row), s.top1
+        mean = s.groupby("arm").top1.mean()
+        ys, top1 = mean.index.map(row), mean.values
         ax_b.barh(ys, top1, color=BLUE, height=0.65)
         for i, v in zip(ys, top1):  # inside a long bar (clear of the FP32 line), past a short one
             inside = v > 15
             ax_b.text(v - 1.5 if inside else v + 1.5, i, f"{v:.1f}", va="center", ha="right" if inside else "left", fontsize=8,
                       color="white" if inside else TEXT_SECONDARY)
-        ax_b.axvline(s.fp32.iloc[0], color=TEXT_SECONDARY, lw=1, ls="--")
-        ax_b.set_title(f"FP32 {s.fp32.iloc[0]:.1f}", fontsize=8, loc="right", color=TEXT_SECONDARY)
+        seeded = s[s.arm.map(s.arm.value_counts()) > 1]  # a tick per seed where an arm has replicates
+        ax_b.scatter(seeded.top1, seeded.arm.map(row), marker="|", s=40, linewidths=1.2, color="#212121", zorder=3)
+        fp32 = s.drop_duplicates("seed").fp32.mean()
+        ax_b.axvline(fp32, color=TEXT_SECONDARY, lw=1, ls="--")
+        ax_b.set_title(f"FP32 {fp32:.1f}", fontsize=8, loc="right", color=TEXT_SECONDARY)
         ax_b.set_xlim(0, 65)
         ax_b.set_xticks([0, 20, 40, 60])
         ax_b.tick_params(axis="x", labelsize=8)

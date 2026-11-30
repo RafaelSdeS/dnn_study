@@ -7,9 +7,9 @@ import pandas as pd
 from scripts.phase14 import winograd_numerics as wn
 
 
-def _arm(runs, variant, net, arm_top1, agreement, fp32_correct):
+def _arm(runs, variant, net, arm_top1, agreement, fp32_correct, suffix=""):
     """An arm dir: FP32 logits that get `fp32_correct` of 10 images right (3 classes), and the arm's qat_wino summary."""
-    res = runs / f"phase_14_winograd_{variant}_pack" / net / "results"
+    res = runs / f"phase_14_winograd_{variant}_pack{suffix}" / net / "results"
     res.mkdir(parents=True)
     labels = np.arange(10) % 3
     logits = np.eye(3)[labels]
@@ -44,10 +44,15 @@ def test_placement_arms(tmp_path):
                       ("f63_laststage", 1.0), ("f43_lasthalf", 55.0)]:
         _arm(runs, arm, "resnet18_fpga", top1, 0.5, fp32_correct=6)  # FP32 60.0
     _arm(runs, "f63_notlaststage", "vgg13_fpga", 50.0, 0.6, fp32_correct=5)  # FP32 50.0
+    _arm(runs, "f63_firsthalf", "resnet18_fpga", 49.0, 0.5, fp32_correct=7, suffix="_seed43")  # own FP32 70.0
     wn.main(runs, out, tmp_path / "figs")
     assert (tmp_path / "figs" / "02_f63_placement.png").exists()
-    p = pd.read_csv(out / "placement.csv").set_index(["net", "arm"])
+    p = pd.read_csv(out / "placement.csv")
     r = "resnet18_fpga"
+    seeded = p[(p.net == r) & (p.arm == "f63_firsthalf")].set_index("seed")  # a replicate: its own row, its own FP32
+    assert seeded.top1.to_dict() == {42: 51.0, 43: 49.0} and seeded.fp32.to_dict() == {42: 60.0, 43: 70.0}
+    assert (p[p.arm != "f63_firsthalf"].seed == 42).all()
+    p = p[p.seed == 42].set_index(["net", "arm"])
     assert p.n_wino.to_dict() == {(r, "f63"): 19, (r, "f63_every2"): 10, (r, "f63_firsthalf"): 10, (r, "f63_firsthalf_f23rest"): 10,
                                   (r, "f63_laststage"): 4, (r, "f43_lasthalf"): 10, ("vgg13_fpga", "f63_notlaststage"): 8}
     assert p.loc[(r, "f63_firsthalf_f23rest"), "rest"] == "f23" and p.loc[(r, "f63_firsthalf"), "rest"] == "exact"

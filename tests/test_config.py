@@ -132,7 +132,21 @@ def test_phase_14_runs_the_phase_11_recipe_on_the_winograd_numerics():
     assert fp32 == reference
     phase_11_nets = {m for n in _experiment_names() if n.startswith("phase_11_") and "_seed" not in n
                      for m in load_config(f"experiments/{n}.yaml")["models"]}
-    arms = [n for n in _experiment_names() if n.startswith("phase_14_") and n != "phase_14_winograd_fp32"]
+    names = [n for n in _experiment_names() if n.startswith("phase_14_")]
+    # seed replicates (2026-11-30, PHASE14_LOG): their base file with another seed (it also moves the 90/10 split) on some
+    # of its nets, nothing else changed; an arm's nets have their FP32 at the same seed
+    for name in [n for n in names if "_seed" in n]:
+        base_name, seed = name.rsplit("_seed", 1)
+        base, rep = (load_config(f"experiments/{x}.yaml") for x in (base_name, name))
+        assert (rep.pop("name"), rep.pop("seed")) == (name, int(seed))
+        models = rep.pop("models")
+        assert set(models) <= set(base.pop("models")), name
+        if base_name != "phase_14_winograd_fp32":
+            assert set(models) <= set(load_config(f"experiments/phase_14_winograd_fp32_seed{seed}.yaml")["models"]), name
+        base.pop("name"), base.pop("seed")
+        assert rep == base, name
+        names.remove(name)
+    arms = [n for n in names if n != "phase_14_winograd_fp32"]
     assert arms == [f"phase_14_winograd_f{v}_pack" for v in (
         23, "43_firsthalf", "43_lasthalf", 43, "43c", "63_every2", "63_every3", "63_firsthalf_f23rest", "63_firsthalf",
         "63_lasthalf", "63_laststage", "63_notlaststage", 63, "63c")]

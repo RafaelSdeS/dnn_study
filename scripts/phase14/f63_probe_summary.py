@@ -1,7 +1,8 @@
 """Phase 14 -- the F(6,3) probe table (docs/logs/PHASE14_LOG.md 2026-11-24): why packed F(6,3)'s error compounds in
 resnet18_fpga / vgg13_fpga and not in googlenet_fpga. One row per net x mode x draw, from scripts/phase14/f63_collapse.py's
 JSONs in results/phase_14_winograd_numerics/:
-    f63_probe_<net>_<mode>_s<torch seed>[_<host>].json   the probes (modes default / every2 / clean / p999 / f63c)
+    f63_probe_<net>_<mode>_s<torch seed>[_<host>].json   the probes (modes default / every2 / clean / p999 / f63c;
+                                                         2026-11-30: firsthalf / lasthalf [128 | qat])
     f63_collapse*.json                                   the earlier runs, no torch seed (draw "unseeded"; default / f63c)
 Each row reads the new base's F63 variant: top1 (epoch 0, 1000 test images), growth_per_conv = exp(least-squares slope of
 ln absmax_ratio over the Winograd convs in order; the log's x1.23 / x1.51 / x0.97), max absmax_ratio, min x_kept / u_kept,
@@ -19,7 +20,8 @@ import statistics
 from pathlib import Path
 
 R = Path(__file__).resolve().parents[2] / "results/phase_14_winograd_numerics"
-PROBE = re.compile(r"f63_probe_(?P<net>.+_fpga)_(?P<mode>default|every2|clean|p999|f63c)_(?P<draw>s\d+(?:_\w+)?)\.json")
+PROBE = re.compile(r"f63_probe_(?P<net>.+_fpga)_(?P<mode>default|every2|clean|p999|f63c|(?:first|last)half(?:128|qat)?)"
+                   r"_(?P<draw>s\d+(?:_\w+)?)\.json")
 COLS = ("top1", "n_wino", "growth_per_conv", "max_absmax_ratio", "min_x_kept", "min_u_kept",
         "gain_wino", "gain_exact1x1", "gain_exact3x3")
 

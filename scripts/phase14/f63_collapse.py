@@ -21,11 +21,20 @@ named; still epoch 0, so it says whether the signal now crosses the net, not whe
 Probes for WHY the error compounds in some nets and not in others (plan 2026-11-23; defaults reproduce the runs above):
     --variants f63 --new-only    one variant, the new base only
     --wino-on every2             Winograd on every second eligible conv, the others swapped back to exact FP32 convs
+                                 (also every3 / firsthalf / lasthalf, the placement arms' modes, ml.winograd_bridge.wino_mask)
     --observer clean|p999        calibrate the observers on the FP32 net's own activations (clean) / with the 99.9th percentile
                                  of |x| per batch instead of the max (p999); `own` (default) = the Winograd net's own, max
     every layer also gets cin, drift (|x_w - x_fp| / |x_fp| at its input), max_ratio / p999_ratio (Winograd net's input max /
     99.9th percentile over the FP32 net's), obs_over_p999 (observer / the clean 99.9th percentile); each variant gets
     conv_gain: the relative drift at the input and output of EVERY Conv2d (exact and Winograd) on 16 test images.
+
+Why resnet18's late F(6,3) convs cost more (plan 2026-11-30, PHASE14_LOG): the halves at epoch 0 (--wino-on firsthalf /
+lasthalf), the same with the images enlarged (--img-size 128: every map doubles, the channels stay -- map size vs channel
+count, which go together in these nets), and after the arm's QAT:
+    --qat-ckpt <qat_wino_<net>_best.pth>   the arm's trained weights and observers, no calibration (one variant, f63, and
+                                 --wino-on the arm's own); the reference is then the same trained net with every conv exact
+                                 (ml.winograd_bridge.to_exact), not the FP32 one, so cos_clean / drift / conv_gain measure
+                                 the numerics alone; `exact_top1` is that twin's top-1
 
 Randomness: post_shift draws a 1M-element sample (torch.randint) on large layers, and a different draw can round one
 post_shift the other way, which every later layer inherits. --torch-seed sets that draw only (the calibration images stay
@@ -39,6 +48,7 @@ WINOGRAD_FPGA_ROOT = the bridge the arms ran (f44da9a, PCAD ~/winograd_bridge_m7
     python -m scripts.phase14.f63_collapse [--net vgg13_fpga --new <dir> --old <dir>] [--hw-params f63=f63c --out <json>]
 """
 import argparse
+import copy
 import json
 from pathlib import Path
 from types import MethodType, SimpleNamespace
@@ -53,7 +63,7 @@ from ml.data import _TinyImageNetVal, _val_transform
 from ml.quantization import load_best_model
 from ml.registry import MODEL_REGISTRY
 from ml.runtime import capture_provenance, ensure_dataset_path, load_profile
-from ml.winograd_bridge import bridge_provenance, import_bridge_module, keep_winograd, load_qat_wino_model
+from ml.winograd_bridge import bridge_provenance, import_bridge_module, keep_winograd, load_qat_wino_model, to_exact
 from scripts.phase14.winograd_numerics import VARIANTS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -150,9 +160,10 @@ def top1(model, loader):
         return 100 * sum((model(x).argmax(1) == y).sum().item() for x, y in loader) / len(loader.dataset)
 
 
-def measure(label, net, ckpt_dir, calib, test, hw=None, only=None, wino_on="all", observer="own"):
+def measure(label, net, ckpt_dir, calib, test, hw=None, only=None, wino_on="all", observer="own", qat_ckpt=None):
     """hw: {variant: hw_params}; when given, only those variants, built with the netlist's scales (`su` is the layer's).
-    only: the variants to measure when hw is not given (default VARIANTS). wino_on / observer: the probes in the docstring."""
+    only: the variants to measure when hw is not given (default VARIANTS). wino_on / observer / qat_ckpt: the probes in the
+    docstring."""
     spec, dev = MODEL_REGISTRY[net], torch.device("cpu")
     fp32 = load_best_model(net, spec["ctor"], ckpt_dir, dev)
     out = {"fp32_top1": top1(fp32, test)}
@@ -164,6 +175,15 @@ def measure(label, net, ckpt_dir, calib, test, hw=None, only=None, wino_on="all"
         m = load_qat_wino_model(net, spec, ckpt_dir, dev, cfg)
         keep_winograd(m, wino_on)  # the same swap the arm phase_14_winograd_f63_every2_pack trains with
         wino = {n: mod for n, mod in m.named_modules() if hasattr(mod, "act_absmax")}
+        if qat_ckpt:  # after QAT: trained weights + observers; reference = the same net, every conv exact
+            ck = torch.load(qat_ckpt, map_location="cpu", weights_only=False)
+            m.load_state_dict(ck.get("model_state_dict", ck))
+            m.eval()
+            fp32 = copy.deepcopy(m)
+            to_exact(fp32, list(wino))
+            ref = dict(fp32.named_modules())
+            out["exact_top1"] = top1(fp32, test)
+            calib = []  # the observers keep what QAT left them
         m.train()
         for b in m.modules():
             if isinstance(b, torch.nn.modules.batchnorm._BatchNorm):
@@ -220,19 +240,22 @@ def measure(label, net, ckpt_dir, calib, test, hw=None, only=None, wino_on="all"
 
 def main(net=DEFAULT_NET, new=DEFAULT_NEW, old=DEFAULT_OLD, out=DEFAULT_OUT, n_calib=DEFAULT_CALIB, n_test=DEFAULT_TEST,
          bs=DEFAULT_BS, seed=DEFAULT_SEED, hw=None, only=None, new_only=False, wino_on="all", observer="own",
-         torch_seed=None):
+         torch_seed=None, img_size=64, qat_ckpt=None):
+    if qat_ckpt and (hw or only != ["f63"] or not new_only or observer != "own"):
+        raise SystemExit("--qat-ckpt measures the trained f63 arm: --variants f63 --new-only, default observer, no --hw-params")
     torch_seed = seed if torch_seed is None else torch_seed
     torch.manual_seed(torch_seed)  # qat_wino's post_shift draws a 1M-element sample (torch.randint) on layers above that
     train_dir = ensure_dataset_path(load_profile("local", "runtime"))
-    tf = _val_transform(64)
+    tf = _val_transform(img_size)
     train = ImageFolder(train_dir, transform=tf)
     pick = torch.randperm(len(train), generator=torch.Generator().manual_seed(seed))[:n_calib].tolist()
     calib = DataLoader(Subset(train, pick), batch_size=bs)
     test = DataLoader(Subset(_TinyImageNetVal(train_dir.parent / "val", train.class_to_idx, tf), range(n_test)), batch_size=bs)
-    kw = dict(hw=hw, only=only, wino_on=wino_on, observer=observer)
+    kw = dict(hw=hw, only=only, wino_on=wino_on, observer=observer, qat_ckpt=qat_ckpt)
     res = {"net": net, "n_calib": n_calib, "n_test": n_test, "seed": seed, "torch_seed": torch_seed,
            "provenance": capture_provenance(), "bridge": bridge_provenance(), "hw_params": hw,
-           "wino_on": wino_on, "observer": observer, "new": measure("new", net, Path(new), calib, test, **kw),
+           "wino_on": wino_on, "observer": observer, "img_size": img_size, "qat_ckpt": qat_ckpt and str(qat_ckpt),
+           "new": measure("new", net, Path(new), calib, test, **kw),
            "old": None if new_only else measure("old", net, Path(old), calib, test, **kw)}
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     Path(out).write_text(json.dumps(res, indent=1))
@@ -254,9 +277,13 @@ if __name__ == "__main__":
     p.add_argument("--hw-params", nargs="+", metavar="VARIANT=NAME", help="e.g. f63=f63c: only these variants, netlist scales")
     p.add_argument("--variants", nargs="+", choices=VARIANTS, help="only these variants, the layer's own scales (default: all)")
     p.add_argument("--new-only", action="store_true", help="skip the old (budget_unico) base")
-    p.add_argument("--wino-on", choices=("all", "every2"), default="all", help="every2: the others swapped back to exact convs")
+    p.add_argument("--wino-on", choices=("all", "every2", "every3", "firsthalf", "lasthalf"), default="all",
+                   help="Winograd on these eligible convs only, the others swapped back to exact convs")
     p.add_argument("--observer", choices=("own", "clean", "p999"), default="own", help="how the observers calibrate")
     p.add_argument("--torch-seed", type=int, help="global torch seed: post_shift's random sample only (default: seed 0)")
+    p.add_argument("--img-size", type=int, default=64, help="test / calibration images resized to this (128: maps x2)")
+    p.add_argument("--qat-ckpt", type=Path, help="an arm's qat_wino_<net>_best.pth: probe the net after its QAT")
     a = p.parse_args()
     main(a.net, a.new, a.old, a.out, n_test=a.n_test, hw=dict(x.split("=") for x in a.hw_params) if a.hw_params else None,
-         only=a.variants, new_only=a.new_only, wino_on=a.wino_on, observer=a.observer, torch_seed=a.torch_seed)
+         only=a.variants, new_only=a.new_only, wino_on=a.wino_on, observer=a.observer, torch_seed=a.torch_seed,
+         img_size=a.img_size, qat_ckpt=a.qat_ckpt)

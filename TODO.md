@@ -54,7 +54,8 @@ Each experiment follows the same pipeline:
 
 ### Architecture Comparison
 
-- [ ] Estimate receptive field — requires manual calculation per architecture, not yet automated.
+- ✅ Receptive field -- covered by the effective receptive field (Phase 11 figure 22, `scripts/phase11/receptive_field.py`,
+  the article's `fig:erf`); the theoretical one per architecture was not computed and is not needed (2026-11-30).
 - ✅ Compute parameter efficiency (Top-1 accuracy per million parameters) — `param_efficiency_top1_per_m` in `make_run_summary()`.
 - ✅ Compute accuracy drop from FP32 → INT8 (Top-1 and Top-5) — `quantization_drop_top1`, `int8_top1_top5_gap` in summary.
 - ✅ Report Top-1 / Top-5 gap — `fp32_top1_top5_gap`, `int8_top1_top5_gap` in summary.
@@ -221,6 +222,9 @@ Produce:
 
 ## Phase 6 — Hardware Profiling & Winograd Efficiency Validation ✅ (RTX 4090 only)
 
+**The open items below are postponed (user, 2026-11-30):** they measure cuDNN's Winograd on GPUs, not the Winograd-FPGA
+accelerator the article is about; the accelerator's throughput is simulated instead (Phase 14, `results_gate64`).
+
 **Status:** Executed on RTX 4090 (PCAD `tupi5`) only. The RTX 4060 cross-GPU comparison below was
 never collected — flagged as an open limitation in the Phase 6 notebook itself, not silently
 dropped. Results test hypotheses H1–H4 (Winograd signal on dense 3×3, absence on depthwise,
@@ -373,34 +377,55 @@ Status: `results/phase_11_geometry_analysis/design_status.csv`; findings: `docs/
 - ✅ Calibrated scales `f63c`: the `resnet18_fpga` arm (836205) synced 2026-11-16, 54.66 % (F63 default 0.56, F43 55.26, FP32 59.22); article (abstract, F(6,3) paragraph, "2x2 ou 3x3?", limitation, future work) and PHASE14_LOG updated. History: ✅ `f63_collapse --hw-params f63=f63c` on resnet18 / vgg13 / googlenet done and synced 2026-11-13 (epoch 0, first 1000 test images: new base 0.3 / 0.1 / 0.3 -> 23.7 / 16.4 / 38.1 %, no conv starves; PHASE14_LOG "2026-11-13"). Left: the `qat_wino` arm `phase_14_winograd_f63c_pack` (`resnet18_fpga`, job 836205, pending). Then the F(6,3) paragraph, the line "inutilizável sem recalibrar as escalas" and the limitation.
 - ✅ (2026-11-24) Why the packed F(6,3) error compounds in resnet18 / vgg13 and not in googlenet (PHASE14_LOG "2026-11-23" / "2026-11-24"): F(6,3) convs in sequence with nothing between them that shrinks the error, and observers that follow it up; googlenet puts an exact 1x1 (x0.8) before each, and F(6,3) on every second conv, clean or 99.9th-percentile observers each stop the compounding (none takes resnet18 / vgg13 out of chance at epoch 0). 45 probe JSONs + R1 (code unchanged, exact) + R2 (draco1 = bali2, exact) in `results/phase_14_winograd_numerics/`, table `f63_probe_summary.csv`; seeds 0-2 bit-identical in 14 of 15 cells, the tracked JSONs differ by the machine (AVX2 vs AVX-only floats). Article `sec:numerica` and future work updated. ✅ (2026-11-28) The QAT arm with exact convs between the F(6,3) ones, `phase_14_winograd_f63_every2_pack` (PCAD 840409 / 840410, F(6,3) on every second conv, analytic scales, one seed): `resnet18_fpga` 44.51 %, `vgg13_fpga` 46.17 % (all-F63 0.56 / 0.48, f63c 54.66 / 53.78, FP32 59.22 / 58.37): the exact convs save both nets after QAT, but 7.6-10.2 pp under f63c; the arm halves the F(6,3) convs, so "chained" vs "how many" stays open (the article's future work). Synced, article (`sec:numerica`, "2x2 ou 3x3?", limitations, future work, `tab:blocos` 340), BEST_MODELS, the 2026-12-02 slides (PHASE14_LOG "2026-11-28"). ✅ (2026-11-29) `phase_14_winograd_f63_firsthalf_pack` (PCAD 841757 / 841758; every2's count of F(6,3) convs in a row, the first ceil(n/2) eligible): `resnet18_fpga` 50.90 %, `vgg13_fpga` 51.02 %, 6.39 / 4.85 pp above every2: by the rule fixed beforehand neither "chained" (< 5 %) nor "the count" (±2 pp), and in a row loses less, so the collapse needs F(6,3) on all convs; the arm also puts them all early, so "chained" vs "where" stays open (the article's future work). Synced, article (methods, `sec:numerica`, "2x2 ou 3x3?", limitations, future work, `tab:blocos` 342, abstract), BEST_MODELS, the slides, runs_index +4 (PHASE14_LOG "2026-11-29"). ✅ (2026-11-30) `f63_lasthalf` + the six-arm wave (14 runs, PCAD 841852-841886; `f63_firsthalf_f23rest`, `f63_laststage` / `f63_notlaststage`, `f63_every3`, `f43_firsthalf` / `f43_lasthalf`): count and position both matter -- resnet18 with F(6,3) in the 2nd half 38.65 % vs 50.90 % in the 1st (vgg13 48.97 vs 51.02, borderline); vgg13 with all but the last stage 4.00 %; every3 beats every2; F(2,3) in the rest and the F(4,3) halves show no resolvable effect. One seed. Synced, figure 02 redone, article (356 runs), BEST_MODELS, slides, runs_index +28 (PHASE14_LOG "2026-11-30"). Open, not planned: why resnet18's late F(6,3) convs cost more, and more seeds (the article's future work).
 
+- [ ] (2026-11-30, user: the article's future work; plan PHASE14_LOG "2026-11-30 (later)") Three fronts:
+  1. **Seeds 43 / 44 of the halves**, end to end: `phase_14_winograd_fp32_seed43/44` (resnet18_fpga, vgg13_fpga; 4 FP32, ~4.3 h each
+     on a 4090), then `phase_14_winograd_f63_{firsthalf,lasthalf}_pack_seed43/44` (8 QATs, each on its same-seed FP32, copied in as
+     the yaml header says). `winograd_numerics` reads them (`placement.csv` column `seed`, figure 02 bar = mean, a tick per seed).
+  2. **Why resnet18's late F(6,3) convs cost more**: `f63_collapse --wino-on firsthalf|lasthalf` at epoch 0, the same at
+     `--img-size 128` (maps x2, channels the same), and `--qat-ckpt` on the two arms' trained checkpoints (PCAD, CPU, QOS short).
+  3. **Simulated throughput at 64 px** in the sibling Winograd-FPGA repo (`run_net_gate.py` + xsim on Hestia, f23 / f43v3 / f63c x
+     16 nets, Fmax from `vivado224/`), into `results/phase_14_winograd_numerics/throughput_64px.csv`.
+
 ## After Phase 13 (in this order; user, 2026-10-30)
 
-1. [ ] `exclude: tupi4` in `configs/slurm/tupi_4090.yaml` / `tupi_beagle.yaml`: **keep it (decision 2026-11-06).** Over every user's jobs of >= 30 min since 2026-10-01, tupi4 lost 10 of 126 to a signal vs 9 of 903 elsewhere, and the i9 nodes (tupi3-6) 19 of 678 vs 0 of 351 on the Xeons (PHASE13_LOG "2026-11-06"). Drop it only after the GPPD admin checks the node (dmesg/MCE, BIOS microcode, memtest) or several long real runs finish there. Open: ask the admin about tupi4 (and tupi3 / tupi5); a short stress job on tupi4 with tupi5/6 as control, if wanted (a submission: needs the user's go).
+1. ✅ (decided 2026-11-06, closed 2026-11-30) `exclude: tupi4` in `configs/slurm/tupi_4090.yaml` / `tupi_beagle.yaml`: **keep it (decision 2026-11-06).** Over every user's jobs of >= 30 min since 2026-10-01, tupi4 lost 10 of 126 to a signal vs 9 of 903 elsewhere, and the i9 nodes (tupi3-6) 19 of 678 vs 0 of 351 on the Xeons (PHASE13_LOG "2026-11-06"). Drop it only after the GPPD admin checks the node (dmesg/MCE, BIOS microcode, memtest) or several long real runs finish there. Open: ask the admin about tupi4 (and tupi3 / tupi5); a short stress job on tupi4 with tupi5/6 as control, if wanted (a submission: needs the user's go).
 2. ✅ (2026-11-17: all 152 measured on RTX 4090 / i9-14900KF and synced -- `mobilenetv2`, 838021, failed the 0.90 guard as expected after writing its summary; figure 17 in the article as `fig:latencia`; PHASE11_LOG "2026-11-17") Re-evaluate the 152 Phase 11 cells on one machine type so latency compares across cells (docs/REFERENCE.md "Running": tupi3-6). Resubmitting a finished run only re-evaluates it. **Postponed (user, 2026-11-06)** until the more important runs (Phase 13 seeds, Phase 14) are done; the 2-cell pilot (one beagle-trained, one nyx-trained cell) **ran 2026-11-10** (835989 / 835990, tupi6, 3.5-4 min each in QOS `short`; accuracy unchanged, latency only; synced 2026-11-11, PHASE11_LOG "Re-evaluation pilot"). **The other 150 queued 2026-11-11; 117 done 2026-11-16 (`mobilenetv2` FAILED the 0.90 guard as expected, no signal death)** (`~/queue_phase11_reeval.txt`, `--slurm tupi36`, QOS `short`): the feeder waits until no normal-QOS training job is pending (Stage B started), then feeds 8 at a time; log `~/queue_phase11_reeval.log`. When done: check `sacct` for signal deaths (rerun those), sync the 152 run dirs, regenerate figure 17. tupi3-6 are the nodes with crashes: a re-evaluation killed by a signal is rerun, never resumed.
 3. ~~Report (`report/ic_report/ic_report.tex`): an Eixo 8 for Phases 11-13~~ -- **dropped (user, 2026-11-07): `ic_report.tex` is not changed with the Phase 11-14 data**; those results go to the article (`report/artigo_kernel/artigo_kernel.tex`, branch `docs/article-phases-11-13`) only.
 4. ✅ (2026-11-24) Hestia's `~/dnn_study_backup` (286 GB): `outputs/` (283 GB) checked against PCAD by path + size (2026-11-23) and by md5 (PCAD job 840196 + a local `xargs md5sum`): of the 3889 files with a PCAD counterpart, 3580 md5-identical, 304 `.gz` differing only in gzip's header time (same CRC32 + size), 5 October versions of files PCAD and git hold in their 2026-11-17 one-machine re-evaluation (2355437); the other 545 were older versions of logs / json / npz. **`outputs/` deleted with the user's OK** (disk 90 % -> 57 %). `laptop_only/` (git bundles of the pre-2026-11-10 history, `wandb_staging_20260624`, 16 offline wandb runs) exists nowhere else: kept.
 
 ## Phase 10 — Extended Architecture Search (Future)
 
-Note: Phase 9 is already executed — see `docs/plans/PHASE9_PLAN.md` (bypass ablation, structured pruning, compression measurement). This section was originally numbered "Phase 9" before that work existed; renumbered to avoid collision.
+Note: unrelated to `notebooks/phase_10_final_summary/` / `results/phase_10_final_summary/` (a completed cross-project rollup);
+same number, two things -- the rollup got there first. Originally numbered "Phase 9", renumbered when Phase 9 (bypass ablation,
+pruning, compression) was executed.
 
-Note: this is unrelated to `notebooks/phase_10_final_summary/` / `results/phase_10_final_summary/`, which is a completed cross-project rollup (classification + detection + segmentation summary across Phases 1–4/8/9), not this NAS work. Same number, two different things — the rollup got there first.
+Status (2026-11-30, user): a list of ideas, never started as a phase. Several were done since, inside other phases;
+`docs/plans/EFFICIENCY_IDEAS.md` (written before Phase 14) is the catalogue.
 
-If Phase 8 yields promising hybrid results, consider automated architecture search (NAS or evolutionary search) to discover optimal kernel-size, depth, width, and attention-ratio combinations under Winograd constraints.
+Done elsewhere:
+- ✅ Winograd-aware training -- Phase 14's `qat_wino`: QAT with the accelerator's packed F(m,3) arithmetic in the loop, on Phase
+  11's recipe, 16 nets x F23 / F43 / F63, the netlists' calibrated scales (f43c / f63c) and the placement arms (Winograd on part
+  of the convs; `docs/logs/PHASE14_LOG.md`).
+- ✅ Per-layer kernel-size choice, by hand: Phase 11 `phase_11_vgg_kernel_blocks` (9 one-kernel-per-block VGG16 patterns), Phase 13
+  (11x11 conv1 + 2x2 body, two convs per stage); the tile size per conv: Phase 14's placement arms. No automated search.
+- ✅ Distillation -- `ml/distillation_trainer.py` (Phase 8, H4: DeiT-tiny from the MobileNetV2 teacher, hard labels); never tried
+  on the small-kernel CNNs.
+- ✅ Binary / ternary weights, INT4 and mixed precision -- Phase 4.1, `ml/quantization_advanced.py` (fake-quant simulation).
+- ✅ Structured (channel) pruning -- Phase 9.
 
-- [ ] Evaluate candidate efficiency techniques catalogued in `docs/plans/EFFICIENCY_IDEAS.md` (ghost
-  modules, channel shuffle, Tucker decomposition, distillation, Mixup/CutMix, QAT
-  self-distillation, N:M sparsity/ternary weights, soft weight-sharing, Winograd-aware training,
-  per-layer kernel-size search). Unscoped — start with distillation and Winograd-aware training
-  per that doc's Priority section.
+Open, if wanted (none planned):
+- [ ] F(6,3) scales learned during QAT, instead of the worst-case or the netlist's calibrated ones (extends Phase 14).
+- [ ] A search over which convs take F(6,3) and which F(2,3) (generalizes the placement arms).
+- [ ] Distillation on the 2x2 nets (does a teacher close the 2x2 gap with an FC head?).
+- [ ] Lower priority, they change the recipe or have little to do with the kernel question: ghost modules, channel shuffle,
+  Tucker / CP decomposition, Mixup / CutMix, self-distillation across QAT stages, N:M sparsity, soft weight-sharing.
+- ~~NAS / evolutionary search over kernel / depth / width / attention~~ -- not planned: costly, and it breaks the one-recipe
+  comparison; Phase 11's grid and Phase 14's placement arms answer most of it by hand.
 
-### Deployment Fine-Tuning (NEW)
+### Deployment Fine-Tuning -- will not be done (user, 2026-11-30)
 
-Optimize Tier 1 models for real-world deployment scenarios.
-
-- [ ] **Mobile (resource-constrained):** Export AlexNetBottleneck/AlexNetFire to TFLite, measure on-device latency, tune for <50ms/image, <100mA
-- [ ] **Edge (moderate constraints):** Profile AlexNetSmallKernel QAT drop (–9.89pp); investigate per-channel quantization, mixed-precision INT8
-- [ ] **Server (throughput-focused):** Batch optimization for MobileNetV2, measure throughput vs latency trade-off, optional knowledge distillation
-- [ ] **Format conversion:** ONNX, TensorRT, Core ML, ONNX-RT exports for each Tier 1 model
-
-**Expected outcome:** Production-ready model exports and deployment tuning for three scenarios.
+- ~~**Mobile:** TFLite export of AlexNetBottleneck / AlexNetFire, on-device latency~~
+- ~~**Edge:** AlexNetSmallKernel's QAT drop (-9.89pp), per-channel / mixed-precision INT8~~ -- also out of date: the drop came from
+  the old protocols; on Phase 11's one recipe INT8 costs almost nothing (weights are per-channel already).
+- ~~**Server:** batch / throughput for MobileNetV2, distillation~~
+- ~~**Format conversion:** ONNX, TensorRT, Core ML, ONNX-RT~~

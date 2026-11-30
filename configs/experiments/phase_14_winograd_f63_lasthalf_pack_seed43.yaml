@@ -1,0 +1,25 @@
+# Phase 14 seed replicate (2026-11-30, docs/logs/PHASE14_LOG.md): phase_14_winograd_f63_lasthalf_pack at seed 43, on the
+# FP32 of phase_14_winograd_fp32_seed43 (same seed, same 90/10 split). Before submitting a net, copy that FP32 in as
+# phase_14_winograd_f63_pack.yaml's header shows, with src=outputs/pcad/phase_14_winograd_fp32_seed43/$m and
+# dst=outputs/pcad/phase_14_winograd_f63_lasthalf_pack_seed43/$m (never its resolved_config.json: scripts/train.py refuses
+# a run dir whose config differs). tests/test_config.py: only name and seed differ from the base arm.
+# Submit with WINOGRAD_FPGA_ROOT=~/winograd_bridge_m7/avaliacao_redes (bridge f44da9a).
+extends: _protocols/no_patience
+seed: 43
+name: phase_14_winograd_f63_lasthalf_pack_seed43
+stages:
+  - qat_wino
+qat_wino:
+  epochs: 50
+  lr: 1.0e-4
+  eta_min: 1.0e-6
+  weight_decay: 5.0e-4
+  variant: f63
+  pack: true
+  u_w: 9
+  v_w: 8
+  k_dsp: 2
+  wino_on: lasthalf
+models:
+  - resnet18_fpga
+  - vgg13_fpga

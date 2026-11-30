@@ -1,0 +1,13 @@
+# Phase 14 seed replicate (2026-11-30, docs/logs/PHASE14_LOG.md): phase_14_winograd_fp32 at seed 44 (it also moves the
+# 90/10 split) on the two nets of the placement arms, so their firsthalf / lasthalf arms repeat end to end -- FP32 and
+# QAT -- like Phase 11's seed replicates, the source of the ±0.8 pp band the placement decision rules use.
+# tests/test_config.py: only name, seed and models differ from phase_14_winograd_fp32.yaml. `--slurm tupi_4090`,
+# WINOGRAD_FPGA_ROOT=~/winograd_bridge_m7/avaliacao_redes (bridge f44da9a) as there.
+extends: _protocols/no_patience
+seed: 44
+name: phase_14_winograd_fp32_seed44
+stages:
+  - fp32
+models:
+  - resnet18_fpga
+  - vgg13_fpga
