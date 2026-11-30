@@ -351,6 +351,7 @@ Status: `results/phase_11_geometry_analysis/design_status.csv`; findings: `docs/
 
 - ✅ VGG16's fine-tune at lr 1e-4 (job 834496, the last Phase 12 run) synced and figure 02 rerun (2026-10-31): 62.87 FP32, under lr 1e-3's 67.27 like every other net.
 - ✅ Pretrained MobileNetV2 trips `MIN_QAT_INT8_AGREEMENT` (0.90) in all 3 runs and, fine-tuned, loses 1.2-1.5 pp FP32 -> INT8, present from QAT epoch 1 and not recovered by the 10-epoch QAT at 1/100 of the lr. Decided 2026-10-30: recorded only; guard and recipe unchanged (PHASE11_LOG "Progress 2026-10-30").
+- ✅ (2026-11-30) Why: `scripts/phase12/mobilenetv2_int8.py` (PHASE11_LOG "Pretrained MobileNetV2 under the INT8 guard: why"). The rebuild reproduces each run exactly; the functional GAP is not the cause (requantized, the agreement does not move); from block 8 the pretrained runs' activations use 2-7 INT8 steps (the scratch twin 10-27): per-tensor scales stretched by rare peaks, so the one-step QAT / INT8 rounding differences add up (logits SQNR 16 vs 21 dB). Article updated. Not tested: a QAT with percentile observers / clipping.
 
 ## Phase 13 — Hybrids (18 of 18 runs at seed 42, 2026-11-04; seeds 43 / 44: 8 of 8 synced 2026-11-07, + `k11-2residual` 2 of 2 2026-11-16; `docs/logs/PHASE13_LOG.md`)
 
@@ -381,7 +382,7 @@ Status: `results/phase_11_geometry_analysis/design_status.csv`; findings: `docs/
   1. **Seeds 43 / 44 of the halves**, end to end: `phase_14_winograd_fp32_seed43/44` (resnet18_fpga, vgg13_fpga; 4 FP32, ~4.3 h each
      on a 4090), then `phase_14_winograd_f63_{firsthalf,lasthalf}_pack_seed43/44` (8 QATs, each on its same-seed FP32, copied in as
      the yaml header says). `winograd_numerics` reads them (`placement.csv` column `seed`, figure 02 bar = mean, a tick per seed).
-  2. **Why resnet18's late F(6,3) convs cost more**: `f63_collapse --wino-on firsthalf|lasthalf` at epoch 0, the same at
+  2. ✅ (2026-11-30, PHASE14_LOG "probes in": not the map size; the late convs err more alone and QAT corrects them less) **Why resnet18's late F(6,3) convs cost more**: `f63_collapse --wino-on firsthalf|lasthalf` at epoch 0, the same at
      `--img-size 128` (maps x2, channels the same), and `--qat-ckpt` on the two arms' trained checkpoints (PCAD, CPU, QOS short).
   3. **Simulated throughput at 64 px** in the sibling Winograd-FPGA repo (`run_net_gate.py` + xsim on Hestia, f23 / f43v3 / f63c x
      16 nets, Fmax from `vivado224/`), into `results/phase_14_winograd_numerics/throughput_64px.csv`.

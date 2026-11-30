@@ -495,3 +495,23 @@ split. The user asked for everything on one recipe, so this phase reruns them on
     Fmax from `vivado224/`, geometry-independent): own `results_gate64/` and fresh work dirs, never the 224 ones; every record must
     be `bit_exato` (output sizes 3-8 were never simulated); VGG16 first on each line. Coverage reported per line (F(6,3) drops the
     layers with an output under its tile at 64 px: resnet18 16 of 19, vgg13 8 of 10) and the lines compared on their common layers.
+- 2026-11-30 (probes in): **why the late F(6,3) convs cost more -- not the map size; they err more on their own and QAT corrects them
+  less.** 12 `f63_collapse` jobs (PCAD `shared`, draco1/4/5, 842050-842061, 6-18 min each; bridge f44da9a; torch seed 0; first 1000
+  test images) -> `results/phase_14_winograd_numerics/f63_probe_<net>_{firsthalf,lasthalf}{,128,qat}_s0.json`, rows in
+  `f63_probe_summary.csv`. "Error" = 1 - cos_clean (each Winograd conv alone, its observer set from the FP32 net's clean input, vs the
+  exact conv on that input; after QAT, the trained net with every conv exact is the reference).
+  - (a) epoch 0: the late convs err more alone -- median 0.180 vs 0.141 (resnet18), 0.209 vs 0.129 (vgg13); the worst are the
+    512-channel ones (resnet18 layer4.0.conv2 0.333, layer4.1.conv2 0.535; vgg13 features.28 0.286, features.31 0.437; the first
+    half's worst 0.281 / 0.176). Both halves are at chance at epoch 0 (0.4-0.8 %).
+  - (b) 128 px (maps x2, channels the same): the late convs' summed error moves -4 % (resnet18) / -11 % (vgg13), the worst ones
+    not at all (0.535 -> 0.549, 0.437 -> 0.381): within +-20 % = **not the map size** (the 6x6 tile's border at 16 / 8 / 4 px). By
+    the rule fixed beforehand that leaves the channel count (128-512 late vs 3-128 early); measured only by elimination.
+  - (c) after QAT: the early convs' error halves (median 0.141 -> 0.077, -45 %; vgg13 0.129 -> 0.057, -56 %), the late ones' drops by a
+    quarter (0.180 -> 0.136, -24 %; 0.209 -> 0.150, -28 %). Late / early after QAT = 1.77 (resnet18) and 2.63 (vgg13), at epoch 0 1.28 /
+    1.62: the rule "QAT corrects early errors and not late ones" (>= 2x after, within 2x before) holds for vgg13, not quite for
+    resnet18 (1.8x). What the leftover error costs, Winograd top-1 vs the same trained net run exact (1000 images): lasthalf 35.9 vs
+    43.4 (resnet18, -7.5 pp) and 46.0 vs 52.7 (vgg13, -6.7); firsthalf 49.7 vs 45.8 (+3.9) and 49.0 vs 49.1 (-0.1) -- with F(6,3) early
+    the net ends tuned to it, late it does not.
+  Reading: the second half costs more because its convs (the many-channel ones) start with a larger error of their own and QAT
+  removes less of it; the map size is out. Why QAT corrects less late (fewer layers after them? more channels?) stays open.
+  Article: `sec:numerica` paragraph after the other arms, future work.

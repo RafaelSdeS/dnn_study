@@ -75,8 +75,9 @@ def points(int8):
                              if isinstance(m, torch.ao.nn.quantized.Conv2d) or n.endswith("skip_add.activation_post_process")]
 
 
-def capture(model, names, x):
-    """Every point's output on x (dequantized), the classifier's input (= the GAP's output) and the logits."""
+def capture(model, names, x, scales=None):
+    """Every point's output on x (dequantized), the classifier's input (= the GAP's output) and the logits; `scales`
+    (a dict) gets each quantized output's step."""
     got = {}
     hs = [model.get_submodule(n).register_forward_hook(lambda _m, _i, o, n=n: got.__setitem__(n, o)) for n in names]
     hs.append(model.get_submodule("base.classifier").register_forward_pre_hook(lambda _m, i: got.__setitem__("gap", i[0])))
@@ -84,20 +85,26 @@ def capture(model, names, x):
         got["logits"] = model(x)
     for h in hs:
         h.remove()
+    if scales is not None:
+        scales.update({k: v.q_scale() for k, v in got.items() if v.is_quantized})
     return {k: v.dequantize() if v.is_quantized else v for k, v in got.items()}
 
 
 def sqnr(qat, int8, loader):
-    """SQNR (dB) of int8 against qat at each point, summed over the loader's images."""
+    """SQNR (dB) of int8 against qat at each point, summed over the loader's images, and `rms_steps`: the QAT signal's
+    RMS in units of the point's INT8 step -- how many levels a typical value uses (few = a range stretched by rare
+    peaks, where one step of difference weighs a lot)."""
     names = points(int8)
-    sig, err = {}, {}
+    sig, err, num, scales = {}, {}, {}, {}
     for x, _ in loader:
-        a, b = capture(qat, names, x), capture(int8, names, x)
+        a, b = capture(qat, names, x), capture(int8, names, x, scales)
         for k in a:
             sig[k] = sig.get(k, 0.0) + a[k].double().pow(2).sum().item()
             err[k] = err.get(k, 0.0) + (b[k].double() - a[k].double()).pow(2).sum().item()
+            num[k] = num.get(k, 0) + a[k].numel()
     # a block without a residual never calls its skip_add: no entry
-    return [{"point": k, "sqnr_db": 10 * math.log10(sig[k] / err[k]) if err[k] else math.inf}
+    return [{"point": k, "sqnr_db": 10 * math.log10(sig[k] / err[k]) if err[k] else math.inf,
+             "rms_steps": math.sqrt(sig[k] / num[k]) / scales[k] if k in scales else None}
             for k in names + ["gap", "logits"] if k in sig]
 
 

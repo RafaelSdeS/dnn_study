@@ -2687,3 +2687,28 @@ only; its 9 cells have not changed since 2026-10-26). The regeneration also caug
 found and figure 01's "inflated by QAT" ring (AlexNet 3x3, original layout) would have silently vanished at the next rerun. Fixed (it now
 reads `phase_11/phase_11_*/` and `phase_14_*/`) with `test_early_best_finds_the_phase_11_cell`; after the fix the figure regenerates
 pixel-identical to the tracked one. A sweep of every other `glob` / `rglob` under `scripts/` and `ml/` found no other flat-path pattern.
+
+## Pretrained MobileNetV2 under the INT8 guard: why (2026-11-30)
+
+The article's future work ("investigar a MobileNetV2 pré-treinada em INT8"; plan PHASE14_LOG "2026-11-30 (later)"). The three
+pretrained runs (`phase_11_families/mobilenetv2`, `phase_12_finetune_pretrained_lr1e3` / `_lr1e4`) end under the 0.90 QAT -> INT8
+agreement guard (0.889 / 0.899 / 0.859); the from-scratch twin passes (0.940). `scripts/phase12/mobilenetv2_int8.py` (Hestia CPU,
+the four `qat_<net>_best.pth` rsynced from PCAD, gitignored) rebuilds each run's QAT model, converts it on qnnpack and measures,
+on the 10k test images, -> `results/phase_12_robustness/mobilenetv2_int8_<exp>_<net>.json`:
+
+- **The rebuild is the run**: INT8 top-1 equal to the logged one in all four (60.56 / 61.52 / 50.98 / 47.88), agreement within
+  0.0014 of the logged (0.8883 / 0.8999 / 0.8603 / 0.9409), 98.0-99.3 % of the saved QAT predictions and 99.9 % of the INT8 ones.
+- **Not the functional GAP** (the suspect fixed beforehand: torchvision's `F.adaptive_avg_pool2d`, which `requantize_avg_pools`
+  cannot reach): with it replaced by `_RequantizedPool` and only that observer calibrated (400 train images), the agreement does not
+  move (0.8878 / 0.9000 / 0.8600 / 0.9409; INT8 top-1 within 0.08 pp). Rule "agreement >= 0.95 in the 3 runs" not met.
+- **Where it is**: SQNR of INT8 against QAT at every quantized point (first 1000 test images). The four runs track each other up to
+  block 7 (~20-40 dB); from block 8 the pretrained runs fall to 12-16 dB (blocks 10-14) and stay there (features.18 12.0-13.3 dB,
+  logits 15.8-16.4 dB) while the twin holds 22-28 dB (logits 21.1 dB). There the typical activation uses few INT8 steps: the QAT
+  signal's RMS is 2-7 steps at blocks 8-14 in the pretrained runs (e.g. `features.10.conv.2` 2.0 / 3.3 / 2.8) vs 10-27 in the twin
+  (10.4); median over all points 10.6 / 14.6 / 12.3 vs 22.0. A per-tensor scale stretched by rare peaks (the FP32 layer stats'
+  max / p99.9 up to 25 at `features.11.conv.2`, 20 at the 13 / 14 depthwise) leaves a coarse grid, so each one-step difference
+  between QAT's float rounding and INT8's integer requantization (every layer exact within one step,
+  `tests/test_quantization.py::test_every_int8_layer_computes_what_its_qat_layer_simulated`) weighs more, and the error builds up
+  with depth. Same architecture, same pipeline, the twin passes: the ImageNet weights bring the peaks. Not a bug of ours.
+- Not tested (would need a new QAT): percentile observers or clipping for those activations. Decision unchanged: the runs and the
+  guard stay as they are; the article states the cause instead of "não investigamos a causa".
