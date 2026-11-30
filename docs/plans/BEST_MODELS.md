@@ -120,7 +120,12 @@ figures 02, 11, 14 and 16.
    it does not separate "chained" from "how many". The `firsthalf` arm (`phase_14_winograd_f63_firsthalf_pack`, the same count in a row:
    the first ceil(n/2) eligible convs, one seed) reaches 50.90 / 51.02 %, 6.39 / 4.85 pp above every2 (PHASE14_LOG 2026-11-29): half the
    convs in F(6,3) in a row neither collapses nor costs more than alternated, so the collapse needs F(6,3) on all of them; the arm also
-   puts every F(6,3) conv early, so it does not separate "chained" from "where". The netlist's calibrated shifts (`f63c`) remove the
+   puts every F(6,3) conv early. Seven more placement masks (2026-11-30, 14 runs, one seed each; `placement.csv`, figure 02) show
+   that **count and position both matter**: the same count in a row at the end gives 38.65 / 48.97 % (resnet18 12.25 pp under the
+   start; vgg13 2.05, borderline at +-2), the last stage alone 52.29 / 56.92, every third conv 53.60 / 51.41 (9.1 / 5.2 pp above
+   every2); all but the last stage gives 46.17 on resnet18 but 4.00 on vgg13 (8 of 10 convs; it leaves chance late, unlike all-F63).
+   F(2,3) in firsthalf's other convs (51.21 / 50.00) and F(4,3) on one half only (55.12-57.60; all-F43 55.26 / 53.87) show no
+   resolvable position or mixing effect (PHASE14_LOG 2026-11-30). The netlist's calibrated shifts (`f63c`) remove the
    starvation: at epoch 0 (first 1000 test images, no QAT; ranges over machines and seeds) `resnet18_fpga` 0.3-0.6 -> 23.5-24.4 %,
    `vgg13_fpga` 0.1-0.8 -> 16.4 %, `googlenet_fpga` 0.2-0.3 -> 38.1-38.4 %; the `f63c` QAT arm on
    `resnet18_fpga` (`phase_14_winograd_f63c_pack`, 50 of 50 epochs, one seed) reaches 54.66 % (F63 default 0.56, F43 55.26, F23 59.00, FP32
@@ -142,7 +147,7 @@ figures 02, 11, 14 and 16.
 
 ### What is not established yet
 
-- **Runs still out (2026-11-29): 2 on PCAD + 12 in `~/queue_phase14.txt`**, Phase 14's `lasthalf` arm (841852 `resnet18_fpga` / 841853 `vgg13_fpga`: firsthalf's chain of F(6,3) convs at the end of the net; PHASE14_LOG "2026-11-29 (later)") and the wave of six placement arms (mixed F(6,3) + F(2,3), last stage only / all but it, every3, F(4,3) halves; PHASE14_LOG "2026-11-29 (wave)"). Done and synced: Phase 11 FC + BN seeds 43 / 44, Phase 14 calibrated arms `f43c` / `f63c`, the `every2` arm and the `firsthalf` arm (PHASE14_LOG "2026-11-29"). Done: the FC-head width control (6 of 6) and the one-machine latency re-evaluation of the
+- **No run is out (2026-11-30).** Done and synced: Phase 11 FC + BN seeds 43 / 44, Phase 14's calibrated arms `f43c` / `f63c` and all its placement arms (`every2`, `firsthalf`, `lasthalf` and the six-arm wave; PHASE14_LOG "2026-11-30"). Done: the FC-head width control (6 of 6) and the one-machine latency re-evaluation of the
   Phase 11 cells (RTX 4090 / i9-14900KF, synced 2026-11-17; batch 1: GPU latency does not follow MACs, Spearman 0.0 over 82 nets; INT8 on the
   CPU is slower than FP32 in 75 of 82, median 2.9x, but faster batched in 82 of 82). Phase 13 (do two convs per stage, a residual skip, an 11×11
   conv1 and conv1 stride 1 add up?, `docs/logs/PHASE13_LOG.md`): 18 of 18 at seed 42 (the last, `k11-2residual` stride 1: 60.48 FP32 / 60.85 INT8, 954 M MACs, PCAD job 835178).

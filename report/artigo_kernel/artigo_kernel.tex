@@ -6,7 +6,8 @@
 % e os braços com escalas calibradas (F(4,3) e F(6,3), 16 redes cada) entraram em 2026-11-22; a coluna FC + BN da fase 11 (seeds 43 e 44) entrou em 2026-11-18 e 2026-11-22; as seeds 43 e 44 da fase 13 entraram em 2026-11-07 e 2026-11-16, e a etapa de
 % blocos Bottleneck e Fire (7 de 7) em 2026-11-13 (docs/logs/PHASE13_LOG.md). As sondas do F(6,3) (por que o erro se acumula: 3 redes, 3 sementes,
 % 2 tipos de CPU) entraram em 2026-11-24, o braço com F(6,3) em uma convolução a cada duas (ResNet-18 e VGG-13, QAT) em 2026-11-28 e o braço com o
-% mesmo número de convoluções F(6,3) em sequência, nas primeiras convoluções da rede, em 2026-11-29.
+% mesmo número de convoluções F(6,3) em sequência, nas primeiras convoluções da rede, em 2026-11-29; os outros sete arranjos de posição (14 QATs,
+% rodados em 2026-11-29) em 2026-11-30.
 \documentclass[conference]{IEEEtran}
 \IEEEoverridecommandlockouts
 \renewcommand{\figurename}{Figura}
@@ -62,7 +63,7 @@ mateus.grellert@inf.ufrgs.br}
 \begin{abstract}
 O algoritmo de Winograd faz convoluções com menos multiplicações, mas só compensa com kernels pequenos, como 2\by2 e 3\by3, enquanto
 redes clássicas, como a AlexNet, usam kernels maiores. Medimos quanto custa trocar esses kernels e como recuperar a
-acurácia perdida, com 342 treinos no Tiny ImageNet e no CIFAR-100, quase todos com uma única receita, mudando um fator por vez, em
+acurácia perdida, com 356 treinos no Tiny ImageNet e no CIFAR-100, quase todos com uma única receita, mudando um fator por vez, em
 FP32 e em INT8. Com classificador GAP e BatchNorm, passar de 3\by3 para 2\by2 custa de 1,0 a 2,4 pontos percentuais (p.p.) na AlexNet,
 na VGG16 e na ResNet-18; na AlexNet, essa perda some quando as duas redes têm a mesma capacidade, e a rede inteira em 2\by2 fica só
 0,5 p.p. abaixo dos kernels originais, com 69\% menos multiplicações. Com classificador totalmente conectado, a mesma AlexNet perde
@@ -199,7 +200,7 @@ segundo é \textbf{mudar uma coisa de cada vez}, para que cada diferença tenha 
 \subsection{Dados}
 
 O conjunto principal é o Tiny ImageNet \cite{le2015tiny}, com imagens 64\by64 de 200 classes, 100 mil imagens de treino e 10 mil de
-validação oficial. Escolhemos esse conjunto pela velocidade, já que 342 treinos longos no ImageNet completo seriam inviáveis, e porque
+validação oficial. Escolhemos esse conjunto pela velocidade, já que 356 treinos longos no ImageNet completo seriam inviáveis, e porque
 conclusões sobre hiperparâmetros obtidas em versões reduzidas do ImageNet costumam valer para o conjunto completo
 \cite{chrabaszcz2017downsampled}.
 
@@ -328,10 +329,13 @@ Para entender o colapso em F(6,3), medimos ainda três redes (ResNet-18, VGG-13 
 observadores calibrados em 400 imagens de treino, como na primeira época, medimos em cada convolução quanto o observador fica acima do maior valor do sinal
 limpo da rede FP32, que fração dos blocos transformados diferentes de zero continua diferente de zero depois do empacotamento em ponto fixo e quanto a
 convolução aumenta ou reduz o erro relativo que recebe, além da acurácia nas primeiras 1000 imagens de teste, e repetimos essas medidas mudando uma coisa de cada vez.
-Por fim, a ResNet-18 e a VGG-13 passam por mais dois QATs, com as escalas de pior caso e F(6,3) em metade das convoluções (uma a cada duas, ou as primeiras, em sequência), as outras exatas.
+Por fim, a ResNet-18 e a VGG-13 passam por mais nove QATs cada, com as escalas de pior caso e a aritmética Winograd em só parte das convoluções, as outras exatas.
+São sete arranjos de F(6,3): uma convolução a cada duas ou a cada três, a primeira ou a segunda metade, só o último estágio, todas menos as dele e a primeira metade com F(2,3) no restante, no lugar das exatas.
+Os outros dois são F(4,3) na primeira ou na segunda metade. A ResNet-18 tem 19 convoluções que podem usar Winograd, e a VGG-13, 10. Uma metade são 10 e 5 delas (na ResNet-18, a convolução do meio entra nas duas),
+e o último estágio, 4 e 2.
 
 \begin{table}[!t]
-\caption{Treinos por estudo (total: 342). Entre parênteses, os treinos extras com as seeds 43 e 44}
+\caption{Treinos por estudo (total: 356). Entre parênteses, os treinos extras com as seeds 43 e 44}
 \label{tab:blocos}
 \centering
 \footnotesize
@@ -362,11 +366,11 @@ CIFAR-100 (3 seeds) & 21 \\
 Kernel, conv1, corpo e stride da conv1 & 18 (+10) \\
 Blocos Bottleneck e Fire no corpo de stride 1 & 7 (+4) \\
 \midrule
-\multicolumn{2}{@{}l}{\textit{Aritmética Winograd (98)}} \\
+\multicolumn{2}{@{}l}{\textit{Aritmética Winograd (112)}} \\
 Redes FP32 novas & 14 \\
 QAT com F(2,3), F(4,3) e F(6,3), 16 redes & 48 \\
 QAT com F(4,3) e F(6,3) calibrados, 16 redes & 32 \\
-QAT com F(6,3) em metade das convoluções, 2 redes & 4 \\
+QAT com Winograd em parte das convoluções, 2 redes & 18 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -835,6 +839,15 @@ ficam de 12 a 34 vezes acima do sinal, e só 0,1\% a 2,4\% dos blocos passam. J�
 ficam no máximo 4,3 vezes acima do sinal, e pelo menos 29\% dos blocos passam em todas as convoluções. No início do QAT, as três estão no acaso em
 F(6,3), mas só a GoogLeNet chega a 48,5\%. O que decide, portanto, é \textbf{se o sinal atravessa a rede}: sem sinal, o QAT não tem de onde partir.
 
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{phase_14_winograd_numerics/02_f63_placement.png}
+\caption{Onde ficam as convoluções F(6,3) e quanto a rede acerta depois do QAT, com as escalas de pior caso (uma seed). Em cada linha, as convoluções
+que podem usar Winograd, da entrada à saída (cheias em F(6,3), claras em F(2,3) e vazadas exatas), e ao lado o top-1 no teste; a linha tracejada é o FP32.
+As linhas vão do maior para o menor número de convoluções F(6,3), e os traços horizontais separam os grupos com números diferentes.}
+\label{fig:posicao}
+\end{figure*}
+
 Para entender por que o erro se acumula em umas redes e não em outras, mudamos uma coisa de cada vez nas três redes, ainda no início do QAT. O acúmulo
 vem de \textbf{convoluções F(6,3) em sequência}. Cada uma aumenta o erro que recebe (1,3 vezes, na mediana, na ResNet-18 e na VGG-13), e nessas redes
 quase todas vêm logo após outra convolução F(6,3). Com F(6,3) em só uma convolução a cada duas, e as outras exatas, as duas redes deixam de acumular:
@@ -847,16 +860,22 @@ a ResNet-18 chega a 44,51\% e a VGG-13, a 46,17\%, contra 0,56\% e 0,48\% com F(
 As convoluções exatas entre as F(6,3), portanto, evitam o colapso também depois do QAT, mas as duas redes ainda perdem 14,7 e 12,2 p.p. Esse braço
 também reduz à metade as convoluções F(6,3) (10 de 19 na ResNet-18 e 5 de 10 na VGG-13). Com o mesmo número em sequência, nas primeiras convoluções da
 rede, as duas chegam a 50,90\% e 51,02\%, 6,4 e 4,9 p.p. acima do braço intercalado (Figura~\ref{fig:posicao}): metade das convoluções em F(6,3), em sequência, não leva ao colapso
-nem custa mais, e o colapso só aparece com F(6,3) em todas elas. Esse braço, porém, põe todas as F(6,3) no início da rede e não separa a sequência da posição.
+nem custa mais.
 
-\begin{figure}[!t]
-\centering
-\includegraphics[width=\columnwidth]{phase_14_winograd_numerics/02_f63_placement.png}
-\caption{Onde ficam as convoluções F(6,3) e quanto a rede acerta depois do QAT, com as escalas de pior caso (uma seed). Em cada linha, as convoluções
-elegíveis da entrada à saída, cheias em F(6,3) e vazadas exatas, e à direita o top-1 no teste; a linha tracejada é o FP32. Com F(6,3) em todas, as duas
-redes caem ao acaso; com metade, não, e em sequência no início da rede elas perdem menos do que intercaladas.}
-\label{fig:posicao}
-\end{figure}
+Para separar a sequência da posição, treinamos os outros arranjos. \textbf{A posição pesa, principalmente na ResNet-18.} Com a mesma sequência de F(6,3) no fim da
+rede, ela cai para 38,65\%, 12,3 p.p. abaixo da sequência no início e 5,9 p.p. abaixo do braço intercalado. Na VGG-13, o fim fica em 48,97\%, só 2,1 p.p. abaixo
+do início, no limite da nossa margem de $\pm$2 p.p. para uma seed. O custo do fim também não vem só do último estágio: com F(6,3) apenas nele, as redes chegam a
+52,29\% e 56,92\%, 13,6 e 8,0 p.p. acima da segunda metade inteira.
+
+\textbf{O número também pesa.} Com F(6,3) em uma convolução a cada três (7 de 19 e 4 de 10), as redes chegam a 53,60\% e 51,41\%, 9,1 e 5,2 p.p. acima do
+braço com uma a cada duas. E o último estágio não é necessário para o colapso: com F(6,3) em todas as convoluções menos as dele, a ResNet-18 (15 de 19) chega
+a 46,17\%, mas a VGG-13 (8 de 10) fica em 4,00\%. Esse caso não é igual ao da VGG-13 com F(6,3) em todas, que passa o treino no acaso: a rede começa a sair dele
+devagar, com 1,4\% na validação na época 30, 3,1\% na 40 e 3,8\% na última. A sequência de F(6,3), que explica o acúmulo
+do erro no início do QAT, não basta, portanto, para explicar quanto cada arranjo parcial perde depois do treino: o número e a posição também pesam.
+
+Os outros arranjos completam o quadro. Com F(2,3) no lugar das convoluções exatas da segunda metade, o resultado quase não muda em relação à primeira metade
+sozinha (51,21\% e 50,00\%, $+$0,3 e $-$1,0 p.p.). Com F(4,3) em só uma das metades, as redes ficam entre 55,12\% e 57,60\%, contra 55,26\% e 53,87\% com
+F(4,3) em todas, e a segunda metade fica 1,1 e 0,6 p.p. acima da primeira, dentro da margem: para o F(4,3), não vemos efeito da posição.
 
 O colapso, porém, \textbf{vem das escalas de pior caso} do simulador. O circuito sintetizado do acelerador traz escalas calibradas para F(4,3) e F(6,3), e com as de F(6,3)
 o sinal atravessa as três redes já no início do QAT: os observadores ficam no máximo 3,0 vezes acima do sinal limpo, pelo menos 66\% dos blocos transformados
@@ -888,7 +907,7 @@ Os resultados apontam para algumas escolhas:
 A escolha \textbf{depende do hardware}. Em acurácia, com dois por estágio, o 2\by2 fica à frente e faz cerca de metade dos MACs diretos, ou cerca de 1,8 vez menos com Winograd (Seção~\ref{sec:hardware}). Esse kernel, porém, precisa de um acelerador preparado para ele.
 
 A aritmética do acelerador também pesa (Seção~\ref{sec:numerica}). Os resultados de F($m$,3) vêm da simulação, não do hardware, e o kernel 2\by2
-fica fora dessas transformações, então não há medida equivalente para F($m$,2). Assim, um acelerador com F(2,3) e redes 3\by3 é \textbf{a opção sem custo de acurácia medido}. Com F(4,3) e as escalas de pior caso, a perda é de cerca de 6 p.p. (no pior caso, 8,6); com as escalas calibradas do circuito, cai para 0,8 p.p. (no pior caso, 1,5). Com F(6,3) e as escalas de pior caso, sete das oito redes profundas ficam inutilizáveis; a exceção, a GoogLeNet, tem uma convolução 1\by1 exata antes de quase todas as convoluções F(6,3), o que impede o erro de se acumular, e intercalar convoluções exatas tem o mesmo efeito, mas a ResNet-18 e a VGG-13 ainda perdem 14,7 e 12,2 p.p., e com as mesmas F(6,3) em sequência no início da rede, 8,3 e 7,4 p.p. Com as calibradas, a perda é de 4,6 p.p. (no pior caso, 6,6) e nenhuma rede colapsa (16 redes, uma seed cada).
+fica fora dessas transformações, então não há medida equivalente para F($m$,2). Assim, um acelerador com F(2,3) e redes 3\by3 é \textbf{a opção sem custo de acurácia medido}. Com F(4,3) e as escalas de pior caso, a perda é de cerca de 6 p.p. (no pior caso, 8,6); com as escalas calibradas do circuito, cai para 0,8 p.p. (no pior caso, 1,5). Com F(6,3) e as escalas de pior caso, sete das oito redes profundas ficam inutilizáveis; a exceção, a GoogLeNet, tem uma convolução 1\by1 exata antes de quase todas as convoluções F(6,3), o que impede o erro de se acumular, e intercalar convoluções exatas tem o mesmo efeito, mas a ResNet-18 e a VGG-13 ainda perdem 14,7 e 12,2 p.p. Nessas duas redes, a perda com F(6,3) em parte das convoluções vai de 1,5 a 20,6 p.p., conforme quantas são e onde ficam; a exceção é a VGG-13 com 8 de 10, que fica em 4,00\%. Com as calibradas, a perda é de 4,6 p.p. (no pior caso, 6,6) e nenhuma rede colapsa (16 redes, uma seed cada).
 
 \subsection{O que muda em relação ao trabalho anterior}
 
@@ -903,7 +922,7 @@ A principal limitação é \textbf{o número de seeds}: a maioria das comparaç�
 
 O alcance da receita e dos controles também é limitado. A receita única não é a melhor para cada rede, e uma receita pode mudar a ordem entre arquiteturas \cite{bello2021revisiting,wightman2021resnet}; a taxa 0,02, por exemplo, pode melhorar as três redes testadas. Os testes de taxa e de CIFAR-100 usam GAP e BN. Com FC, o controle de capacidade e a acurácia de treino mostram que a perda do 2\by2 na AlexNet vem do kernel e é de generalização, mas não por que as características do corpo 2\by2 generalizam pior. Os dados têm 64 px e 32 px, e as imagens de 224 px são apenas ampliações. Além disso, os três treinos da MobileNetV2 pré-treinada ficaram abaixo da nossa guarda de conversão, e a causa não foi investigada.
 
-Do lado do hardware, \textbf{nada foi medido em um acelerador real}. Os resultados F($m$,3) têm uma seed por rede e vêm da simulação, e as escalas calibradas, que evitam o colapso em F(6,3), vêm de um circuito sintetizado e também têm uma seed por rede. A explicação do acúmulo do erro vem de três redes medidas no início do QAT e de dois treinos em duas delas, com F(6,3) em metade das convoluções, intercaladas ou em sequência no início da rede, que não separam a sequência das convoluções F(6,3) da posição delas na rede. A parcela de MACs e a estimativa com Winograd usam só a geometria das camadas, e não medimos a vazão. A latência foi medida só em uma GPU e uma CPU comuns, e não sabemos por que o INT8 com batch 1 é mais lento que o FP32. Os treinos rodaram em GPUs diferentes; essa diferença faz parte da variação entre execuções e também afeta a seed 42 do estudo de combinações: as duas melhores redes foram treinadas em GPUs diferentes.
+Do lado do hardware, \textbf{nada foi medido em um acelerador real}. Os resultados F($m$,3) têm uma seed por rede e vêm da simulação, e as escalas calibradas, que evitam o colapso em F(6,3), vêm de um circuito sintetizado e também têm uma seed por rede. A explicação do acúmulo do erro vem de três redes medidas no início do QAT. Os arranjos com Winograd em parte das convoluções cobrem só duas delas, com uma seed cada, de modo que diferenças perto de 2 p.p., como a das duas metades na VGG-13, não se resolvem. A parcela de MACs e a estimativa com Winograd usam só a geometria das camadas, e não medimos a vazão. A latência foi medida só em uma GPU e uma CPU comuns, e não sabemos por que o INT8 com batch 1 é mais lento que o FP32. Os treinos rodaram em GPUs diferentes; essa diferença faz parte da variação entre execuções e também afeta a seed 42 do estudo de combinações: as duas melhores redes foram treinadas em GPUs diferentes.
 
 \section{Conclusão}
 
@@ -919,7 +938,7 @@ Para quem projeta redes para aceleradores Winograd, a mensagem é simples: \text
 Queremos:
 \begin{itemize}
 \item entender por que, com classificador FC, as características do corpo 2\by2 generalizam pior que as do 3\by3;
-\item separar, no F(6,3), o efeito de as convoluções Winograd virem em sequência do efeito da posição delas na rede;
+\item entender por que, na ResNet-18, o F(6,3) custa muito mais na segunda metade da rede que na primeira, e repetir os arranjos com mais seeds;
 \item medir a vazão em um acelerador real;
 \item investigar a MobileNetV2 pré-treinada em INT8;
 \item repetir as comparações principais em imagens de resolução maior.

@@ -111,7 +111,7 @@
     \item \textbf{Dados:} Tiny ImageNet~\cite{tiny}: 100 mil imagens 64\by64, 200 classes; top-1 em 10 mil imagens de teste. CIFAR-100 para testar robustez
     \item \textbf{Um fator por vez:} pares de redes iguais exceto num fator (kernel, cabeça, stride\ldots)
     \item \textbf{Mesma receita para todas:} SGD (gradiente descendente estocástico) com momentum, sem parada antecipada
-    \item \textbf{Ruído:} o mesmo treino com 3 sementes varia $\pm$0,8 p.p.; diferença menor é empate. 342 treinos ao todo
+    \item \textbf{Ruído:} o mesmo treino com 3 sementes varia $\pm$0,8 p.p.; diferença menor é empate. 356 treinos ao todo
   \end{itemize}
   \medskip
   \centering
@@ -193,8 +193,8 @@
 
 \begin{frame}{Onde Ficam as Convs F(6,3)?}
   \centering
-  \includegraphics[height=0.64\textheight]{phase_14_winograd_numerics/02_f63_placement.png}
-  \nota{Sem calibrar: F(6,3) em todas as convs leva a rede ao acaso; em metade, não, e em sequência no início ela perde menos.}
+  \includegraphics[width=0.81\textwidth]{phase_14_winograd_numerics/02_f63_placement.png}
+  \nota{Sem calibrar, F(6,3) em todas leva ao acaso. Em parte das convs, pesam quantas e onde (ResNet-18: a 2ª metade custa mais).}
 \end{frame}
 
 \begin{frame}{Conclusões}
@@ -205,7 +205,7 @@
     \item INT8 é de graça; no acelerador, F(2,3) também. Tiles maiores precisam de escalas calibradas
   \end{itemize}
   \bigskip
-  \textbf{Próximos passos:} submeter o artigo e separar se o erro do F(6,3) depende da sequência das convs ou da posição delas na rede.
+  \textbf{Próximos passos:} submeter o artigo e entender por que, na ResNet-18, o F(6,3) custa mais no fim da rede, com mais seeds.
 \end{frame}
 
 \begin{frame}{Referências}

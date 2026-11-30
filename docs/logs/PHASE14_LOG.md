@@ -428,3 +428,47 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   costs more alone than inside the late chain (reported as such). The notlaststage rule stands: all-F63 collapses, so "is the last stage
   necessary for it" is still the question. The laststage yaml's header said "the collapse the lasthalf arm showed": corrected (comment
   only; the config is unchanged, so the queued jobs are not affected).
+- 2026-11-30: **lasthalf and the wave are in -- all 14 runs, position and count both matter.** PCAD 841852 / 841853 (lasthalf) and
+  841856-841861, 841867 / 841868, 841870 / 841872, 841883 / 841886 (wave), all `COMPLETED 0:0` on 2026-11-29, 50 of 50 epochs, RTX 4090
+  (tupi1 / 2 / 5 / 6), clean trees (`393bb19` the two lasthalf, `c7df4aa` one, `fa14bf4` the other 11); each Slurm `.err` names the
+  convs its `wino_on` sent back (and, for the mixed arm, the F(2,3) conversion), no traceback; the feeder ended "queue empty".
+  Synced to Hestia (133 files, md5-identical to PCAD). Test top-1 (%) after the 50 QAT epochs, one seed each (convs in the variant:
+  resnet18_fpga of 19 / vgg13_fpga of 10):
+
+  | arm | convs | resnet18 | vgg13 |
+  |---|---|---|---|
+  | f63 (all) | 19 / 10 | 0.56 | 0.48 |
+  | f63_notlaststage | 15 / 8 | 46.17 | 4.00 |
+  | f63_every2 | 10 / 5 | 44.51 | 46.17 |
+  | f63_lasthalf | 10 / 5 | 38.65 | 48.97 |
+  | f63_firsthalf | 10 / 5 | 50.90 | 51.02 |
+  | f63_firsthalf_f23rest | 10 / 5 | 51.21 | 50.00 |
+  | f63_every3 | 7 / 4 | 53.60 | 51.41 |
+  | f63_laststage | 4 / 2 | 52.29 | 56.92 |
+  | f43 (all) | 19 / 10 | 55.26 | 53.87 |
+  | f43_firsthalf | 10 / 5 | 56.50 | 55.12 |
+  | f43_lasthalf | 10 / 5 | 57.60 | 55.68 |
+
+  By the rules fixed beforehand:
+  - **lasthalf** (rule of "(later)"): resnet18 is <= every2 + 2 (46.51) = **the position** (12.25 pp under firsthalf, 5.86 under every2).
+    vgg13 falls between every2 + 2 and firsthalf - 2 (48.17-49.02) = "both, reported as the gap": 2.05 under firsthalf, 0.05 pp
+    outside the +-2 band, so a borderline call at one seed. Neither net collapses.
+  - **firsthalf_f23rest**: +0.31 / -1.02 vs firsthalf, both within +-2: F(2,3) in the rest costs nothing resolvable on top.
+  - **laststage** (amended rule): 13.64 / 7.95 pp above lasthalf: the late cost is spread over the second half, not the last stage alone.
+  - **notlaststage**: vgg13 4.00 (< 5) = the last stage is **not necessary** for a collapse; resnet18 46.17 (>= 5) = no collapse there, and
+    4.73 under firsthalf, so the convs between the first half and the last stage do cost. The vgg13 4.00 is not all-F63's collapse:
+    that one stays at chance (val 0.47-0.63 over the run), this one leaves it late (val 0.83 at epoch 20, 1.40 at 30, 3.10 at 40,
+    3.82 at 50). Under the 5 % cut, but not "at chance".
+  - **every3**: 9.09 / 5.24 pp above every2 (> 2): fewer spread F(6,3) convs cost less.
+  - **f43 halves**: lasthalf - firsthalf = +1.10 / +0.56, within +-2: no position effect resolvable for F(4,3) at one seed.
+
+  Reading: what the epoch-0 probe explained (the error compounds where F(6,3) convs follow one another) does not by itself order the
+  partial arms after QAT: equal chains differ by position (resnet18), and the chain at the start loses less than the alternated mask.
+  Count and position both matter. One seed per arm.
+  **Figure 02 redone** for the 8 F(6,3) rows (the 2026-11-29 wave entry's note): nets side by side, one row per arm for both, most
+  F(6,3) convs first, a rule between counts; `figure*` in the article, declared before the probe paragraph so figures 15 / 16 share
+  a page (declared after it, the `\FloatBarrier` left a page nearly blank). F(4,3) halves stay in `placement.csv` only.
+  Article: abstract and "Dados" counts 342 -> 356, `tab:blocos` (Winograd 98 -> 112, the "metade" row now "em parte das convoluções",
+  4 -> 18), methods, `sec:numerica`, "2x2 ou 3x3?", limitations, future work (the "chained vs where" item replaced by why resnet18's
+  late F(6,3) cost more, with seeds); PDF 23 pp. Also BEST_MODELS item 9, TODO, the 2026-12-02 slides, runs_index +28 rows (the other
+  lines unchanged, some reordered); `build_cross_phase_results` output unchanged. Tests `test_phase14_winograd`, `test_config` pass.

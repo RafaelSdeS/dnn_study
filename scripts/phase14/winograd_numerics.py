@@ -11,9 +11,10 @@ net and each packed-Winograd variant (F23 / F43 / F63), the test top-1 of its `q
                  panel, its median dotted); a ring on a net whose FP32 best epoch came early
                  (scripts/phase11/analyze_geometry.py:EARLY_FRAC), as every Phase 11 figure marks it
     placement.csv / results/figures_generated/phase_14_winograd_numerics/02_f63_placement.png
-                 where the F(6,3) convs sit (arms f63 / every2 / firsthalf / lasthalf, analytic scales, resnet18_fpga and
-                 vgg13_fpga) vs the test top-1: per net, one row per finished arm, its eligible convs in module order
-                 (filled = F(6,3), hollow = exact FP32, ml.winograd_bridge.wino_mask) and its top-1, FP32 a dashed line
+                 where the F(6,3) convs sit (the placement arms of PLACEMENT, analytic scales, resnet18_fpga and vgg13_fpga)
+                 vs the test top-1: the two nets side by side, one row per finished F(6,3) arm, its eligible convs in module
+                 order (filled = F(6,3), light = F(2,3), hollow = exact FP32, ml.winograd_bridge.wino_keep) and its top-1,
+                 FP32 a dashed line; the F(4,3) halves are in the CSV only
 
 The FP32 number is recomputed from `<net>_fp32_test_logits.npz` (copied into every arm dir, the same source for all 16 nets, the two
 Phase 11 cells included); it can differ from a summary's own number by one image (31.53 vs 31.52 on the canary cell).
@@ -45,13 +46,14 @@ NAMES = {
     "vgg13_fpga": "VGG-13", "vgg16_k3x3_stride1_5pool2x2_map2_fcdrop_bn": "VGG16", "resnet18_fpga": "ResNet-18",
     "repvgg_a0_fpga": "RepVGG-A0", "wrn_16_4_fpga": "WRN-16-4", "wrn_28_2_fpga": "WRN-28-2", "googlenet_fpga": "GoogLeNet"}
 # Figure 02: arm slug part -> (row label, wino_on, variant of the other convs: None = exact FP32), in drawing order; the
-# F(6,3) placement arms (PHASE14_LOG 2026-11-24 ..). The F(4,3) halves are another variant: placement.csv only.
+# F(6,3) placement arms (PHASE14_LOG 2026-11-24 ..), most F(6,3) convs first. The F(4,3) halves are another variant:
+# placement.csv only.
 LAST = "layer4,features.28,features.31"  # the last stage (resnet18_fpga layer4, vgg13_fpga's last block)
-PLACEMENT = {"f63": ("todas", "all", None), "f63_every2": ("1 a cada 2", "every2", None),
-             "f63_every3": ("1 a cada 3", "every3", None), "f63_firsthalf": ("1ª metade", "firsthalf", None),
+PLACEMENT = {"f63": ("todas", "all", None), "f63_notlaststage": ("menos o último estágio", f"except:{LAST}", None),
+             "f63_every2": ("1 a cada 2", "every2", None), "f63_lasthalf": ("2ª metade", "lasthalf", None),
+             "f63_firsthalf": ("1ª metade", "firsthalf", None),
              "f63_firsthalf_f23rest": ("1ª metade, resto F(2,3)", "firsthalf", "f23"),
-             "f63_lasthalf": ("2ª metade", "lasthalf", None), "f63_notlaststage": ("menos o último estágio", f"except:{LAST}", None),
-             "f63_laststage": ("só o último estágio", f"only:{LAST}", None),
+             "f63_every3": ("1 a cada 3", "every3", None), "f63_laststage": ("só o último estágio", f"only:{LAST}", None),
              "f43_firsthalf": ("F(4,3) 1ª metade", "firsthalf", None), "f43_lasthalf": ("F(4,3) 2ª metade", "lasthalf", None)}
 # Winograd-eligible convs in module order: the arms' Slurm .err (PHASE14_LOG 2026-11-29)
 ELIGIBLE = {
@@ -160,8 +162,8 @@ def collect_placement(runs):
 
 
 def fig_placement(df, figs):
-    """Per net, one row per F(6,3) arm: the eligible convs from input to output (filled = F(6,3), light = F(2,3), hollow =
-    exact) and the arm's test top-1."""
+    """The nets side by side, one row per F(6,3) arm (PLACEMENT's order: most F(6,3) convs first, a rule between counts): for
+    each net the eligible convs from input to output (filled = F(6,3), light = F(2,3), hollow = exact) and the test top-1."""
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
 
@@ -175,40 +177,49 @@ def fig_placement(df, figs):
     if df.empty:
         return
     nets = [n for n in ELIGIBLE if (df.net == n).any()]
-    rows = [(df.net == n).sum() for n in nets]
-    # printed at \columnwidth in the article: drawn near that size
-    fig, axes = plt.subplots(len(nets), 2, figsize=(3.6, 0.95 + 0.3 * sum(rows) + 0.35 * len(nets)), squeeze=False,
-                             width_ratios=(1.15, 1), height_ratios=rows, sharex="col", layout="constrained")
-    width = max(map(len, ELIGIBLE.values()))
-    for (ax_m, ax_b), net in zip(axes, nets):
-        s = df[df.net == net].reset_index(drop=True)
+    arms = [a for a in PLACEMENT if (df.arm == a).any()]
+    row = {a: i for i, a in enumerate(arms)}
+    counts = [tuple(len(wino_keep(ELIGIBLE[n], PLACEMENT[a][1])) for n in nets) for a in arms]
+    # printed at \textwidth in the article (figure*): drawn near that size; the widths are inches, one square per 0.088
+    widths = [w for n in nets for w in (0.088 * len(ELIGIBLE[n]), 1.5)]
+    fig, axes = plt.subplots(1, 2 * len(nets), figsize=(7.2, 1.05 + 0.27 * len(arms)), sharey=True, squeeze=False,
+                             width_ratios=widths, layout="constrained")
+    axes = axes[0]
+    for ax_m, ax_b, net in zip(axes[::2], axes[1::2], nets):
+        s = df[df.net == net]
         n = len(ELIGIBLE[net])
-        for i, r in s.iterrows():
+        for _, r in s.iterrows():
             _, mode, rest = PLACEMENT[r.arm]
             keep = wino_keep(ELIGIBLE[net], mode)
-            ax_m.scatter(range(n), [i] * n, marker="s", s=11, linewidths=0.7, edgecolors=BLUE,
+            ax_m.scatter(range(n), [row[r.arm]] * n, marker="s", s=24, linewidths=0.8, edgecolors=BLUE,
                          facecolors=[BLUE if j in keep else light if rest else "white" for j in range(n)])
-        ax_m.set_yticks(range(len(s)), [PLACEMENT[a][0] for a in s.arm], fontsize=8)
-        ax_m.set_xlim(-0.8, width - 0.2)
+        ax_m.set_xlim(-0.8, n - 0.2)
         ax_m.set_xticks([])
         ax_m.grid(False)
-        ax_m.set_title(f"{NAMES[net]}: {n} convs elegíveis", fontsize=9, loc="left")
+        ax_m.set_title(f"{NAMES[net]} ({n} convs)", fontsize=9, loc="left")
+        ax_m.set_xlabel("entrada → saída", fontsize=8)
         for side in ("top", "right", "bottom", "left"):
             ax_m.spines[side].set_visible(False)
-        ax_b.barh(range(len(s)), s.top1, color=BLUE, height=0.6)
-        for i, v in enumerate(s.top1):  # inside a long bar (clear of the FP32 line), past a short one
+        ys, top1 = s.arm.map(row), s.top1
+        ax_b.barh(ys, top1, color=BLUE, height=0.65)
+        for i, v in zip(ys, top1):  # inside a long bar (clear of the FP32 line), past a short one
             inside = v > 15
             ax_b.text(v - 1.5 if inside else v + 1.5, i, f"{v:.1f}", va="center", ha="right" if inside else "left", fontsize=8,
                       color="white" if inside else TEXT_SECONDARY)
         ax_b.axvline(s.fp32.iloc[0], color=TEXT_SECONDARY, lw=1, ls="--")
-        ax_b.text(s.fp32.iloc[0], -0.75, f"FP32 {s.fp32.iloc[0]:.1f}", ha="right", va="bottom", fontsize=7.5, color=TEXT_SECONDARY)
-        ax_b.set_yticks([])
-        ax_b.set_ylim(len(s) - 0.5, -0.9)
-        ax_m.set_ylim(len(s) - 0.5, -0.9)
+        ax_b.set_title(f"FP32 {s.fp32.iloc[0]:.1f}", fontsize=8, loc="right", color=TEXT_SECONDARY)
+        ax_b.set_xlim(0, 65)
+        ax_b.set_xticks([0, 20, 40, 60])
+        ax_b.tick_params(axis="x", labelsize=8)
+        ax_b.set_xlabel("top-1 no teste (%)", fontsize=8)
         ax_b.grid(axis="x", alpha=0.3)
-    axes[-1][0].set_xlabel("convs: entrada → saída", fontsize=8)
-    axes[-1][1].set_xlim(0, 70)
-    axes[-1][1].set_xlabel("top-1 no teste (%)", fontsize=8)
+    for ax in axes:
+        ax.tick_params(axis="y", length=0)
+        for i in range(1, len(arms)):
+            if counts[i] != counts[i - 1]:
+                ax.axhline(i - 0.5, color=TEXT_SECONDARY, lw=0.6, alpha=0.45)
+    axes[0].set_yticks(range(len(arms)), [PLACEMENT[a][0] for a in arms], fontsize=8.5)
+    axes[0].set_ylim(len(arms) - 0.5, -0.5)
     handles = [Line2D([], [], ls="none", marker="s", mfc=BLUE, mec=BLUE, label="F(6,3)")]
     if (df.rest == "f23").any():
         handles.append(Line2D([], [], ls="none", marker="s", mfc=light, mec=BLUE, label="F(2,3)"))
