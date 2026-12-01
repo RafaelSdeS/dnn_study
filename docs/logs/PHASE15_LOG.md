@@ -1,0 +1,38 @@
+# Phase 15 — distillation on the 2×2 FC nets (`phase_15_distillation`)
+
+An extra study, kept apart from Phase 11 like Phases 13 and 14: it reuses Phase 11's recipe and reads its
+`phase_11_kernel_head_bn{,_seed43,_seed44}` runs (teachers and no-distillation references), but no Phase 11 yaml, figure, table or
+log reads these runs. Yamls `configs/experiments/phase_15_kd_{soft,hard}{,_seed43,_seed44}.yaml`.
+
+## Why (2026-12-01)
+
+With FC + Dropout + BN the 2×2 cell loses 5.03 pp to the 3×3 (45.65 vs 50.68 %, 3 seeds), and the FC capacity control says the
+loss is generalization, not fit: both nets nearly memorize the training set (96.5 / 97.6 %), and the widened 2×2 fits it better
+than the 3×3 and still tests 2.66 pp under it (article `sec:controles`). Distillation is the classic regularizer for exactly that
+gap: does a 3×3 teacher close it? (TODO "Phase 10 — Extended Architecture Search", user 2026-12-01: both kinds, the control in.)
+
+## Design (2026-12-01, before any number)
+
+- Teacher: the 3×3 FC + BN cell (`alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn`) **of the student's seed** -- the seed also sets the
+  90/10 split the teacher trained on. Loaded from its `*_best.pth` (PCAD only), eval mode, frozen; it sees the student's augmented
+  batch.
+- Students: the 2×2 cell (`alexnet_k2x2_stride2_2pool2x2_map8_fcdrop_bn`) and, as the self-distillation control (born-again
+  networks, Furlanello et al. 2018), the 3×3 cell itself.
+- Two kinds (`ml/distillation_trainer.py`): **soft** (Hinton et al. 2015): (1-a) CE(label) + a T² KL(teacher_T ‖ student_T), T = 4,
+  a = 0.9 (the KD baseline of Tian et al., ICLR 2020); **hard** (DeiT, Touvron et al. 2021, the Phase 8 loss): (1-a) CE(label) + a
+  CE(teacher argmax), a = 0.5. Expected near zero for hard: the teacher fits ~97.6 % of the training set.
+- Distillation in the FP32 stage only (`training.distill_*`, all None by default so no saved run changes protocol); QAT and INT8
+  are the recipe's. 3 seeds × 2 kinds × 2 students = 12 runs, ~6-12 h each on a 4090 (the teacher's forward on top).
+- Caveat: the teacher trained with label smoothing 0.1, which makes worse teachers (Müller et al. 2019); kept, so the teacher is
+  Phase 11's own cell.
+
+## Rule (fixed before any number)
+
+Per seed, gain = the distilled student - the same cell without distillation at that seed (the Phase 11 run); gap closed = gain(2×2)
+- gain(3×3). Over the 3 seeds: mean gap closed past 0.8 pp (2× the 0.41 pp seed band of these cells) with the same sign in 3 of 3 =
+**distillation closes part of the 2×2 gap**; gains alike in both students (gap closed within ±0.8 pp) = **it helps any FC net, not
+the kernel**; otherwise = none resolvable at 3 seeds. Per kind, on FP32 and on INT8 test top-1.
+
+## Log
+
+- 2026-12-01: coded and tested (`python -m ml.distillation_trainer`, `tests/test_config.py`), not submitted.

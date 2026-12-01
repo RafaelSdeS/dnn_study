@@ -1,0 +1,14 @@
+# Phase 15 (2026-12-01, docs/logs/PHASE15_LOG.md): phase_15_kd_soft with hard labels instead of soft targets (Touvron et
+# al. 2021, DeiT; ml/distillation_trainer.py's Phase 8 loss): (1-a) CE(label) + a CE(teacher argmax), a = 0.5 (DeiT's
+# equal weights), no temperature. Expected near zero -- the teacher fits ~97.6 % of the training set, so its argmax is
+# mostly the label -- and reported as such. Same teacher, students and recipe as phase_15_kd_soft.
+# PCAD (the teacher's *_best.pth is there only):
+#   python -m scripts.cluster submit --experiment phase_15_kd_hard --runtime pcad --slurm tupi_4090 --model <m>
+extends: _protocols/no_patience
+name: phase_15_kd_hard
+models:
+  - alexnet_k2x2_stride2_2pool2x2_map8_fcdrop_bn
+  - alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn
+training:
+  distill_teacher: phase_11_kernel_head_bn/alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn
+  distill_alpha: 0.5

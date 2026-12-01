@@ -54,6 +54,8 @@ from ml import (
     save_resolved_config,
     set_global_seed,
 )
+from ml.distillation_trainer import DistillationTrainer
+from ml.runtime import experiment_dir
 from ml.winograd_bridge import bridge_provenance, dump_wino_calibration, load_qat_wino_model
 
 DEFAULT_BENCHMARK_BS1_IMAGES = 1000
@@ -425,7 +427,16 @@ def run_experiment(experiment_cfg: dict[str, Any], runtime_cfg: dict[str, Any]) 
                 )
                 fp32_eval, fp32_benchmark, fp32_bs1_benchmark, fp32_cpu_benchmark, fp32_cpu_bs1_benchmark = _fp32_extra(trainer)
             else:
-                trainer = Trainer(
+                trainer_cls, distill_kw = Trainer, {}
+                if model_cfg.distill_teacher:  # Phase 15: the FP32 stage learns from a trained teacher's logits
+                    t_exp, t_name = model_cfg.distill_teacher.split("/")
+                    t_dir = experiment_dir(runtime_paths.root, t_exp) / t_name / "checkpoints"
+                    logger.info("Distilling %s from %s (alpha=%s, temperature=%s)", model_name, t_dir,
+                                model_cfg.distill_alpha, model_cfg.distill_temperature)
+                    trainer_cls = DistillationTrainer
+                    distill_kw = dict(teacher=load_best_model(t_name, MODEL_REGISTRY[t_name]["ctor"], t_dir, device),
+                                      alpha=model_cfg.distill_alpha, temperature=model_cfg.distill_temperature)
+                trainer = trainer_cls(
                     spec["ctor"]().to(device),
                     train_loader,
                     val_loader,
@@ -437,6 +448,7 @@ def run_experiment(experiment_cfg: dict[str, Any], runtime_cfg: dict[str, Any]) 
                     wandb_run=wandb_run,
                     metrics_callback=metrics_callback,
                     log_file=log_file,
+                    **distill_kw,
                 )
                 fp32_fit = trainer.fit(resume_from=resume_from)
                 new_epochs["fp32"] = trainer.epochs_run

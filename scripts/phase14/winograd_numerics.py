@@ -52,10 +52,14 @@ NAMES = {
 # F(6,3) placement arms (PHASE14_LOG 2026-11-24 ..), most F(6,3) convs first. The F(4,3) halves are another variant:
 # placement.csv only.
 LAST = "layer4,features.28,features.31"  # the last stage (resnet18_fpga layer4, vgg13_fpga's last block)
+# the ranked arms (2026-12-01): the ceil(n/2) convs with the least F(6,3) error alone at epoch 0, from the probes
+RANKED = "conv1.0,conv1.3,conv1.6,layer1.0.conv1,layer1.1.conv1,layer2.0.conv1.0,layer2.0.conv2,layer2.1.conv1,layer3.0.conv1.0,layer4.1.conv1,features.0,features.3,features.14,features.17,features.24"
 PLACEMENT = {"f63": ("todas", "all", None), "f63_notlaststage": ("menos o último estágio", f"except:{LAST}", None),
              "f63_every2": ("1 a cada 2", "every2", None), "f63_lasthalf": ("2ª metade", "lasthalf", None),
              "f63_firsthalf": ("1ª metade", "firsthalf", None),
              "f63_firsthalf_f23rest": ("1ª metade, resto F(2,3)", "firsthalf", "f23"),
+             "f63_ranked": ("menor erro próprio", f"only:{RANKED}", None),
+             "f63_ranked_f23rest": ("menor erro próprio, resto F(2,3)", f"only:{RANKED}", "f23"),
              "f63_every3": ("1 a cada 3", "every3", None), "f63_laststage": ("só o último estágio", f"only:{LAST}", None),
              "f43_firsthalf": ("F(4,3) 1ª metade", "firsthalf", None), "f43_lasthalf": ("F(4,3) 2ª metade", "lasthalf", None)}
 # Winograd-eligible convs in module order: the arms' Slurm .err (PHASE14_LOG 2026-11-29)

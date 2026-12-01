@@ -181,6 +181,14 @@ def load_qat_wino_model(model_name: str, spec: dict[str, Any], checkpoints_dir: 
             kw.update(u_w=cfg.u_w, v_w=cfg.v_w, k_dsp=cfg.k_dsp)
         if getattr(cfg, "hw_params", None):
             kw["hw_params"] = cfg.hw_params   # escalas do netlist, nao as da camada
+        su_mode = getattr(cfg, "su_mode", None)
+        if su_mode:
+            # per layer = a scale no netlist has (its SU_FLAT is a synthesis generic): never on top of one; shared = the
+            # one a netlist could take, on that netlist's sv / ALIGN_BASE
+            if (su_mode == "shared_learned") != bool(kw.get("hw_params")):
+                raise ValueError(f"su_mode={su_mode!r} with hw_params={kw.get('hw_params')!r}: shared_learned needs "
+                                 "hw_params, layer_* must not have it")
+            kw["su_mode"] = su_mode
     else:
         kw["pack"] = False
     # Logger NOMEADO, igual ao resto deste arquivo: `logging.info` no logger raiz
@@ -241,4 +249,6 @@ def dump_wino_calibration(model) -> dict[str, Any]:
                 "post_shift": int(round(float(m.post_shift.item()))),
                 "sat_frac": float(m.sat_frac.item()),
             }
+            if getattr(m, "su_mode", None):  # the U shift per position it ended with (su_mode arms, 2026-12-01)
+                calib[name or "root"]["su"] = m.su.int().tolist()
     return calib

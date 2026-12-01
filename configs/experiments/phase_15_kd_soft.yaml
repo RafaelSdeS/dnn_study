@@ -1,0 +1,20 @@
+# Phase 15 (2026-12-01, docs/logs/PHASE15_LOG.md): does a 3x3 teacher close the 2x2 net's gap with an FC head? With FC +
+# Dropout + BN the 2x2 cell loses 5.03 pp to the 3x3 (45.65 vs 50.68 %, 3 seeds, phase_11_kernel_head_bn*) and the FC
+# capacity control says it is generalization, not fit (train top-1 96.5 / 97.6 %). Soft targets (Hinton et al. 2015):
+# (1-a) CE(label) + a T^2 KL(teacher_T || student_T), T = 4, a = 0.9 (the KD baseline of Tian et al., ICLR 2020).
+# Teacher: the 3x3 FC + BN cell OF THE SAME SEED (the seed also sets the 90/10 split the teacher trained on). Students: the
+# 2x2 cell and, as the self-distillation control (Furlanello et al. 2018), the 3x3 cell itself: the 2x2 gap closed = its
+# gain minus the 3x3's. Distillation in the FP32 stage only; QAT and INT8 are the Phase 11 recipe's.
+# Caveat: the teacher trained with label smoothing 0.1, which makes worse teachers (Mueller et al. 2019); kept, so the
+# teacher is Phase 11's own cell. Decision rule in PHASE15_LOG "2026-12-01".
+# PCAD (the teacher's *_best.pth is there only):
+#   python -m scripts.cluster submit --experiment phase_15_kd_soft --runtime pcad --slurm tupi_4090 --model <m>
+extends: _protocols/no_patience
+name: phase_15_kd_soft
+models:
+  - alexnet_k2x2_stride2_2pool2x2_map8_fcdrop_bn
+  - alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn
+training:
+  distill_teacher: phase_11_kernel_head_bn/alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn
+  distill_alpha: 0.9
+  distill_temperature: 4.0

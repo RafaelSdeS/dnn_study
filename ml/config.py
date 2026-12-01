@@ -45,6 +45,12 @@ class TrainerConfig:
     eta_min: float = 0.0         # cosine decay floor (QAT: 1% of its start lr, Wu et al. 2020 App. A.2)
     reset_scheduler_on_resume: bool = False  # skip the checkpoint's stale scheduler state
                                               # (wrong T_max) when resuming into a bigger epochs budget
+    # ── distillation (Phase 15; FP32 stage only) ─────────────────────
+    # "<experiment>/<model>": the teacher's run, its <model>_best.pth under ml.runtime.experiment_dir. All three None by
+    # default: scripts/train.py:_protocol drops None fields, so every run saved before them keeps its protocol.
+    distill_teacher: Optional[str] = None
+    distill_alpha: Optional[float] = None
+    distill_temperature: Optional[float] = None  # None: hard labels (DeiT); T: soft targets (Hinton et al. 2015)
 
 
 @dataclass
@@ -97,6 +103,10 @@ class QATWinoConfig(QATConfig):
     # Variante das convs que wino_on deixa de fora (f23 | f43 | f63): None = conv exata FP32; senão, o mesmo packing com
     # essa variante -- o braço de blocos mistos phase_14_winograd_f63_firsthalf_f23rest_pack (2026-11-29).
     rest_variant: Optional[str] = None
+    # O `su` (shift de U) além do netlist / analítico (qat_wino.make_wino_conv, 2026-12-01): None = o de sempre |
+    # layer_cal (por camada, da faixa observada de U) | layer_learned (por camada, aprendido, TQT) | shared_learned (um
+    # só para a rede, aprendido, sobre o sv / ALIGN_BASE do netlist: exige hw_params). Braços phase_14_winograd_f63_su*_pack.
+    su_mode: Optional[str] = None
 
 
 @dataclass

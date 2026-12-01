@@ -422,9 +422,13 @@ Done elsewhere:
 - ✅ Structured (channel) pruning -- Phase 9.
 
 Open, if wanted (none planned):
-- [ ] F(6,3) scales learned during QAT, instead of the worst-case or the netlist's calibrated ones (extends Phase 14).
-- [ ] A search over which convs take F(6,3) and which F(2,3) (generalizes the placement arms).
-- [ ] Distillation on the 2x2 nets (does a teacher close the 2x2 gap with an FC head?).
+- ⏳ (2026-12-01: coded and tested, not submitted; rules in PHASE14_LOG "2026-12-01 (later)") F(6,3) scales beyond the
+  worst-case or the netlist's calibrated ones (extends Phase 14): `phase_14_winograd_f63_{sucal,sulearned,sushared}_pack`,
+  resnet18 / vgg13 first (6 QATs); needs the sibling's `su_mode` commit on PCAD's bridge.
+- ⏳ (2026-12-01: coded, not submitted; same entry) A search over which convs take F(6,3): the half with the least own error
+  (`phase_14_winograd_f63_ranked{,_f23rest}_pack`, 4 QATs).
+- ⏳ (2026-12-01: coded and tested, not submitted; `docs/logs/PHASE15_LOG.md`) Distillation on the 2x2 FC nets, soft and hard,
+  with the 3x3 self-distillation control: `phase_15_kd_{soft,hard}{,_seed43,_seed44}` (12 runs, ~100-150 GPU-h).
 - [ ] Lower priority, they change the recipe or have little to do with the kernel question: ghost modules, channel shuffle,
   Tucker / CP decomposition, Mixup / CutMix, self-distillation across QAT stages, N:M sparsity, soft weight-sharing.
 - ~~NAS / evolutionary search over kernel / depth / width / attention~~ -- not planned: costly, and it breaks the one-recipe

@@ -149,15 +149,21 @@ def test_phase_14_runs_the_phase_11_recipe_on_the_winograd_numerics():
     arms = [n for n in names if n != "phase_14_winograd_fp32"]
     assert arms == [f"phase_14_winograd_f{v}_pack" for v in (
         23, "43_firsthalf", "43_lasthalf", 43, "43c", "63_every2", "63_every3", "63_firsthalf_f23rest", "63_firsthalf",
-        "63_lasthalf", "63_laststage", "63_notlaststage", 63, "63c")]
+        "63_lasthalf", "63_laststage", "63_notlaststage", 63, "63_ranked_f23rest", "63_ranked", "63_sucal", "63_sulearned",
+        "63_sushared", "63c")]
     # the placement arms (2026-11-24 on, PHASE14_LOG): their base arm with Winograd on some eligible convs only (wino_on),
     # the others exact (or F(2,3): rest_variant), on the two nets that collapse
+    from scripts.phase14.winograd_numerics import RANKED
+
     last = "layer4,features.28,features.31"
     placement = {"f63_every2": ("f63", "every2", {}), "f63_every3": ("f63", "every3", {}),
                  "f63_firsthalf": ("f63", "firsthalf", {}), "f63_lasthalf": ("f63", "lasthalf", {}),
                  "f63_laststage": ("f63", f"only:{last}", {}), "f63_notlaststage": ("f63", f"except:{last}", {}),
                  "f63_firsthalf_f23rest": ("f63", "firsthalf", {"rest_variant": "f23"}),
-                 "f43_firsthalf": ("f43", "firsthalf", {}), "f43_lasthalf": ("f43", "lasthalf", {})}
+                 "f43_firsthalf": ("f43", "firsthalf", {}), "f43_lasthalf": ("f43", "lasthalf", {}),
+                 # 2026-12-01: the half with the least F(6,3) error alone (tests/test_phase14_winograd.py checks the list)
+                 "f63_ranked": ("f63", f"only:{RANKED}", {}),
+                 "f63_ranked_f23rest": ("f63", f"only:{RANKED}", {"rest_variant": "f23"})}
     for a, (b, mode, extra) in placement.items():
         base, arm = (load_config(f"experiments/phase_14_winograd_{x}_pack.yaml") for x in (b, a))
         assert arm.pop("name") == f"phase_14_winograd_{a}_pack"
@@ -174,6 +180,15 @@ def test_phase_14_runs_the_phase_11_recipe_on_the_winograd_numerics():
         assert calibrated["qat_wino"].pop("hw_params") == hw
         assert {k: x for k, x in base.items() if k != "name"} == calibrated
         arms.remove(f"phase_14_winograd_{v}c_pack")
+    # the su arms (2026-12-01): f63 (per-layer su) or f63c (one su over the netlist's sv) with su_mode, on the two nets
+    for slug, (b, mode) in {"sucal": ("f63", "layer_cal"), "sulearned": ("f63", "layer_learned"),
+                            "sushared": ("f63c", "shared_learned")}.items():
+        base, arm = (load_config(f"experiments/phase_14_winograd_{x}_pack.yaml") for x in (b, f"f63_{slug}"))
+        assert arm.pop("name") == f"phase_14_winograd_f63_{slug}_pack"
+        assert arm["qat_wino"].pop("su_mode") == mode
+        assert arm.pop("models") == ["resnet18_fpga", "vgg13_fpga"]
+        assert {k: x for k, x in base.items() if k not in ("name", "models")} == arm
+        arms.remove(f"phase_14_winograd_f63_{slug}_pack")
     recipe_qat = {k: reference["qat"][k] for k in ("epochs", "lr", "eta_min", "weight_decay")}
     for name in arms:
         cfg = load_config(f"experiments/{name}.yaml")
@@ -185,6 +200,43 @@ def test_phase_14_runs_the_phase_11_recipe_on_the_winograd_numerics():
         assert models[:len(nets)] == nets and len(models) == len(nets) + 2, name
         assert set(models[len(nets):]) <= phase_11_nets, name  # their FP32 run exists at seed 42
         assert cfg == reference, name
+
+
+def test_phase_15_distills_on_the_phase_11_recipe():
+    """Phase 15 (distillation, 2026-12-01, PHASE15_LOG): the Phase 11 recipe plus training.distill_* only. Both students
+    learn from the 3x3 FC + BN cell of their own seed (the seed also sets the 90/10 split it trained on), a Phase 11 run."""
+    reference = load_config("experiments/phase_11_kernel_head_bn.yaml")
+    for key in ("name", "models", "seed"):
+        reference.pop(key)
+    kinds = {"soft": {"distill_alpha": 0.9, "distill_temperature": 4.0}, "hard": {"distill_alpha": 0.5}}
+    names = [n for n in _experiment_names() if n.startswith("phase_15_")]
+    assert names == sorted(f"phase_15_kd_{k}{s}" for k in kinds for s in ("", "_seed43", "_seed44"))
+    teacher = "alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn"
+    for name in names:
+        cfg = load_config(f"experiments/{name}.yaml")
+        sfx = name.rsplit("_seed", 1)[1] if "_seed" in name else ""
+        assert (cfg.pop("name"), cfg.pop("seed")) == (name, int(sfx) if sfx else 42)
+        assert cfg.pop("models") == ["alexnet_k2x2_stride2_2pool2x2_map8_fcdrop_bn", teacher]
+        t_exp = "phase_11_kernel_head_bn" + (f"_seed{sfx}" if sfx else "")
+        assert cfg["training"].pop("distill_teacher") == f"{t_exp}/{teacher}", name
+        assert teacher in load_config(f"experiments/{t_exp}.yaml")["models"]
+        kind = kinds[name.split("_")[3]]
+        assert {k: cfg["training"].pop(k) for k in kind} == kind, name
+        assert cfg == reference, name
+
+
+def test_unset_distillation_keys_keep_every_saved_run_protocol():
+    """TrainerConfig's distill_* fields default to None and _protocol drops None, so a run saved before them still
+    matches its own protocol (refuse_foreign_run_dir would otherwise refuse every old run dir)."""
+    from dataclasses import asdict
+
+    from ml.config import TrainerConfig
+    from scripts.train import _protocol
+
+    new = asdict(TrainerConfig())
+    old = {k: v for k, v in new.items() if not k.startswith("distill_")}
+    assert len(new) - len(old) == 3
+    assert _protocol({"training": old}) == _protocol({"training": new})
 
 
 def test_every_pretrained_phase_11_net_has_a_scratch_twin():

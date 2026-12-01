@@ -1,0 +1,29 @@
+# Phase 14 (2026-12-01, docs/logs/PHASE14_LOG.md): phase_14_winograd_f63_firsthalf_pack with F(6,3) on the convs that err LEAST on their own instead of the
+# first half -- a search over which convs take F(6,3) by each conv's own sensitivity (as HAWQ ranks layers, Dong et al.
+# 2019). Rank: 1 - cos_clean of each conv alone at epoch 0 (results/phase_14_winograd_numerics/f63_probe_<net>_{first,
+# last}half_s0.json, their union covers every conv); the lowest ceil(n/2) keep F(6,3), the halves' count (resnet18_fpga
+# 10 of 19, vgg13_fpga 5 of 10; tests/test_phase14_winograd.py recomputes the list from the probes). It differs from the
+# first half in both nets (resnet18: layer1.0.conv2 / layer1.1.conv2 out, layer3.0.conv1.0 / layer4.1.conv1 in; vgg13:
+# features.7 / .10 out, .17 / .24 in). The other convs go back to exact FP32 convs; compared with the firsthalf arm (3 seeds). Decision rule in PHASE14_LOG "2026-12-01".
+# Everything else is phase_14_winograd_f63_pack's, tests/test_config.py checks it. Before submitting a net, copy its FP32
+# run in, as phase_14_winograd_f63_pack.yaml's header shows (src = outputs/pcad/phase_14_winograd_fp32/$m),
+# with dst=outputs/pcad/phase_14_winograd_f63_ranked_pack/$m.
+# Submit with WINOGRAD_FPGA_ROOT=~/winograd_bridge_m7/avaliacao_redes (bridge f44da9a).
+extends: _protocols/no_patience
+name: phase_14_winograd_f63_ranked_pack
+stages:
+  - qat_wino
+qat_wino:
+  epochs: 50
+  lr: 1.0e-4
+  eta_min: 1.0e-6
+  weight_decay: 5.0e-4
+  variant: f63
+  pack: true
+  u_w: 9
+  v_w: 8
+  k_dsp: 2
+  wino_on: only:conv1.0,conv1.3,conv1.6,layer1.0.conv1,layer1.1.conv1,layer2.0.conv1.0,layer2.0.conv2,layer2.1.conv1,layer3.0.conv1.0,layer4.1.conv1,features.0,features.3,features.14,features.17,features.24
+models:
+  - resnet18_fpga
+  - vgg13_fpga

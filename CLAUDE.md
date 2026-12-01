@@ -27,9 +27,10 @@ Scope: classification on **Tiny ImageNet-200** (64×64, 200 classes), FP32 → Q
 | 12 | `phase_12_robustness` | Phase 11's conclusions under another lr, fine-tuning, CIFAR-100 |
 | 13 | `phase_13_hybrids`, `phase_13_bottleneck_fire` | do two convs per stage / skip / 11×11 conv1 / conv1 stride 1 add up? Stage B: Bottleneck / Fire units |
 | 14 | `phase_14_winograd_numerics` | packed Winograd-FPGA `qat_wino` numerics (F23/F43/F63, calibrated `f43c` / `f63c`; placement arms with Winograd on part of the convs, resnet18 / vgg13) on Phase 11's recipe |
+| 15 | `phase_15_distillation` | does a 3×3 teacher close the 2×2 FC nets' gap? soft / hard distillation + 3×3 self-distillation control, 3 seeds (`docs/logs/PHASE15_LOG.md`) |
 
 What is done and what is queued: `TODO.md` (Phases 11–14) and the phase logs. The article (`report/artigo_kernel/`) covers Phases 11–14.
-Phases 13 and 14 are **extra studies kept apart from Phase 11**: nothing under Phase 11 (yamls, figures, tests, log) reads their runs. A new experiment gets its own slug.
+Phases 13, 14 and 15 are **extra studies kept apart from Phase 11**: nothing under Phase 11 (yamls, figures, tests, log) reads their runs. A new experiment gets its own slug.
 Phase 11's one recipe (`configs/experiments/_protocols/no_patience.yaml`): 500 ep SGD m0.9 lr 0.01 wd 5e-4 bs128, cosine, pad4-crop-flip + AutoAugment, He init, no early stopping; QAT 50 ep lr 1e-4 → 1e-6, BN intact, EMA observers. Every value is cited in the yaml and `docs/logs/PHASE11_LOG.md`.
 
 ## Artifacts

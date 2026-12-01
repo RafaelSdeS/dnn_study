@@ -1,0 +1,14 @@
+# Phase 15 (2026-12-01, docs/logs/PHASE15_LOG.md): phase_15_kd_soft at seed 43, with the teacher of the
+# same seed (phase_11_kernel_head_bn_seed43); nothing else changed, tests/test_config.py checks it.
+# PCAD (the teacher's *_best.pth is there only):
+#   python -m scripts.cluster submit --experiment phase_15_kd_soft_seed43 --runtime pcad --slurm tupi_4090 --model <m>
+extends: _protocols/no_patience
+seed: 43
+name: phase_15_kd_soft_seed43
+models:
+  - alexnet_k2x2_stride2_2pool2x2_map8_fcdrop_bn
+  - alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn
+training:
+  distill_teacher: phase_11_kernel_head_bn_seed43/alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn
+  distill_alpha: 0.9
+  distill_temperature: 4.0

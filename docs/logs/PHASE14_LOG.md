@@ -554,3 +554,31 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   33.21 hid under the "37,0"). Article: methods (the halves at seeds 43 / 44), the position paragraph with the 3-seed numbers (the
   single-seed comparisons stay labelled seed 42), figure caption, limitations, future work ("os outros arranjos"), `tab:blocos`
   Winograd 112 -> 124, total 376; slides' total; BEST_MODELS; TODO. PCAD `~/chain_phase14_seeds.sh` and `~/chain_out` deleted.
+- 2026-12-01 (later): **two more fronts, written before any number (user: the TODO's open ideas, "todas as possibilidades").**
+  Coded, not submitted (plan `~/.claude/plans/nested-cooking-castle-of-1d665e8f-c9ca-4fc5-ace9-1c56d445c7d7.md`).
+  - **Ranked placement** -- which convs take F(6,3), searched by each conv's own sensitivity (as HAWQ ranks layers, Dong et al.
+    2019): the ceil(n/2) eligible convs with the least `1 - cos_clean` alone at epoch 0 (union of the firsthalf / lasthalf
+    probes) keep F(6,3). The set (`winograd_numerics.RANKED`, recomputed from the probes by `tests/test_phase14_winograd.py`)
+    differs from the first half in both nets: resnet18 swaps layer1.0.conv2 / layer1.1.conv2 (0.184 / 0.281) for layer3.0.conv1.0
+    / layer4.1.conv1 (0.056 / 0.106), vgg13 features.7 / .10 for .17 / .24. Arms `phase_14_winograd_f63_ranked_pack` (rest exact,
+    vs firsthalf: 3 seeds) and `_ranked_f23rest_pack` (rest F(2,3), vs firsthalf_f23rest), seed 42, both nets: 4 QATs. Rule:
+    ranked - the hand-picked arm with the same rest past +2 pp on a net = **ranking by own error helps**, then seeds 43 / 44 of both
+    arms (their FP32 exist); within +-2 pp = **it adds nothing over the first half**, the front stops; below -2 pp = the first half
+    is better than its per-conv errors say (the chain matters more than each conv).
+  - **The U shift (su) beyond the analytic / netlist one** -- sibling `qat_wino.make_wino_conv(su_mode=...)` (selftest [15];
+    `su_mode=None` is the old path, selftests [4]-[14] bit-exact as before), `QATWinoConfig.su_mode`, passed by
+    `load_qat_wino_model` (per layer never with `hw_params`, shared only with it); `dump_wino_calibration` records the su in use.
+    Arms on resnet18_fpga / vgg13_fpga (wave 1, 6 QATs): `phase_14_winograd_f63_sucal_pack` (per conv and position, from the
+    observed range of U, by `su_from_bt`'s rule), `_sulearned_pack` (per conv, learned: su = ceil(t) straight-through, TQT, Jain et
+    al. 2020, from the analytic su), `_sushared_pack` (one su per position for the net, learned on f63c's sv / ALIGN_BASE, from its
+    calibrated su; the only one a netlist runs, align_base recomputed by min(su + sv, PS), the rule f63c's ALIGN_BASE = 14 follows).
+    Rule: an arm past +2 pp over f63c (resnet18 / vgg13 at seed 42) on either net goes to the other 14 nets (wave 2); the per-layer
+    arms then measure how much of the F(6,3) cost is the one scale the convs share. Watch: the learned `t` moves at the recipe's
+    QAT lr (1e-4, SGD); if the dumped su equals its start, that arm says "not learned at this lr", not "no gain".
+  The bridge on PCAD (`~/winograd_bridge_m7`, f44da9a) needs the sibling commit with `su_mode` before the su arms; the ranked
+  arms run on f44da9a.
+  Bridge provenance, found 2026-12-01: PCAD's `~/winograd_bridge_m7` holds exactly the sibling's 7e4b8723 files (2026-10-27, every
+  file md5-identical; its `qat_wino.py` replaced that day) under a stale `BRIDGE_COMMIT.json` saying f44da9a: every Phase 14 run
+  marked "bridge f44da9a" ran 7e4b8723's numerics. Left as is (the ranked arms run there, like the arms they are compared with).
+  The su arms get their own `~/winograd_bridge_su` at a77a2791 (sibling, `su_mode`); its default numerics are bitwise those of
+  7e4b8723 (forward, weight gradient and state over 4 training steps + eval, f63 / f63c / f23 / f43 / f43v3).

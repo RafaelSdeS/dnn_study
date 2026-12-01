@@ -1,0 +1,27 @@
+# Phase 14 (2026-12-01, docs/logs/PHASE14_LOG.md): phase_14_winograd_f63_pack with the U shift (su, qat_wino su_mode=layer_cal)
+# per conv and tile position from the OBSERVED range of U (a moving max, like act_absmax), by
+# su_from_bt's rule: the scale a calibrated per-layer netlist would take. The analytic su (f63) leaves resnet18_fpga / vgg13_fpga at chance (0.56 / 0.48 %), the netlist's calibrated
+# one (f63c) does not; the probes keep 1-79 % of U per conv (u_kept). The three su arms ask whether the remaining F(6,3)
+# cost is the one scale all convs share. Wave 1: the two nets of the placement arms; the rule for the other 14 nets is in
+# PHASE14_LOG "2026-12-01". Everything else is phase_14_winograd_f63_pack's, tests/test_config.py checks it. Before submitting a net, copy
+# its FP32 run in, as phase_14_winograd_f63_pack.yaml's header shows (src = outputs/pcad/phase_14_winograd_fp32/$m),
+# with dst=outputs/pcad/phase_14_winograd_f63_sucal_pack/$m.
+# Submit with WINOGRAD_FPGA_ROOT=~/winograd_bridge_su/avaliacao_redes (bridge a77a2791: su_mode).
+extends: _protocols/no_patience
+name: phase_14_winograd_f63_sucal_pack
+stages:
+  - qat_wino
+qat_wino:
+  epochs: 50
+  lr: 1.0e-4
+  eta_min: 1.0e-6
+  weight_decay: 5.0e-4
+  variant: f63
+  pack: true
+  u_w: 9
+  v_w: 8
+  k_dsp: 2
+  su_mode: layer_cal
+models:
+  - resnet18_fpga
+  - vgg13_fpga

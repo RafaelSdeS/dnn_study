@@ -206,3 +206,47 @@ def test_f63_probe_summary_row(tmp_path):
                                                                             "new": {"f63": f63}}))
     assert sorted((x["net"], x["mode"], x["draw"]) for x in rows(tmp_path)) == [
         ("vgg13_fpga", "default", "s0_draco1"), ("vgg13_fpga", "every2", "s1"), ("vgg13_fpga", "f63c", "unseeded")]
+
+
+def test_ranked_arms_keep_the_half_with_least_own_error():
+    """The ranked arms (RANKED, their yamls' wino_on) keep F(6,3) on the ceil(n/2) eligible convs with the least
+    1 - cos_clean alone at epoch 0, read from the firsthalf / lasthalf probes, whose union covers every conv."""
+    from pathlib import Path
+
+    from ml.winograd_bridge import wino_keep
+
+    probes = Path(__file__).resolve().parents[1] / "results/phase_14_winograd_numerics"
+    for net, names in wn.ELIGIBLE.items():
+        err = {}
+        for half in ("firsthalf", "lasthalf"):
+            probe = json.loads((probes / f"f63_probe_{net}_{half}_s0.json").read_text())
+            err.update({c["name"]: 1 - c["cos_clean"] for c in probe["new"]["f63"]["layers"]})
+        assert set(err) == set(names), net
+        k = (len(names) + 1) // 2
+        assert wino_keep(names, f"only:{wn.RANKED}") == {names.index(c) for c in sorted(names, key=err.get)[:k]}, net
+
+
+def test_su_mode_reaches_the_convs_and_pairs_with_hw_params(tmp_path):
+    """ml.winograd_bridge.load_qat_wino_model hands qat_wino.su_mode to every converted conv: per layer never on a netlist's
+    scales, shared only on one (and then one parameter for the whole net); the calibration dump records the su in use."""
+    import pytest
+    import torch
+
+    from ml.config import QATWinoConfig
+    from ml.winograd_bridge import bridge_root, dump_wino_calibration, load_qat_wino_model
+    if not (bridge_root() / "qat_wino.py").exists():
+        pytest.skip("Winograd-FPGA bridge not found (WINOGRAD_FPGA_ROOT)")
+
+    ctor = lambda: torch.nn.Sequential(torch.nn.Conv2d(3, 4, 3, padding=1), torch.nn.ReLU(), torch.nn.Conv2d(4, 4, 3, padding=1))
+    torch.save(ctor().state_dict(), tmp_path / "tiny_best.pth")
+    load = lambda **kw: load_qat_wino_model("tiny", {"ctor": ctor}, tmp_path, torch.device("cpu"),
+                                            QATWinoConfig(variant="f63", pack=True, **kw))
+    wino = lambda m: [c for c in m.modules() if hasattr(c, "su_mode")]
+    assert {c.su_mode for c in wino(load(su_mode="layer_cal"))} == {"layer_cal"}
+    shared = wino(load(su_mode="shared_learned", hw_params="f63c"))
+    assert len(shared) == 2 and shared[0].su_log2 is shared[1].su_log2
+    assert "su" in dump_wino_calibration(load(su_mode="layer_learned"))["0"]
+    assert "su" not in dump_wino_calibration(load())["0"]
+    for bad in (dict(su_mode="shared_learned"), dict(su_mode="layer_cal", hw_params="f63c")):
+        with pytest.raises(ValueError):
+            load(**bad)
