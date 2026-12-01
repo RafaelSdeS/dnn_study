@@ -36,3 +36,7 @@ the kernel**; otherwise = none resolvable at 3 seeds. Per kind, on FP32 and on I
 ## Log
 
 - 2026-12-01: coded and tested (`python -m ml.distillation_trainer`, `tests/test_config.py`), not submitted.
+- 2026-12-01 (later): smoke 842383 (`phase_15_kd_soft`, the 2x2 student, `tupi_4090_short`, tupi3, 8 min, COMPLETED): the
+  teacher loaded from `phase_11/phase_11_kernel_head_bn/<3x3>` through FP32 distillation, QAT and INT8 (446abc3: `--smoke` reads the
+  teacher from the configured root). The 12 runs appended to the PCAD feeder `~/queue_optional.txt`, behind the Phase 14 arms
+  (soft then hard, seeds 42 / 43 / 44, the 2x2 student before the 3x3).

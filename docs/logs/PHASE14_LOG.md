@@ -582,3 +582,8 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   marked "bridge f44da9a" ran 7e4b8723's numerics. Left as is (the ranked arms run there, like the arms they are compared with).
   The su arms get their own `~/winograd_bridge_su` at a77a2791 (sibling, `su_mode`); its default numerics are bitwise those of
   7e4b8723 (forward, weight gradient and state over 4 training steps + eval, f63 / f63c / f23 / f43 / f43v3).
+- 2026-12-01 (submitted): PCAD at 446abc3 (the 190 run files committed from the laptop that sat there untracked moved aside,
+  pulled, all md5-identical, copies deleted); `~/winograd_bridge_su` = sibling a77a2791 (BRIDGE_COMMIT.json written, qat_wino.py
+  md5 = the commit's); the seed-42 FP32 of resnet18_fpga / vgg13_fpga copied into the 5 new arm dirs (cmp-checked). Feeder
+  `~/queue_optional.txt` (QOS=normal, MAX=8, log `~/queue_optional.log`): sucal 842384 / 842385, sulearned 842386 / 842387,
+  sushared 842388 / 842389, ranked 842390 / 842391 (resnet18 / vgg13); ranked_f23rest queued behind them, then Phase 15.
