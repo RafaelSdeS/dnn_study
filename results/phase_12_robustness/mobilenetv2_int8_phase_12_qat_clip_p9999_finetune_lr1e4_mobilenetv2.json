@@ -1,0 +1,369 @@
+{
+ "run": "outputs/pcad/phase_12_qat_clip_p9999_finetune_lr1e4/mobilenetv2",
+ "net": "mobilenetv2",
+ "rebuild": {
+  "qat_top1": 51.83,
+  "int8_top1": 52.1,
+  "agreement_qat_int8": 0.9399,
+  "logged": {
+   "test_qat_top1": 51.85999870300293,
+   "test_int8_top1": 52.10000276565552,
+   "agreement_qat_int8": 0.9393
+  },
+  "agree_saved_qat": 0.9892,
+  "agree_saved_int8": 0.9992,
+  "rebuild_ok": true
+ },
+ "sqnr": [
+  {
+   "point": "base.quant",
+   "sqnr_db": Infinity,
+   "rms_steps": 65.36351345259341
+  },
+  {
+   "point": "base.features.0.0",
+   "sqnr_db": 65.85457189405386,
+   "rms_steps": 35.953332751493825
+  },
+  {
+   "point": "base.features.1.conv.0.0",
+   "sqnr_db": 53.25757468322212,
+   "rms_steps": 21.272143647643507
+  },
+  {
+   "point": "base.features.1.conv.1",
+   "sqnr_db": 42.88407772888156,
+   "rms_steps": 16.628732369902945
+  },
+  {
+   "point": "base.features.2.conv.0.0",
+   "sqnr_db": 41.50872259717934,
+   "rms_steps": 11.383186083089324
+  },
+  {
+   "point": "base.features.2.conv.1.0",
+   "sqnr_db": 41.02168229908773,
+   "rms_steps": 44.12384136816385
+  },
+  {
+   "point": "base.features.2.conv.2",
+   "sqnr_db": 32.80627624260187,
+   "rms_steps": 21.25789787090481
+  },
+  {
+   "point": "base.features.3.conv.0.0",
+   "sqnr_db": 35.89856754361308,
+   "rms_steps": 30.884965025008395
+  },
+  {
+   "point": "base.features.3.conv.1.0",
+   "sqnr_db": 34.00086157381793,
+   "rms_steps": 36.95723199773058
+  },
+  {
+   "point": "base.features.3.conv.2",
+   "sqnr_db": 25.70833172716984,
+   "rms_steps": 17.83104800714302
+  },
+  {
+   "point": "base.features.3.skip_add.activation_post_process",
+   "sqnr_db": 27.189655047381134,
+   "rms_steps": 22.722610273050652
+  },
+  {
+   "point": "base.features.4.conv.0.0",
+   "sqnr_db": 29.756417514684244,
+   "rms_steps": 24.643669745152607
+  },
+  {
+   "point": "base.features.4.conv.1.0",
+   "sqnr_db": 32.558510471095765,
+   "rms_steps": 52.14300218900019
+  },
+  {
+   "point": "base.features.4.conv.2",
+   "sqnr_db": 27.215199451297845,
+   "rms_steps": 27.895230966441645
+  },
+  {
+   "point": "base.features.5.conv.0.0",
+   "sqnr_db": 32.50508599555513,
+   "rms_steps": 45.41236901459062
+  },
+  {
+   "point": "base.features.5.conv.1.0",
+   "sqnr_db": 31.77787696588817,
+   "rms_steps": 37.29136659820948
+  },
+  {
+   "point": "base.features.5.conv.2",
+   "sqnr_db": 23.7183313541899,
+   "rms_steps": 17.897775484387253
+  },
+  {
+   "point": "base.features.5.skip_add.activation_post_process",
+   "sqnr_db": 25.380376821503408,
+   "rms_steps": 27.445828987426076
+  },
+  {
+   "point": "base.features.6.conv.0.0",
+   "sqnr_db": 30.095837983140417,
+   "rms_steps": 47.21586536738176
+  },
+  {
+   "point": "base.features.6.conv.1.0",
+   "sqnr_db": 28.550275549782175,
+   "rms_steps": 32.486848957447904
+  },
+  {
+   "point": "base.features.6.conv.2",
+   "sqnr_db": 20.96960014773847,
+   "rms_steps": 8.854623290267794
+  },
+  {
+   "point": "base.features.6.skip_add.activation_post_process",
+   "sqnr_db": 23.493641241035903,
+   "rms_steps": 16.545573149708307
+  },
+  {
+   "point": "base.features.7.conv.0.0",
+   "sqnr_db": 25.829852417747247,
+   "rms_steps": 31.97346810622631
+  },
+  {
+   "point": "base.features.7.conv.1.0",
+   "sqnr_db": 33.594764307398925,
+   "rms_steps": 66.21213917484017
+  },
+  {
+   "point": "base.features.7.conv.2",
+   "sqnr_db": 24.970669077312166,
+   "rms_steps": 28.459487524205525
+  },
+  {
+   "point": "base.features.8.conv.0.0",
+   "sqnr_db": 30.224692420276618,
+   "rms_steps": 47.37296699104064
+  },
+  {
+   "point": "base.features.8.conv.1.0",
+   "sqnr_db": 28.165719596288433,
+   "rms_steps": 36.00138163432353
+  },
+  {
+   "point": "base.features.8.conv.2",
+   "sqnr_db": 24.410818365800758,
+   "rms_steps": 17.555020790312962
+  },
+  {
+   "point": "base.features.8.skip_add.activation_post_process",
+   "sqnr_db": 24.517776602640666,
+   "rms_steps": 31.400640966642904
+  },
+  {
+   "point": "base.features.9.conv.0.0",
+   "sqnr_db": 28.082758067890108,
+   "rms_steps": 43.140712940826326
+  },
+  {
+   "point": "base.features.9.conv.1.0",
+   "sqnr_db": 27.77697978740814,
+   "rms_steps": 30.424348816764613
+  },
+  {
+   "point": "base.features.9.conv.2",
+   "sqnr_db": 21.418268226695112,
+   "rms_steps": 15.041915170780067
+  },
+  {
+   "point": "base.features.9.skip_add.activation_post_process",
+   "sqnr_db": 23.389002822450212,
+   "rms_steps": 28.471528847012173
+  },
+  {
+   "point": "base.features.10.conv.0.0",
+   "sqnr_db": 26.887240409874885,
+   "rms_steps": 45.79839144492025
+  },
+  {
+   "point": "base.features.10.conv.1.0",
+   "sqnr_db": 27.310858646335497,
+   "rms_steps": 23.78606855287291
+  },
+  {
+   "point": "base.features.10.conv.2",
+   "sqnr_db": 19.447501036812493,
+   "rms_steps": 10.337804949178349
+  },
+  {
+   "point": "base.features.10.skip_add.activation_post_process",
+   "sqnr_db": 22.049924102816547,
+   "rms_steps": 21.135606744903136
+  },
+  {
+   "point": "base.features.11.conv.0.0",
+   "sqnr_db": 25.35394373904664,
+   "rms_steps": 42.116445265177155
+  },
+  {
+   "point": "base.features.11.conv.1.0",
+   "sqnr_db": 28.78533832523615,
+   "rms_steps": 52.2261738043989
+  },
+  {
+   "point": "base.features.11.conv.2",
+   "sqnr_db": 21.888560454893565,
+   "rms_steps": 22.9641954501593
+  },
+  {
+   "point": "base.features.12.conv.0.0",
+   "sqnr_db": 25.046132924834215,
+   "rms_steps": 31.931986770799853
+  },
+  {
+   "point": "base.features.12.conv.1.0",
+   "sqnr_db": 25.580325580439865,
+   "rms_steps": 29.236997067114274
+  },
+  {
+   "point": "base.features.12.conv.2",
+   "sqnr_db": 20.240115797778145,
+   "rms_steps": 21.88782356877309
+  },
+  {
+   "point": "base.features.12.skip_add.activation_post_process",
+   "sqnr_db": 21.586089181189333,
+   "rms_steps": 28.872017512839243
+  },
+  {
+   "point": "base.features.13.conv.0.0",
+   "sqnr_db": 23.94750987965097,
+   "rms_steps": 34.717979183339914
+  },
+  {
+   "point": "base.features.13.conv.1.0",
+   "sqnr_db": 27.892990034169802,
+   "rms_steps": 45.993194351858676
+  },
+  {
+   "point": "base.features.13.conv.2",
+   "sqnr_db": 19.16195869413488,
+   "rms_steps": 20.18745573259434
+  },
+  {
+   "point": "base.features.13.skip_add.activation_post_process",
+   "sqnr_db": 21.01500366594346,
+   "rms_steps": 29.30805299943265
+  },
+  {
+   "point": "base.features.14.conv.0.0",
+   "sqnr_db": 22.382608006159952,
+   "rms_steps": 28.910258298653698
+  },
+  {
+   "point": "base.features.14.conv.1.0",
+   "sqnr_db": 31.669037849498768,
+   "rms_steps": 63.676143164864236
+  },
+  {
+   "point": "base.features.14.conv.2",
+   "sqnr_db": 20.947533806170316,
+   "rms_steps": 24.778887811736887
+  },
+  {
+   "point": "base.features.15.conv.0.0",
+   "sqnr_db": 25.569841458805595,
+   "rms_steps": 32.137224864942624
+  },
+  {
+   "point": "base.features.15.conv.1.0",
+   "sqnr_db": 24.976808148574076,
+   "rms_steps": 25.70451811375505
+  },
+  {
+   "point": "base.features.15.conv.2",
+   "sqnr_db": 20.803107413246302,
+   "rms_steps": 25.30008039515168
+  },
+  {
+   "point": "base.features.15.skip_add.activation_post_process",
+   "sqnr_db": 21.12632601626484,
+   "rms_steps": 28.6401048074254
+  },
+  {
+   "point": "base.features.16.conv.0.0",
+   "sqnr_db": 24.950356862208814,
+   "rms_steps": 33.72884190983514
+  },
+  {
+   "point": "base.features.16.conv.1.0",
+   "sqnr_db": 28.098481731424965,
+   "rms_steps": 34.053994677054746
+  },
+  {
+   "point": "base.features.16.conv.2",
+   "sqnr_db": 19.513840741408405,
+   "rms_steps": 23.52585217270769
+  },
+  {
+   "point": "base.features.16.skip_add.activation_post_process",
+   "sqnr_db": 20.864899757095785,
+   "rms_steps": 25.985479986188295
+  },
+  {
+   "point": "base.features.17.conv.0.0",
+   "sqnr_db": 23.139288755001864,
+   "rms_steps": 29.243799063669222
+  },
+  {
+   "point": "base.features.17.conv.1.0",
+   "sqnr_db": 27.509354372602036,
+   "rms_steps": 54.42396451688118
+  },
+  {
+   "point": "base.features.17.conv.2",
+   "sqnr_db": 19.795033384951445,
+   "rms_steps": 32.421123254005145
+  },
+  {
+   "point": "base.features.18.0",
+   "sqnr_db": 18.896113056342923,
+   "rms_steps": 21.754989212072754
+  },
+  {
+   "point": "gap",
+   "sqnr_db": 19.61295811039828,
+   "rms_steps": 18.60996019920533
+  },
+  {
+   "point": "logits",
+   "sqnr_db": 23.600798931324118,
+   "rms_steps": null
+  }
+ ],
+ "gap_counterfactual": {
+  "gap_scale": 0.04439572989940643,
+  "qat_top1": 51.82,
+  "int8_top1": 52.07000000000001,
+  "agreement_int8_vs_original_qat": 0.9401,
+  "agreement_int8_vs_own_qat": 0.9397
+ },
+ "n_sqnr": 1000,
+ "n_calib": 400,
+ "provenance": {
+  "git_hash": "dd3526eaded99c16056fe5e8bcfdde3f7e164121",
+  "git_dirty": false,
+  "git_dirty_files": [],
+  "hostname": "Hestia",
+  "timestamp_utc": "2026-12-01T13:37:50.026006+00:00",
+  "torch_version": "2.5.1+cu121",
+  "torchvision_version": "0.20.1+cu121",
+  "cuda_version": "12.1",
+  "cudnn_version": 90100,
+  "gpu_name": null,
+  "python_version": "3.12.3",
+  "cpu_count": 8,
+  "cpu_model": "Intel(R) Core(TM) i7-7700K CPU @ 4.20GHz",
+  "slurm_job_id": null
+ }
+}

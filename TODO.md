@@ -352,7 +352,8 @@ Status: `results/phase_11_geometry_analysis/design_status.csv`; findings: `docs/
 - ✅ VGG16's fine-tune at lr 1e-4 (job 834496, the last Phase 12 run) synced and figure 02 rerun (2026-10-31): 62.87 FP32, under lr 1e-3's 67.27 like every other net.
 - ✅ Pretrained MobileNetV2 trips `MIN_QAT_INT8_AGREEMENT` (0.90) in all 3 runs and, fine-tuned, loses 1.2-1.5 pp FP32 -> INT8, present from QAT epoch 1 and not recovered by the 10-epoch QAT at 1/100 of the lr. Decided 2026-10-30: recorded only; guard and recipe unchanged (PHASE11_LOG "Progress 2026-10-30").
 - ✅ (2026-11-30) Why: `scripts/phase12/mobilenetv2_int8.py` (PHASE11_LOG "Pretrained MobileNetV2 under the INT8 guard: why"). The rebuild reproduces each run exactly; the functional GAP is not the cause (requantized, the agreement does not move); from block 8 the pretrained runs' activations use 2-7 INT8 steps (the scratch twin 10-27): per-tensor scales stretched by rare peaks, so the one-step QAT / INT8 rounding differences add up (the INT8 logits differ from the QAT ones by 15-16 % of their RMS, vs 9 % for the from-scratch twin). Article updated. Not tested: a QAT with percentile observers / clipping.
-- ⏳ (2026-11-30) The clipping test: QAT redone with activation ranges from the 99.9 / 99.99th percentile instead of the max, on the 3 pretrained runs + the scratch twin (8 QAT-only runs, `phase_12_qat_clip_*`, PCAD QOS short). Rule fixed beforehand in PHASE11_LOG "QAT with clipped activation ranges". Then: `scripts.phase12.mobilenetv2_int8 --runs` on them, article, BEST_MODELS item 5.
+- ✅ (2026-11-30 -> 2026-12-01) The clipping test: QAT redone with activation ranges from the 99.9 / 99.99th percentile instead of the max, on the 3 pretrained runs + the scratch twin (8 QAT-only runs, `phase_12_qat_clip_*`, PCAD 842099-842106, synced 2026-12-01). Both percentiles work by the rule fixed beforehand: the 3 pass the guard (0.939-0.974) with INT8 at or above the source's (p99.99: 61.23 / 62.15 / 52.10), the twin holds (47.92 at p99.99; 47.38, on the limit, at p99.9); `mobilenetv2_int8 --runs` confirms the mechanism (blocks 8-14 use 3-8x more steps, logits' difference 15-16 % -> 4-7 %). PHASE11_LOG "QAT with clipped activation ranges: result"; article (`sec:int8`, limitations, future work, `tab:blocos` 364), BEST_MODELS item 5.
+- ⏳ (2026-12-01) Decide whether the pretrained MobileNetV2 adopts the clipped QAT (p99.99) or it stays a test (user's call). Canonical runs and guard unchanged until then.
 
 ## Phase 13 — Hybrids (18 of 18 runs at seed 42, 2026-11-04; seeds 43 / 44: 8 of 8 synced 2026-11-07, + `k11-2residual` 2 of 2 2026-11-16; `docs/logs/PHASE13_LOG.md`)
 
@@ -387,6 +388,9 @@ Status: `results/phase_11_geometry_analysis/design_status.csv`; findings: `docs/
      `--img-size 128` (maps x2, channels the same), and `--qat-ckpt` on the two arms' trained checkpoints (PCAD, CPU, QOS short).
   3. **Simulated throughput at 64 px** in the sibling Winograd-FPGA repo (`run_net_gate.py` + xsim on Hestia, f23 / f43v3 / f63c x
      16 nets, Fmax from `vivado224/`), into `results/phase_14_winograd_numerics/throughput_64px.csv`.
+     ⏳ (2026-12-01) Stopped at its first cell: the 66 px input row is 3 words, the RTL needs a power of 2. Fix committed in the
+     sibling (1168df59, `run_net_gate --pad-wpr`: the row padded to 4 words); xsim check and cron restart wait for the Vivado ladder
+     e43v3d. PHASE14_LOG 2026-12-01.
 
 ## After Phase 13 (in this order; user, 2026-10-30)
 

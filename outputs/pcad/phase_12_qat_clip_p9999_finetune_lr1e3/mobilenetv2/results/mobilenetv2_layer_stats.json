@@ -1,0 +1,1891 @@
+{
+  "base.features.0.0": {
+    "type": "Conv2d",
+    "params": 864,
+    "macs": 884736,
+    "weight_max_abs": 1.904168725013733,
+    "weight_std": 0.38553401827812195,
+    "activation_in": {
+      "max": 2.640000104904175,
+      "p999": 2.640000104904175,
+      "p9999": 2.640000104904175
+    },
+    "activation_out": {
+      "max": 33.04850387573242,
+      "p999": 13.464570999145508,
+      "p9999": 19.4254093170166
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      2,
+      2
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 3,
+    "out_channels": 32
+  },
+  "base.features.1.conv.0.0": {
+    "type": "Conv2d",
+    "params": 288,
+    "macs": 294912,
+    "weight_max_abs": 2.8475732803344727,
+    "weight_std": 0.5753289461135864,
+    "activation_in": {
+      "max": 23.023427963256836,
+      "p999": 8.861444473266602,
+      "p9999": 13.356415748596191
+    },
+    "activation_out": {
+      "max": 23.27751922607422,
+      "p999": 15.840459823608398,
+      "p9999": 19.71552848815918
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 32,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 32,
+    "out_channels": 32
+  },
+  "base.features.1.conv.1": {
+    "type": "Conv2d",
+    "params": 512,
+    "macs": 524288,
+    "weight_max_abs": 1.808870553970337,
+    "weight_std": 0.3277722895145416,
+    "activation_in": {
+      "max": 55.38151550292969,
+      "p999": 22.28040313720703,
+      "p9999": 32.4012336730957
+    },
+    "activation_out": {
+      "max": 36.881690979003906,
+      "p999": 16.767053604125977,
+      "p9999": 21.125553131103516
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 32,
+    "out_channels": 16
+  },
+  "base.features.2.conv.0.0": {
+    "type": "Conv2d",
+    "params": 1536,
+    "macs": 1572864,
+    "weight_max_abs": 1.2912616729736328,
+    "weight_std": 0.23603007197380066,
+    "activation_in": {
+      "max": 55.01925277709961,
+      "p999": 22.848020553588867,
+      "p9999": 30.789871215820312
+    },
+    "activation_out": {
+      "max": 70.96138763427734,
+      "p999": 26.076425552368164,
+      "p9999": 36.42594528198242
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 16,
+    "out_channels": 96
+  },
+  "base.features.2.conv.1.0": {
+    "type": "Conv2d",
+    "params": 864,
+    "macs": 221184,
+    "weight_max_abs": 0.5956682562828064,
+    "weight_std": 0.21874204277992249,
+    "activation_in": {
+      "max": 124.72509765625,
+      "p999": 20.676794052124023,
+      "p9999": 41.87122344970703
+    },
+    "activation_out": {
+      "max": 77.30935668945312,
+      "p999": 18.177978515625,
+      "p9999": 33.47218322753906
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      2,
+      2
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 96,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 96,
+    "out_channels": 96
+  },
+  "base.features.2.conv.2": {
+    "type": "Conv2d",
+    "params": 2304,
+    "macs": 589824,
+    "weight_max_abs": 1.5778014659881592,
+    "weight_std": 0.2185112088918686,
+    "activation_in": {
+      "max": 11.354865074157715,
+      "p999": 4.938802242279053,
+      "p9999": 5.603874683380127
+    },
+    "activation_out": {
+      "max": 18.977828979492188,
+      "p999": 11.90035629272461,
+      "p9999": 14.139500617980957
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 96,
+    "out_channels": 24
+  },
+  "base.features.3.conv.0.0": {
+    "type": "Conv2d",
+    "params": 3456,
+    "macs": 884736,
+    "weight_max_abs": 0.9615325331687927,
+    "weight_std": 0.15542037785053253,
+    "activation_in": {
+      "max": 53.314632415771484,
+      "p999": 19.59263038635254,
+      "p9999": 26.396482467651367
+    },
+    "activation_out": {
+      "max": 73.7775650024414,
+      "p999": 19.4403133392334,
+      "p9999": 31.86610984802246
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 24,
+    "out_channels": 144
+  },
+  "base.features.3.conv.1.0": {
+    "type": "Conv2d",
+    "params": 1296,
+    "macs": 331776,
+    "weight_max_abs": 1.175325870513916,
+    "weight_std": 0.2270170897245407,
+    "activation_in": {
+      "max": 21.7889461517334,
+      "p999": 7.7703351974487305,
+      "p9999": 12.009655952453613
+    },
+    "activation_out": {
+      "max": 15.69052791595459,
+      "p999": 5.29782247543335,
+      "p9999": 7.8887457847595215
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 144,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 144,
+    "out_channels": 144
+  },
+  "base.features.3.conv.2": {
+    "type": "Conv2d",
+    "params": 3456,
+    "macs": 884736,
+    "weight_max_abs": 0.9059598445892334,
+    "weight_std": 0.14616280794143677,
+    "activation_in": {
+      "max": 16.625564575195312,
+      "p999": 7.099374771118164,
+      "p9999": 8.88304328918457
+    },
+    "activation_out": {
+      "max": 14.336827278137207,
+      "p999": 9.759299278259277,
+      "p9999": 10.884233474731445
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 144,
+    "out_channels": 24
+  },
+  "base.features.4.conv.0.0": {
+    "type": "Conv2d",
+    "params": 3456,
+    "macs": 884736,
+    "weight_max_abs": 1.3148465156555176,
+    "weight_std": 0.20126166939735413,
+    "activation_in": {
+      "max": 62.662376403808594,
+      "p999": 25.149173736572266,
+      "p9999": 33.66047286987305
+    },
+    "activation_out": {
+      "max": 83.30660247802734,
+      "p999": 29.227014541625977,
+      "p9999": 40.9969596862793
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 24,
+    "out_channels": 144
+  },
+  "base.features.4.conv.1.0": {
+    "type": "Conv2d",
+    "params": 1296,
+    "macs": 82944,
+    "weight_max_abs": 0.41526347398757935,
+    "weight_std": 0.1520887166261673,
+    "activation_in": {
+      "max": 28.226226806640625,
+      "p999": 9.464458465576172,
+      "p9999": 13.624349594116211
+    },
+    "activation_out": {
+      "max": 18.515729904174805,
+      "p999": 9.423306465148926,
+      "p9999": 12.491899490356445
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      2,
+      2
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 144,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 144,
+    "out_channels": 144
+  },
+  "base.features.4.conv.2": {
+    "type": "Conv2d",
+    "params": 4608,
+    "macs": 294912,
+    "weight_max_abs": 1.1564979553222656,
+    "weight_std": 0.1788642406463623,
+    "activation_in": {
+      "max": 10.524304389953613,
+      "p999": 5.021255970001221,
+      "p9999": 5.75215482711792
+    },
+    "activation_out": {
+      "max": 15.909686088562012,
+      "p999": 9.779617309570312,
+      "p9999": 11.62626838684082
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 144,
+    "out_channels": 32
+  },
+  "base.features.5.conv.0.0": {
+    "type": "Conv2d",
+    "params": 6144,
+    "macs": 393216,
+    "weight_max_abs": 0.6070024371147156,
+    "weight_std": 0.11251114308834076,
+    "activation_in": {
+      "max": 29.23927116394043,
+      "p999": 16.544355392456055,
+      "p9999": 20.86602783203125
+    },
+    "activation_out": {
+      "max": 32.514251708984375,
+      "p999": 12.212132453918457,
+      "p9999": 16.736326217651367
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 32,
+    "out_channels": 192
+  },
+  "base.features.5.conv.1.0": {
+    "type": "Conv2d",
+    "params": 1728,
+    "macs": 110592,
+    "weight_max_abs": 0.9715023636817932,
+    "weight_std": 0.18310728669166565,
+    "activation_in": {
+      "max": 17.4531192779541,
+      "p999": 5.732995986938477,
+      "p9999": 8.189529418945312
+    },
+    "activation_out": {
+      "max": 5.857676982879639,
+      "p999": 4.128112316131592,
+      "p9999": 4.454885482788086
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 192,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 192,
+    "out_channels": 192
+  },
+  "base.features.5.conv.2": {
+    "type": "Conv2d",
+    "params": 6144,
+    "macs": 393216,
+    "weight_max_abs": 0.9454038143157959,
+    "weight_std": 0.10837002843618393,
+    "activation_in": {
+      "max": 26.451313018798828,
+      "p999": 4.131808757781982,
+      "p9999": 4.926915168762207
+    },
+    "activation_out": {
+      "max": 8.559831619262695,
+      "p999": 5.708752155303955,
+      "p9999": 6.336060523986816
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 192,
+    "out_channels": 32
+  },
+  "base.features.6.conv.0.0": {
+    "type": "Conv2d",
+    "params": 6144,
+    "macs": 393216,
+    "weight_max_abs": 0.6405373215675354,
+    "weight_std": 0.10874233394861221,
+    "activation_in": {
+      "max": 40.43748474121094,
+      "p999": 20.20711326599121,
+      "p9999": 25.81142807006836
+    },
+    "activation_out": {
+      "max": 45.29124069213867,
+      "p999": 15.8804349899292,
+      "p9999": 22.857711791992188
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 32,
+    "out_channels": 192
+  },
+  "base.features.6.conv.1.0": {
+    "type": "Conv2d",
+    "params": 1728,
+    "macs": 110592,
+    "weight_max_abs": 0.7919954061508179,
+    "weight_std": 0.14702363312244415,
+    "activation_in": {
+      "max": 14.415821075439453,
+      "p999": 4.621580600738525,
+      "p9999": 6.205654144287109
+    },
+    "activation_out": {
+      "max": 5.055288791656494,
+      "p999": 2.848268985748291,
+      "p9999": 3.213430404663086
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 192,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 192,
+    "out_channels": 192
+  },
+  "base.features.6.conv.2": {
+    "type": "Conv2d",
+    "params": 6144,
+    "macs": 393216,
+    "weight_max_abs": 0.7213360667228699,
+    "weight_std": 0.09815885126590729,
+    "activation_in": {
+      "max": 16.638208389282227,
+      "p999": 3.9543962478637695,
+      "p9999": 4.826835632324219
+    },
+    "activation_out": {
+      "max": 11.890195846557617,
+      "p999": 7.666082382202148,
+      "p9999": 8.855392456054688
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 192,
+    "out_channels": 32
+  },
+  "base.features.7.conv.0.0": {
+    "type": "Conv2d",
+    "params": 6144,
+    "macs": 393216,
+    "weight_max_abs": 1.0080338716506958,
+    "weight_std": 0.16699601709842682,
+    "activation_in": {
+      "max": 62.10978698730469,
+      "p999": 22.646034240722656,
+      "p9999": 30.077007293701172
+    },
+    "activation_out": {
+      "max": 71.31076049804688,
+      "p999": 24.06288719177246,
+      "p9999": 32.41992950439453
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 32,
+    "out_channels": 192
+  },
+  "base.features.7.conv.1.0": {
+    "type": "Conv2d",
+    "params": 1728,
+    "macs": 27648,
+    "weight_max_abs": 0.4133659899234772,
+    "weight_std": 0.14370210468769073,
+    "activation_in": {
+      "max": 15.256174087524414,
+      "p999": 5.723433494567871,
+      "p9999": 7.892535209655762
+    },
+    "activation_out": {
+      "max": 8.022027015686035,
+      "p999": 4.327085018157959,
+      "p9999": 5.644659519195557
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      2,
+      2
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 192,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 192,
+    "out_channels": 192
+  },
+  "base.features.7.conv.2": {
+    "type": "Conv2d",
+    "params": 12288,
+    "macs": 196608,
+    "weight_max_abs": 1.0901979207992554,
+    "weight_std": 0.13230885565280914,
+    "activation_in": {
+      "max": 9.59459114074707,
+      "p999": 5.104066848754883,
+      "p9999": 6.477872848510742
+    },
+    "activation_out": {
+      "max": 22.116525650024414,
+      "p999": 13.620121955871582,
+      "p9999": 16.15319061279297
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 192,
+    "out_channels": 64
+  },
+  "base.features.8.conv.0.0": {
+    "type": "Conv2d",
+    "params": 24576,
+    "macs": 393216,
+    "weight_max_abs": 0.41206005215644836,
+    "weight_std": 0.07293712347745895,
+    "activation_in": {
+      "max": 30.886606216430664,
+      "p999": 15.212713241577148,
+      "p9999": 19.139278411865234
+    },
+    "activation_out": {
+      "max": 27.638294219970703,
+      "p999": 9.890076637268066,
+      "p9999": 12.799464225769043
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 64,
+    "out_channels": 384
+  },
+  "base.features.8.conv.1.0": {
+    "type": "Conv2d",
+    "params": 3456,
+    "macs": 55296,
+    "weight_max_abs": 0.6248764991760254,
+    "weight_std": 0.12777692079544067,
+    "activation_in": {
+      "max": 12.384299278259277,
+      "p999": 4.54042911529541,
+      "p9999": 6.895296096801758
+    },
+    "activation_out": {
+      "max": 4.4905524253845215,
+      "p999": 2.4015681743621826,
+      "p9999": 3.0644798278808594
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 384,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 384,
+    "out_channels": 384
+  },
+  "base.features.8.conv.2": {
+    "type": "Conv2d",
+    "params": 24576,
+    "macs": 393216,
+    "weight_max_abs": 0.9256774187088013,
+    "weight_std": 0.06984708458185196,
+    "activation_in": {
+      "max": 12.8282470703125,
+      "p999": 3.4553894996643066,
+      "p9999": 4.573326110839844
+    },
+    "activation_out": {
+      "max": 8.04709529876709,
+      "p999": 5.202038288116455,
+      "p9999": 6.07620096206665
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 384,
+    "out_channels": 64
+  },
+  "base.features.9.conv.0.0": {
+    "type": "Conv2d",
+    "params": 24576,
+    "macs": 393216,
+    "weight_max_abs": 0.9740379452705383,
+    "weight_std": 0.07595425844192505,
+    "activation_in": {
+      "max": 31.156475067138672,
+      "p999": 16.041580200195312,
+      "p9999": 19.83687973022461
+    },
+    "activation_out": {
+      "max": 48.0125732421875,
+      "p999": 12.124113082885742,
+      "p9999": 16.15082359313965
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 64,
+    "out_channels": 384
+  },
+  "base.features.9.conv.1.0": {
+    "type": "Conv2d",
+    "params": 3456,
+    "macs": 55296,
+    "weight_max_abs": 0.6676581501960754,
+    "weight_std": 0.12063903361558914,
+    "activation_in": {
+      "max": 13.966351509094238,
+      "p999": 3.8876090049743652,
+      "p9999": 5.683664321899414
+    },
+    "activation_out": {
+      "max": 3.9383134841918945,
+      "p999": 1.5690791606903076,
+      "p9999": 2.183983087539673
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 384,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 384,
+    "out_channels": 384
+  },
+  "base.features.9.conv.2": {
+    "type": "Conv2d",
+    "params": 24576,
+    "macs": 393216,
+    "weight_max_abs": 0.8614150881767273,
+    "weight_std": 0.06846949458122253,
+    "activation_in": {
+      "max": 20.50521469116211,
+      "p999": 3.484170436859131,
+      "p9999": 4.60368537902832
+    },
+    "activation_out": {
+      "max": 10.998164176940918,
+      "p999": 3.9972126483917236,
+      "p9999": 5.541894435882568
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 384,
+    "out_channels": 64
+  },
+  "base.features.10.conv.0.0": {
+    "type": "Conv2d",
+    "params": 24576,
+    "macs": 393216,
+    "weight_max_abs": 0.609675943851471,
+    "weight_std": 0.07479356229305267,
+    "activation_in": {
+      "max": 46.49128723144531,
+      "p999": 17.32726287841797,
+      "p9999": 23.849658966064453
+    },
+    "activation_out": {
+      "max": 61.7636604309082,
+      "p999": 13.44240951538086,
+      "p9999": 21.39160919189453
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 64,
+    "out_channels": 384
+  },
+  "base.features.10.conv.1.0": {
+    "type": "Conv2d",
+    "params": 3456,
+    "macs": 55296,
+    "weight_max_abs": 0.5332622528076172,
+    "weight_std": 0.10359922796487808,
+    "activation_in": {
+      "max": 10.086223602294922,
+      "p999": 3.359971761703491,
+      "p9999": 4.471327781677246
+    },
+    "activation_out": {
+      "max": 4.519142150878906,
+      "p999": 1.5958330631256104,
+      "p9999": 2.044328451156616
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 384,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 384,
+    "out_channels": 384
+  },
+  "base.features.10.conv.2": {
+    "type": "Conv2d",
+    "params": 24576,
+    "macs": 393216,
+    "weight_max_abs": 0.896294891834259,
+    "weight_std": 0.06745624542236328,
+    "activation_in": {
+      "max": 48.255313873291016,
+      "p999": 3.25494384765625,
+      "p9999": 4.86091423034668
+    },
+    "activation_out": {
+      "max": 30.379438400268555,
+      "p999": 3.117495059967041,
+      "p9999": 6.333885192871094
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 384,
+    "out_channels": 64
+  },
+  "base.features.11.conv.0.0": {
+    "type": "Conv2d",
+    "params": 24576,
+    "macs": 393216,
+    "weight_max_abs": 0.8793331384658813,
+    "weight_std": 0.10262122750282288,
+    "activation_in": {
+      "max": 248.95645141601562,
+      "p999": 19.490530014038086,
+      "p9999": 50.95458984375
+    },
+    "activation_out": {
+      "max": 231.54660034179688,
+      "p999": 18.73977279663086,
+      "p9999": 38.6131477355957
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 64,
+    "out_channels": 384
+  },
+  "base.features.11.conv.1.0": {
+    "type": "Conv2d",
+    "params": 3456,
+    "macs": 55296,
+    "weight_max_abs": 0.782294511795044,
+    "weight_std": 0.1323072612285614,
+    "activation_in": {
+      "max": 37.064353942871094,
+      "p999": 4.439864635467529,
+      "p9999": 8.111912727355957
+    },
+    "activation_out": {
+      "max": 13.53961181640625,
+      "p999": 3.4705581665039062,
+      "p9999": 4.525332927703857
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 384,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 384,
+    "out_channels": 384
+  },
+  "base.features.11.conv.2": {
+    "type": "Conv2d",
+    "params": 36864,
+    "macs": 589824,
+    "weight_max_abs": 0.6375730037689209,
+    "weight_std": 0.08684190362691879,
+    "activation_in": {
+      "max": 125.09777069091797,
+      "p999": 4.879592418670654,
+      "p9999": 6.377229690551758
+    },
+    "activation_out": {
+      "max": 62.90552520751953,
+      "p999": 9.843841552734375,
+      "p9999": 17.712617874145508
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 384,
+    "out_channels": 96
+  },
+  "base.features.12.conv.0.0": {
+    "type": "Conv2d",
+    "params": 55296,
+    "macs": 884736,
+    "weight_max_abs": 0.42549654841423035,
+    "weight_std": 0.06268320977687836,
+    "activation_in": {
+      "max": 135.36785888671875,
+      "p999": 14.254608154296875,
+      "p9999": 42.00685119628906
+    },
+    "activation_out": {
+      "max": 188.56314086914062,
+      "p999": 9.999658584594727,
+      "p9999": 24.18911361694336
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 96,
+    "out_channels": 576
+  },
+  "base.features.12.conv.1.0": {
+    "type": "Conv2d",
+    "params": 5184,
+    "macs": 82944,
+    "weight_max_abs": 0.5979891419410706,
+    "weight_std": 0.09859219938516617,
+    "activation_in": {
+      "max": 42.46521759033203,
+      "p999": 4.294043064117432,
+      "p9999": 7.653158664703369
+    },
+    "activation_out": {
+      "max": 12.154200553894043,
+      "p999": 1.3244922161102295,
+      "p9999": 2.168243408203125
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 576,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 576,
+    "out_channels": 576
+  },
+  "base.features.12.conv.2": {
+    "type": "Conv2d",
+    "params": 55296,
+    "macs": 884736,
+    "weight_max_abs": 0.31378263235092163,
+    "weight_std": 0.05785178393125534,
+    "activation_in": {
+      "max": 54.727054595947266,
+      "p999": 4.064083576202393,
+      "p9999": 5.772536277770996
+    },
+    "activation_out": {
+      "max": 26.54422378540039,
+      "p999": 4.538690567016602,
+      "p9999": 7.035140037536621
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 576,
+    "out_channels": 96
+  },
+  "base.features.13.conv.0.0": {
+    "type": "Conv2d",
+    "params": 55296,
+    "macs": 884736,
+    "weight_max_abs": 0.41236183047294617,
+    "weight_std": 0.06437083333730698,
+    "activation_in": {
+      "max": 104.50576782226562,
+      "p999": 14.93276309967041,
+      "p9999": 35.978729248046875
+    },
+    "activation_out": {
+      "max": 178.44764709472656,
+      "p999": 12.087738037109375,
+      "p9999": 25.25037384033203
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 96,
+    "out_channels": 576
+  },
+  "base.features.13.conv.1.0": {
+    "type": "Conv2d",
+    "params": 5184,
+    "macs": 82944,
+    "weight_max_abs": 0.5763734579086304,
+    "weight_std": 0.08935030549764633,
+    "activation_in": {
+      "max": 66.04944610595703,
+      "p999": 3.311206579208374,
+      "p9999": 5.712203502655029
+    },
+    "activation_out": {
+      "max": 21.045494079589844,
+      "p999": 1.1425317525863647,
+      "p9999": 1.7958052158355713
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 576,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 576,
+    "out_channels": 576
+  },
+  "base.features.13.conv.2": {
+    "type": "Conv2d",
+    "params": 55296,
+    "macs": 884736,
+    "weight_max_abs": 0.31152188777923584,
+    "weight_std": 0.056627314537763596,
+    "activation_in": {
+      "max": 34.780555725097656,
+      "p999": 4.241587162017822,
+      "p9999": 5.163234233856201
+    },
+    "activation_out": {
+      "max": 16.407506942749023,
+      "p999": 4.830035209655762,
+      "p9999": 5.509392738342285
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 576,
+    "out_channels": 96
+  },
+  "base.features.14.conv.0.0": {
+    "type": "Conv2d",
+    "params": 55296,
+    "macs": 884736,
+    "weight_max_abs": 0.6080970168113708,
+    "weight_std": 0.0839444175362587,
+    "activation_in": {
+      "max": 123.53684997558594,
+      "p999": 17.387041091918945,
+      "p9999": 37.62879180908203
+    },
+    "activation_out": {
+      "max": 188.5159149169922,
+      "p999": 16.398487091064453,
+      "p9999": 28.51000213623047
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 96,
+    "out_channels": 576
+  },
+  "base.features.14.conv.1.0": {
+    "type": "Conv2d",
+    "params": 5184,
+    "macs": 20736,
+    "weight_max_abs": 0.42218217253685,
+    "weight_std": 0.09137272834777832,
+    "activation_in": {
+      "max": 71.80941009521484,
+      "p999": 3.524172067642212,
+      "p9999": 5.328381061553955
+    },
+    "activation_out": {
+      "max": 12.513903617858887,
+      "p999": 4.7885003089904785,
+      "p9999": 7.383114337921143
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      2,
+      2
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 576,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 576,
+    "out_channels": 576
+  },
+  "base.features.14.conv.2": {
+    "type": "Conv2d",
+    "params": 92160,
+    "macs": 368640,
+    "weight_max_abs": 0.5666038990020752,
+    "weight_std": 0.07250699400901794,
+    "activation_in": {
+      "max": 76.6479721069336,
+      "p999": 4.556721210479736,
+      "p9999": 5.441250324249268
+    },
+    "activation_out": {
+      "max": 29.727983474731445,
+      "p999": 9.000969886779785,
+      "p9999": 11.819854736328125
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 576,
+    "out_channels": 160
+  },
+  "base.features.15.conv.0.0": {
+    "type": "Conv2d",
+    "params": 153600,
+    "macs": 614400,
+    "weight_max_abs": 0.3405022919178009,
+    "weight_std": 0.049147024750709534,
+    "activation_in": {
+      "max": 38.892356872558594,
+      "p999": 10.852890014648438,
+      "p9999": 19.773462295532227
+    },
+    "activation_out": {
+      "max": 48.91516876220703,
+      "p999": 8.417654991149902,
+      "p9999": 15.28882122039795
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 160,
+    "out_channels": 960
+  },
+  "base.features.15.conv.1.0": {
+    "type": "Conv2d",
+    "params": 8640,
+    "macs": 34560,
+    "weight_max_abs": 0.5709437131881714,
+    "weight_std": 0.09490732848644257,
+    "activation_in": {
+      "max": 23.054676055908203,
+      "p999": 4.630810260772705,
+      "p9999": 7.827464580535889
+    },
+    "activation_out": {
+      "max": 6.468024730682373,
+      "p999": 1.1963493824005127,
+      "p9999": 1.9778355360031128
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 960,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 960,
+    "out_channels": 960
+  },
+  "base.features.15.conv.2": {
+    "type": "Conv2d",
+    "params": 153600,
+    "macs": 614400,
+    "weight_max_abs": 0.4491060972213745,
+    "weight_std": 0.046579375863075256,
+    "activation_in": {
+      "max": 25.06558609008789,
+      "p999": 3.1645798683166504,
+      "p9999": 4.635932445526123
+    },
+    "activation_out": {
+      "max": 14.657003402709961,
+      "p999": 3.5254080295562744,
+      "p9999": 4.470612525939941
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 960,
+    "out_channels": 160
+  },
+  "base.features.16.conv.0.0": {
+    "type": "Conv2d",
+    "params": 153600,
+    "macs": 614400,
+    "weight_max_abs": 0.6319533586502075,
+    "weight_std": 0.05407790094614029,
+    "activation_in": {
+      "max": 70.11624145507812,
+      "p999": 12.888615608215332,
+      "p9999": 20.953969955444336
+    },
+    "activation_out": {
+      "max": 46.21329879760742,
+      "p999": 11.673592567443848,
+      "p9999": 19.230175018310547
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 160,
+    "out_channels": 960
+  },
+  "base.features.16.conv.1.0": {
+    "type": "Conv2d",
+    "params": 8640,
+    "macs": 34560,
+    "weight_max_abs": 0.6622657179832458,
+    "weight_std": 0.09593193978071213,
+    "activation_in": {
+      "max": 17.095285415649414,
+      "p999": 4.1102471351623535,
+      "p9999": 6.8853936195373535
+    },
+    "activation_out": {
+      "max": 6.558907508850098,
+      "p999": 1.5065852403640747,
+      "p9999": 2.777801752090454
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 960,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 960,
+    "out_channels": 960
+  },
+  "base.features.16.conv.2": {
+    "type": "Conv2d",
+    "params": 153600,
+    "macs": 614400,
+    "weight_max_abs": 0.5147484540939331,
+    "weight_std": 0.04601537436246872,
+    "activation_in": {
+      "max": 17.42314338684082,
+      "p999": 3.081055164337158,
+      "p9999": 4.150001049041748
+    },
+    "activation_out": {
+      "max": 4.2154645919799805,
+      "p999": 2.855027437210083,
+      "p9999": 3.3575026988983154
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 960,
+    "out_channels": 160
+  },
+  "base.features.17.conv.0.0": {
+    "type": "Conv2d",
+    "params": 153600,
+    "macs": 614400,
+    "weight_max_abs": 0.5542646646499634,
+    "weight_std": 0.06409372389316559,
+    "activation_in": {
+      "max": 65.2098159790039,
+      "p999": 17.133861541748047,
+      "p9999": 24.571611404418945
+    },
+    "activation_out": {
+      "max": 51.208683013916016,
+      "p999": 16.386377334594727,
+      "p9999": 23.755252838134766
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 160,
+    "out_channels": 960
+  },
+  "base.features.17.conv.1.0": {
+    "type": "Conv2d",
+    "params": 8640,
+    "macs": 34560,
+    "weight_max_abs": 0.5787456035614014,
+    "weight_std": 0.07306493073701859,
+    "activation_in": {
+      "max": 13.343101501464844,
+      "p999": 4.065011501312256,
+      "p9999": 5.8745436668396
+    },
+    "activation_out": {
+      "max": 4.0290045738220215,
+      "p999": 1.46690833568573,
+      "p9999": 2.8963265419006348
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 960,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 960,
+    "out_channels": 960
+  },
+  "base.features.17.conv.2": {
+    "type": "Conv2d",
+    "params": 307200,
+    "macs": 1228800,
+    "weight_max_abs": 0.6640482544898987,
+    "weight_std": 0.04800764098763466,
+    "activation_in": {
+      "max": 14.192129135131836,
+      "p999": 4.2875518798828125,
+      "p9999": 6.3752336502075195
+    },
+    "activation_out": {
+      "max": 9.679231643676758,
+      "p999": 5.931680679321289,
+      "p9999": 7.080434322357178
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 960,
+    "out_channels": 320
+  },
+  "base.features.18.0": {
+    "type": "Conv2d",
+    "params": 409600,
+    "macs": 1638400,
+    "weight_max_abs": 0.3649529814720154,
+    "weight_std": 0.04080532118678093,
+    "activation_in": {
+      "max": 14.151622772216797,
+      "p999": 7.374061584472656,
+      "p9999": 9.242072105407715
+    },
+    "activation_out": {
+      "max": 15.353575706481934,
+      "p999": 7.233285903930664,
+      "p9999": 9.19739818572998
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 320,
+    "out_channels": 1280
+  },
+  "base.classifier.1": {
+    "type": "Linear",
+    "params": 256200,
+    "macs": 256000,
+    "weight_max_abs": 0.1509147584438324,
+    "weight_std": 0.022162606939673424,
+    "activation_in": {
+      "max": 13.964481353759766,
+      "p999": 6.3696184158325195,
+      "p9999": 8.700839042663574
+    },
+    "activation_out": {
+      "max": 14.822837829589844,
+      "p999": 8.518723487854004,
+      "p9999": 10.654850006103516
+    }
+  }
+}

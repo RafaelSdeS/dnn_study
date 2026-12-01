@@ -2731,3 +2731,31 @@ Rule, per percentile:
   logits' INT8-vs-QAT difference (15-16 % of the signal now) fall towards the twin's 9 %; if it works without that, the peaks were
   not the reason.
 Whatever comes out, the canonical runs and the guard stay; adopting the clipping is the user's call.
+
+### QAT with clipped activation ranges: result (2026-12-01)
+
+The 8 runs (PCAD 842098 smoke, 842099-842106; tupi1/5/6, 15 min - 2.2 h each, all COMPLETED; commit dd3526e) synced to Hestia
+with their `qat_<net>_best.pth` (deleted again after the analysis; PCAD keeps them). Each is paired with its source: same FP32
+checkpoint (FP32 test top-1 identical), same QAT recipe and seed, and the percentile observer draws no RNG, so only the observer
+differs. Test top-1 (%), INT8 change vs the source, agreement_qat_int8:
+
+| run | source INT8 / agr. | p99.9 INT8 (Δ) / agr. | p99.99 INT8 (Δ) / agr. |
+|---|---|---|---|
+| families / mobilenetv2 | 60.56 / 0.889 | 60.87 (+0.31) / 0.974 | 61.23 (+0.67) / 0.962 |
+| finetune lr1e3 | 61.52 / 0.899 | 61.78 (+0.26) / 0.967 | 62.15 (+0.63) / 0.957 |
+| finetune lr1e4 | 50.98 / 0.859 | 51.50 (+0.52) / 0.956 | 52.10 (+1.12) / 0.939 |
+| scratch twin (control) | 47.88 / 0.940 | 47.38 (-0.50) / 0.964 | 47.92 (+0.04) / 0.959 |
+
+- **Rule: both percentiles work.** The 3 pretrained runs pass the guard with INT8 above their source's; the control holds at
+  p99.99 and sits exactly on the limit at p99.9 (47.38 = 47.88 - 0.50, 50 images fewer; the rule's `>=` passes it). No trade-off:
+  INT8 top-1 rose with the agreement. p99.99 gives the higher INT8 in all 3 (+0.36 / +0.37 / +0.60 over p99.9) and leaves the
+  twin unchanged; p99.9 the higher agreement. Single seed: the +0.3 to +1.1 pp are inside a seed's noise band, so "no loss" is the
+  claim, not "a gain".
+- **Mechanism confirmed** (`scripts/phase12/mobilenetv2_int8.py --runs <the 8>`, -> `results/phase_12_robustness/
+  mobilenetv2_int8_phase_12_qat_clip_*.json`; every rebuild reproduces the logged INT8 exactly and the agreement within 0.0016).
+  The median QAT-signal RMS in INT8 steps over blocks 8-14's quantized points rises from 5.5 / 10.8 / 8.8 to 28-30 (p99.99) and
+  43-44 (p99.9), the projection convs' minimum (`features.*.conv.2`) from 2.0-3.3 to 8.8-10.3 / 21-22; the logits' INT8-vs-QAT
+  difference falls from 15-16 % of the signal to 5.3-6.8 % (p99.99) and 3.6-5.0 % (p99.9), below the twin's 8.9 % (the twin's own
+  drops to 6.1 / 4.9 %). The peaks stretching the per-tensor scales were the reason; the GAP counterfactual again moves nothing.
+- Decision pending (the user's): adopt the clipping for the pretrained MobileNetV2 or keep it as a test. Until then the canonical
+  runs, their numbers in the article's tables and the guard stay as they are; the article reports the test.

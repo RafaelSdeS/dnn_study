@@ -63,7 +63,7 @@ mateus.grellert@inf.ufrgs.br}
 \begin{abstract}
 O algoritmo de Winograd faz convoluções com menos multiplicações, mas só compensa com kernels pequenos, como 2\by2 e 3\by3, enquanto
 redes clássicas, como a AlexNet, usam kernels maiores. Medimos quanto custa trocar esses kernels e como recuperar a
-acurácia perdida, com 356 treinos no Tiny ImageNet e no CIFAR-100, quase todos com uma única receita, mudando um fator por vez, em
+acurácia perdida, com 364 treinos no Tiny ImageNet e no CIFAR-100, quase todos com uma única receita, mudando um fator por vez, em
 FP32 e em INT8. Com classificador GAP e BatchNorm, passar de 3\by3 para 2\by2 custa de 1,0 a 2,4 pontos percentuais (p.p.) na AlexNet,
 na VGG16 e na ResNet-18; na AlexNet, essa perda some quando as duas redes têm a mesma capacidade, e a rede inteira em 2\by2 fica só
 0,5 p.p. abaixo dos kernels originais, com 69\% menos multiplicações. Com classificador totalmente conectado, a mesma AlexNet perde
@@ -200,7 +200,7 @@ segundo é \textbf{mudar uma coisa de cada vez}, para que cada diferença tenha 
 \subsection{Dados}
 
 O conjunto principal é o Tiny ImageNet \cite{le2015tiny}, com imagens 64\by64 de 200 classes, 100 mil imagens de treino e 10 mil de
-validação oficial. Escolhemos esse conjunto pela velocidade, já que 356 treinos longos no ImageNet completo seriam inviáveis, e porque
+validação oficial. Escolhemos esse conjunto pela velocidade, já que 364 treinos longos no ImageNet completo seriam inviáveis, e porque
 conclusões sobre hiperparâmetros obtidas em versões reduzidas do ImageNet costumam valer para o conjunto completo
 \cite{chrabaszcz2017downsampled}.
 
@@ -309,7 +309,8 @@ escolhemos os pares que respondem às perguntas e repetimos com outras seeds ond
 
 Os \textit{testes de robustez} perguntam se as conclusões dependem da receita ou dos dados. Cada um muda uma coisa declarada: a taxa de
 aprendizado (metade e dobro), o ajuste fino de redes pré-treinadas (100 épocas, taxas 10$^{-3}$ e 10$^{-4}$, e QAT de 10 épocas com
-1/100 da taxa) \cite{li2020rethinking} ou o conjunto de dados.
+1/100 da taxa) \cite{li2020rethinking} ou o conjunto de dados. Um último refaz só o QAT da MobileNetV2, com a faixa das ativações
+cortada (Seção~\ref{sec:int8}).
 
 O \textit{estudo de combinações} pergunta se as técnicas que funcionaram se somam. Uma rede híbrida escolhida a dedo daria um número e
 não explicaria nada; por isso, ele é uma grade completa: kernel do corpo (2 opções), conv1 (2), corpo (3) e stride da conv1 (2) dão 24
@@ -335,7 +336,7 @@ Os outros dois são F(4,3) na primeira ou na segunda metade. A ResNet-18 tem 19 
 e o último estágio, 4 e 2.
 
 \begin{table}[!t]
-\caption{Treinos por estudo (total: 356). Entre parênteses, os treinos extras com as seeds 43 e 44}
+\caption{Treinos por estudo (total: 364). Entre parênteses, os treinos extras com as seeds 43 e 44}
 \label{tab:blocos}
 \centering
 \footnotesize
@@ -357,9 +358,10 @@ VGG16: um kernel por bloco & 9 (+10) \\
 ResNet-18: kernel da conv1 e dos blocos & 8 (+4) \\
 MobileNetV2 e redes de compensação & 19 \\
 \midrule
-\multicolumn{2}{@{}l}{\textit{Testes de robustez (39)}} \\
+\multicolumn{2}{@{}l}{\textit{Testes de robustez (47)}} \\
 Taxa de aprendizado 0,005 e 0,02 & 6 \\
 Ajuste fino de redes pré-treinadas & 12 \\
+QAT com a faixa das ativações cortada (MobileNetV2) & 8 \\
 CIFAR-100 (3 seeds) & 21 \\
 \midrule
 \multicolumn{2}{@{}l}{\textit{Estudo de combinações (39; mais 7 redes do principal)}} \\
@@ -628,6 +630,8 @@ Acurácia igual, porém, não quer dizer respostas iguais \cite{hooker2019what}.
 
 A exceção é a MobileNetV2 pré-treinada. Nos três treinos dela, a concordância entre QAT e INT8 ficou abaixo da guarda de 0,90 (0,859, 0,888 e 0,899); como esses treinos terminaram com erro depois de salvar os resultados, seus números não passaram na nossa verificação. Com ajuste fino, ela perde 1,49 p.p. do FP32 para o INT8 (taxa
 10$^{-4}$) e 1,16 p.p. (taxa 10$^{-3}$, treino marcado), ao passo que, fora ela, nenhum treino sem marca dos dois primeiros estudos perde mais de 0,40 p.p. A MobileNetV2 treinada do zero passa na guarda (0,94) e quase não muda (47,83\% para 47,88\%). A causa não é um erro da conversão: refeitos a partir dos pontos salvos, os três treinos reproduzem o INT8 e a concordância registrados, e trocar o GAP por um com escala própria não muda nada. O que muda é a escala das ativações. Nos blocos 8 a 14 das redes pré-treinadas, picos raros esticam a escala de cada tensor, e o valor típico ocupa só de 2 a 7 degraus do INT8, contra 10 a 27 na rede treinada do zero. Com degraus tão grossos, a diferença de um degrau entre o arredondamento do QAT e o do INT8 pesa mais, e o erro cresce ao longo da rede: nos logits, a diferença entre os dois chega a 15 a 16\% do tamanho típico dos valores, contra 9\% na rede treinada do zero. Os picos vêm dos pesos da ImageNet, pois a arquitetura e o caminho de conversão são os mesmos.
+
+Para testar essa explicação, refizemos o QAT dos três treinos e da rede treinada do zero com a faixa de cada ativação tirada do percentil 99,9 ou 99,99 dos valores, e não do máximo; o que passa da faixa é cortado, no QAT e no INT8. Os pesos FP32, a receita e a seed são os de cada treino, de modo que só a faixa muda. Com o percentil 99,99, os três passam na guarda (0,939 a 0,962) e o INT8 não perde: 61,23\%, 62,15\% e 52,10\%, de 0,6 a 1,1 p.p. acima do original, dentro da variação entre seeds. A rede treinada do zero fica igual (47,92\%). Nos blocos 8 a 14, o valor típico passa a ocupar de 3 a 5 vezes mais degraus, e a diferença nos logits cai de 15 a 16\% para 5 a 7\%, abaixo dos 9\% da rede treinada do zero. Com o percentil 99,9 os três também passam (0,956 a 0,974), com o INT8 de 0,3 a 0,5 p.p. acima do original. As escalas esticadas eram, portanto, a causa. Nas tabelas, os números da MobileNetV2 continuam os dos treinos originais.
 
 
 \subsection{Quanto da rede cabe em um acelerador Winograd?}
@@ -931,7 +935,7 @@ As demais fases do projeto entram só como contexto, porque usaram protocolos di
 
 A principal limitação é \textbf{o número de seeds}: a maioria das comparações usa uma só. As três melhores redes do estudo de combinações foram repetidas com as seeds 43 e 44 e continuam acima da VGG16, mas 15 das 24 combinações têm só a seed 42. Os blocos Bottleneck e Fire também têm só a seed 42, exceto os dois Fire com dois blocos por estágio, repetidos com as seeds 43 e 44.
 
-O alcance da receita e dos controles também é limitado. A receita única não é a melhor para cada rede, e uma receita pode mudar a ordem entre arquiteturas \cite{bello2021revisiting,wightman2021resnet}; a taxa 0,02, por exemplo, pode melhorar as três redes testadas. Os testes de taxa e de CIFAR-100 usam GAP e BN. Com FC, o controle de capacidade e a acurácia de treino mostram que a perda do 2\by2 na AlexNet vem do kernel e é de generalização, mas não por que as características do corpo 2\by2 generalizam pior. Os dados têm 64 px e 32 px, e as imagens de 224 px são apenas ampliações. Além disso, os três treinos da MobileNetV2 pré-treinada ficaram abaixo da nossa guarda de conversão; a explicação pelas escalas esticadas não foi testada com um novo QAT.
+O alcance da receita e dos controles também é limitado. A receita única não é a melhor para cada rede, e uma receita pode mudar a ordem entre arquiteturas \cite{bello2021revisiting,wightman2021resnet}; a taxa 0,02, por exemplo, pode melhorar as três redes testadas. Os testes de taxa e de CIFAR-100 usam GAP e BN. Com FC, o controle de capacidade e a acurácia de treino mostram que a perda do 2\by2 na AlexNet vem do kernel e é de generalização, mas não por que as características do corpo 2\by2 generalizam pior. Os dados têm 64 px e 32 px, e as imagens de 224 px são apenas ampliações. Além disso, os três treinos da MobileNetV2 pré-treinada ficaram abaixo da nossa guarda de conversão; o QAT com a faixa das ativações cortada, que os faz passar, foi testado com uma seed só.
 
 Do lado do hardware, \textbf{nada foi medido em um acelerador real}. Os resultados F($m$,3) têm uma seed por rede e vêm da simulação, e as escalas calibradas, que evitam o colapso em F(6,3), vêm de um circuito sintetizado e também têm uma seed por rede. A explicação do acúmulo do erro vem de três redes medidas no início do QAT. Os arranjos com Winograd em parte das convoluções cobrem só duas delas, com uma seed cada, de modo que diferenças perto de 2 p.p., como a das duas metades na VGG-13, não se resolvem. A parcela de MACs e a estimativa com Winograd usam só a geometria das camadas, e não medimos a vazão. A latência foi medida só em uma GPU e uma CPU comuns, e não sabemos por que o INT8 com batch 1 é mais lento que o FP32. Os treinos rodaram em GPUs diferentes; essa diferença faz parte da variação entre execuções e também afeta a seed 42 do estudo de combinações: as duas melhores redes foram treinadas em GPUs diferentes.
 
@@ -951,7 +955,6 @@ Queremos:
 \item entender por que, com classificador FC, as características do corpo 2\by2 generalizam pior que as do 3\by3;
 \item medir se o número de canais explica por que as convoluções do fim erram mais com F(6,3), e por que o QAT corrige menos esse erro, e repetir os arranjos com mais seeds;
 \item medir a vazão em um acelerador real;
-\item testar, na MobileNetV2 pré-treinada, um QAT que corte os picos das ativações;
 \item repetir as comparações principais em imagens de resolução maior.
 \end{itemize}
 

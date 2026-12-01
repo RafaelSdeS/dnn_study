@@ -1,0 +1,1891 @@
+{
+  "base.features.0.0": {
+    "type": "Conv2d",
+    "params": 864,
+    "macs": 884736,
+    "weight_max_abs": 0.9484812021255493,
+    "weight_std": 0.1549818515777588,
+    "activation_in": {
+      "max": 2.640000104904175,
+      "p999": 2.640000104904175,
+      "p9999": 2.640000104904175
+    },
+    "activation_out": {
+      "max": 10.830155372619629,
+      "p999": 4.949541091918945,
+      "p9999": 6.700786113739014
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      2,
+      2
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 3,
+    "out_channels": 32
+  },
+  "base.features.1.conv.0.0": {
+    "type": "Conv2d",
+    "params": 288,
+    "macs": 294912,
+    "weight_max_abs": 0.8609319925308228,
+    "weight_std": 0.1901131123304367,
+    "activation_in": {
+      "max": 3.7351250648498535,
+      "p999": 1.189774513244629,
+      "p9999": 1.6667941808700562
+    },
+    "activation_out": {
+      "max": 1.4558649063110352,
+      "p999": 0.5098448991775513,
+      "p9999": 0.7943150401115417
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 32,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 32,
+    "out_channels": 32
+  },
+  "base.features.1.conv.1": {
+    "type": "Conv2d",
+    "params": 512,
+    "macs": 524288,
+    "weight_max_abs": 0.4851091504096985,
+    "weight_std": 0.1269153654575348,
+    "activation_in": {
+      "max": 3.3003294467926025,
+      "p999": 1.0618337392807007,
+      "p9999": 1.6074576377868652
+    },
+    "activation_out": {
+      "max": 1.731428623199463,
+      "p999": 0.7438420653343201,
+      "p9999": 1.0194472074508667
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 32,
+    "out_channels": 16
+  },
+  "base.features.2.conv.0.0": {
+    "type": "Conv2d",
+    "params": 1536,
+    "macs": 1572864,
+    "weight_max_abs": 0.4573570489883423,
+    "weight_std": 0.09270156919956207,
+    "activation_in": {
+      "max": 3.459406852722168,
+      "p999": 1.2373168468475342,
+      "p9999": 1.7241157293319702
+    },
+    "activation_out": {
+      "max": 2.7398762702941895,
+      "p999": 0.6053927540779114,
+      "p9999": 0.8933663368225098
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 16,
+    "out_channels": 96
+  },
+  "base.features.2.conv.1.0": {
+    "type": "Conv2d",
+    "params": 864,
+    "macs": 221184,
+    "weight_max_abs": 0.22076402604579926,
+    "weight_std": 0.07611284404993057,
+    "activation_in": {
+      "max": 4.243709564208984,
+      "p999": 0.7081431746482849,
+      "p9999": 1.13560152053833
+    },
+    "activation_out": {
+      "max": 0.833186149597168,
+      "p999": 0.2335667908191681,
+      "p9999": 0.3348085880279541
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      2,
+      2
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 96,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 96,
+    "out_channels": 96
+  },
+  "base.features.2.conv.2": {
+    "type": "Conv2d",
+    "params": 2304,
+    "macs": 589824,
+    "weight_max_abs": 0.41774696111679077,
+    "weight_std": 0.07858923077583313,
+    "activation_in": {
+      "max": 2.1245908737182617,
+      "p999": 0.7819052934646606,
+      "p9999": 1.0952116250991821
+    },
+    "activation_out": {
+      "max": 1.6048976182937622,
+      "p999": 0.7131437659263611,
+      "p9999": 0.9764319658279419
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 96,
+    "out_channels": 24
+  },
+  "base.features.3.conv.0.0": {
+    "type": "Conv2d",
+    "params": 3456,
+    "macs": 884736,
+    "weight_max_abs": 0.24752137064933777,
+    "weight_std": 0.05496036261320114,
+    "activation_in": {
+      "max": 2.136218547821045,
+      "p999": 0.9800769686698914,
+      "p9999": 1.3202251195907593
+    },
+    "activation_out": {
+      "max": 1.2500474452972412,
+      "p999": 0.351199209690094,
+      "p9999": 0.5297721028327942
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 24,
+    "out_channels": 144
+  },
+  "base.features.3.conv.1.0": {
+    "type": "Conv2d",
+    "params": 1296,
+    "macs": 331776,
+    "weight_max_abs": 0.4882443845272064,
+    "weight_std": 0.08883913606405258,
+    "activation_in": {
+      "max": 0.8149182796478271,
+      "p999": 0.37060704827308655,
+      "p9999": 0.4748513400554657
+    },
+    "activation_out": {
+      "max": 0.2626485228538513,
+      "p999": 0.08701938390731812,
+      "p9999": 0.11934566497802734
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 144,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 144,
+    "out_channels": 144
+  },
+  "base.features.3.conv.2": {
+    "type": "Conv2d",
+    "params": 3456,
+    "macs": 884736,
+    "weight_max_abs": 0.2050963193178177,
+    "weight_std": 0.05319933593273163,
+    "activation_in": {
+      "max": 2.029850482940674,
+      "p999": 0.5427855849266052,
+      "p9999": 0.7509366869926453
+    },
+    "activation_out": {
+      "max": 0.6316777467727661,
+      "p999": 0.31643643975257874,
+      "p9999": 0.3888397812843323
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 144,
+    "out_channels": 24
+  },
+  "base.features.4.conv.0.0": {
+    "type": "Conv2d",
+    "params": 3456,
+    "macs": 884736,
+    "weight_max_abs": 0.3432229161262512,
+    "weight_std": 0.07072172313928604,
+    "activation_in": {
+      "max": 3.4053072929382324,
+      "p999": 1.4056966304779053,
+      "p9999": 1.8384764194488525
+    },
+    "activation_out": {
+      "max": 1.5128098726272583,
+      "p999": 0.6633238792419434,
+      "p9999": 0.9230919480323792
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 24,
+    "out_channels": 144
+  },
+  "base.features.4.conv.1.0": {
+    "type": "Conv2d",
+    "params": 1296,
+    "macs": 82944,
+    "weight_max_abs": 0.15902897715568542,
+    "weight_std": 0.058404430747032166,
+    "activation_in": {
+      "max": 1.270529866218567,
+      "p999": 0.4674733579158783,
+      "p9999": 0.6999660730361938
+    },
+    "activation_out": {
+      "max": 0.4291225075721741,
+      "p999": 0.18850703537464142,
+      "p9999": 0.2561455965042114
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      2,
+      2
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 144,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 144,
+    "out_channels": 144
+  },
+  "base.features.4.conv.2": {
+    "type": "Conv2d",
+    "params": 4608,
+    "macs": 294912,
+    "weight_max_abs": 0.2830166816711426,
+    "weight_std": 0.06286884099245071,
+    "activation_in": {
+      "max": 1.7872189283370972,
+      "p999": 0.6658501029014587,
+      "p9999": 0.912992537021637
+    },
+    "activation_out": {
+      "max": 1.284070372581482,
+      "p999": 0.7240934371948242,
+      "p9999": 0.9222409725189209
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 144,
+    "out_channels": 32
+  },
+  "base.features.5.conv.0.0": {
+    "type": "Conv2d",
+    "params": 6144,
+    "macs": 393216,
+    "weight_max_abs": 0.17992277443408966,
+    "weight_std": 0.03709914907813072,
+    "activation_in": {
+      "max": 1.9408186674118042,
+      "p999": 1.0708755254745483,
+      "p9999": 1.2969897985458374
+    },
+    "activation_out": {
+      "max": 0.5335705280303955,
+      "p999": 0.2751818299293518,
+      "p9999": 0.3495362401008606
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 32,
+    "out_channels": 192
+  },
+  "base.features.5.conv.1.0": {
+    "type": "Conv2d",
+    "params": 1728,
+    "macs": 110592,
+    "weight_max_abs": 0.3303717374801636,
+    "weight_std": 0.059159498661756516,
+    "activation_in": {
+      "max": 0.7228858470916748,
+      "p999": 0.3278414011001587,
+      "p9999": 0.43597280979156494
+    },
+    "activation_out": {
+      "max": 0.2803884446620941,
+      "p999": 0.11176211386919022,
+      "p9999": 0.16250936686992645
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 192,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 192,
+    "out_channels": 192
+  },
+  "base.features.5.conv.2": {
+    "type": "Conv2d",
+    "params": 6144,
+    "macs": 393216,
+    "weight_max_abs": 0.23101191222667694,
+    "weight_std": 0.03612583503127098,
+    "activation_in": {
+      "max": 1.2075378894805908,
+      "p999": 0.3439686894416809,
+      "p9999": 0.4582543671131134
+    },
+    "activation_out": {
+      "max": 0.2736743688583374,
+      "p999": 0.17456142604351044,
+      "p9999": 0.21018536388874054
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 192,
+    "out_channels": 32
+  },
+  "base.features.6.conv.0.0": {
+    "type": "Conv2d",
+    "params": 6144,
+    "macs": 393216,
+    "weight_max_abs": 0.2263040542602539,
+    "weight_std": 0.03884188085794449,
+    "activation_in": {
+      "max": 1.9524520635604858,
+      "p999": 1.1696851253509521,
+      "p9999": 1.4096938371658325
+    },
+    "activation_out": {
+      "max": 0.8668950200080872,
+      "p999": 0.357392281293869,
+      "p9999": 0.5041338205337524
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 32,
+    "out_channels": 192
+  },
+  "base.features.6.conv.1.0": {
+    "type": "Conv2d",
+    "params": 1728,
+    "macs": 110592,
+    "weight_max_abs": 0.18957474827766418,
+    "weight_std": 0.04912833869457245,
+    "activation_in": {
+      "max": 0.7718358039855957,
+      "p999": 0.2814377248287201,
+      "p9999": 0.39753758907318115
+    },
+    "activation_out": {
+      "max": 0.22779735922813416,
+      "p999": 0.07594262808561325,
+      "p9999": 0.10247501730918884
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 192,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 192,
+    "out_channels": 192
+  },
+  "base.features.6.conv.2": {
+    "type": "Conv2d",
+    "params": 6144,
+    "macs": 393216,
+    "weight_max_abs": 0.2347535341978073,
+    "weight_std": 0.0357205756008625,
+    "activation_in": {
+      "max": 1.3370110988616943,
+      "p999": 0.36062201857566833,
+      "p9999": 0.49342164397239685
+    },
+    "activation_out": {
+      "max": 0.28645217418670654,
+      "p999": 0.14048252999782562,
+      "p9999": 0.17635148763656616
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 192,
+    "out_channels": 32
+  },
+  "base.features.7.conv.0.0": {
+    "type": "Conv2d",
+    "params": 6144,
+    "macs": 393216,
+    "weight_max_abs": 0.2852521240711212,
+    "weight_std": 0.05951029807329178,
+    "activation_in": {
+      "max": 2.4426846504211426,
+      "p999": 1.3371624946594238,
+      "p9999": 1.6111160516738892
+    },
+    "activation_out": {
+      "max": 1.7356269359588623,
+      "p999": 0.5865845680236816,
+      "p9999": 0.7362873554229736
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 32,
+    "out_channels": 192
+  },
+  "base.features.7.conv.1.0": {
+    "type": "Conv2d",
+    "params": 1728,
+    "macs": 27648,
+    "weight_max_abs": 0.16244535148143768,
+    "weight_std": 0.057530660182237625,
+    "activation_in": {
+      "max": 1.2776105403900146,
+      "p999": 0.3806529641151428,
+      "p9999": 0.4918932020664215
+    },
+    "activation_out": {
+      "max": 0.24322007596492767,
+      "p999": 0.14158043265342712,
+      "p9999": 0.17484396696090698
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      2,
+      2
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 192,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 192,
+    "out_channels": 192
+  },
+  "base.features.7.conv.2": {
+    "type": "Conv2d",
+    "params": 12288,
+    "macs": 196608,
+    "weight_max_abs": 0.3152962327003479,
+    "weight_std": 0.04789576306939125,
+    "activation_in": {
+      "max": 1.4644526243209839,
+      "p999": 0.6446043848991394,
+      "p9999": 0.8632320165634155
+    },
+    "activation_out": {
+      "max": 1.0214645862579346,
+      "p999": 0.5845006704330444,
+      "p9999": 0.77913898229599
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 192,
+    "out_channels": 64
+  },
+  "base.features.8.conv.0.0": {
+    "type": "Conv2d",
+    "params": 24576,
+    "macs": 393216,
+    "weight_max_abs": 0.15219296514987946,
+    "weight_std": 0.02234831266105175,
+    "activation_in": {
+      "max": 1.967580795288086,
+      "p999": 1.0311566591262817,
+      "p9999": 1.3000643253326416
+    },
+    "activation_out": {
+      "max": 0.5221981406211853,
+      "p999": 0.21771137416362762,
+      "p9999": 0.2933447062969208
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 64,
+    "out_channels": 384
+  },
+  "base.features.8.conv.1.0": {
+    "type": "Conv2d",
+    "params": 3456,
+    "macs": 55296,
+    "weight_max_abs": 0.22753001749515533,
+    "weight_std": 0.03912906348705292,
+    "activation_in": {
+      "max": 0.5234541893005371,
+      "p999": 0.2280048280954361,
+      "p9999": 0.33552709221839905
+    },
+    "activation_out": {
+      "max": 0.16901373863220215,
+      "p999": 0.056353554129600525,
+      "p9999": 0.09425102919340134
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 384,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 384,
+    "out_channels": 384
+  },
+  "base.features.8.conv.2": {
+    "type": "Conv2d",
+    "params": 24576,
+    "macs": 393216,
+    "weight_max_abs": 0.13839194178581238,
+    "weight_std": 0.02191915735602379,
+    "activation_in": {
+      "max": 0.5972476601600647,
+      "p999": 0.22054286301136017,
+      "p9999": 0.2992677688598633
+    },
+    "activation_out": {
+      "max": 0.16054999828338623,
+      "p999": 0.09731446206569672,
+      "p9999": 0.11494120955467224
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 384,
+    "out_channels": 64
+  },
+  "base.features.9.conv.0.0": {
+    "type": "Conv2d",
+    "params": 24576,
+    "macs": 393216,
+    "weight_max_abs": 0.210720956325531,
+    "weight_std": 0.0248144268989563,
+    "activation_in": {
+      "max": 1.8916993141174316,
+      "p999": 1.054570198059082,
+      "p9999": 1.3080205917358398
+    },
+    "activation_out": {
+      "max": 0.5723752379417419,
+      "p999": 0.2516578435897827,
+      "p9999": 0.3541618585586548
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 64,
+    "out_channels": 384
+  },
+  "base.features.9.conv.1.0": {
+    "type": "Conv2d",
+    "params": 3456,
+    "macs": 55296,
+    "weight_max_abs": 0.294371098279953,
+    "weight_std": 0.039246998727321625,
+    "activation_in": {
+      "max": 0.4445672333240509,
+      "p999": 0.2109537571668625,
+      "p9999": 0.2625739872455597
+    },
+    "activation_out": {
+      "max": 0.07997003197669983,
+      "p999": 0.03539900854229927,
+      "p9999": 0.046912360936403275
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 384,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 384,
+    "out_channels": 384
+  },
+  "base.features.9.conv.2": {
+    "type": "Conv2d",
+    "params": 24576,
+    "macs": 393216,
+    "weight_max_abs": 0.23070429265499115,
+    "weight_std": 0.022287575528025627,
+    "activation_in": {
+      "max": 0.7691782712936401,
+      "p999": 0.2233315408229828,
+      "p9999": 0.3188301920890808
+    },
+    "activation_out": {
+      "max": 0.141853466629982,
+      "p999": 0.08656083792448044,
+      "p9999": 0.10157828032970428
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 384,
+    "out_channels": 64
+  },
+  "base.features.10.conv.0.0": {
+    "type": "Conv2d",
+    "params": 24576,
+    "macs": 393216,
+    "weight_max_abs": 0.2370372712612152,
+    "weight_std": 0.027365414425730705,
+    "activation_in": {
+      "max": 1.9007818698883057,
+      "p999": 1.0910903215408325,
+      "p9999": 1.3568949699401855
+    },
+    "activation_out": {
+      "max": 0.8678385615348816,
+      "p999": 0.31856685876846313,
+      "p9999": 0.46138995885849
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 64,
+    "out_channels": 384
+  },
+  "base.features.10.conv.1.0": {
+    "type": "Conv2d",
+    "params": 3456,
+    "macs": 55296,
+    "weight_max_abs": 0.2893584072589874,
+    "weight_std": 0.042693816125392914,
+    "activation_in": {
+      "max": 0.48795223236083984,
+      "p999": 0.21463091671466827,
+      "p9999": 0.28394195437431335
+    },
+    "activation_out": {
+      "max": 0.11953464895486832,
+      "p999": 0.04298173636198044,
+      "p9999": 0.0718565285205841
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 384,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 384,
+    "out_channels": 384
+  },
+  "base.features.10.conv.2": {
+    "type": "Conv2d",
+    "params": 24576,
+    "macs": 393216,
+    "weight_max_abs": 0.14983998239040375,
+    "weight_std": 0.023476172238588333,
+    "activation_in": {
+      "max": 1.08010733127594,
+      "p999": 0.27827689051628113,
+      "p9999": 0.39244455099105835
+    },
+    "activation_out": {
+      "max": 0.14854341745376587,
+      "p999": 0.09787717461585999,
+      "p9999": 0.11565189063549042
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 384,
+    "out_channels": 64
+  },
+  "base.features.11.conv.0.0": {
+    "type": "Conv2d",
+    "params": 24576,
+    "macs": 393216,
+    "weight_max_abs": 0.23033875226974487,
+    "weight_std": 0.03698638081550598,
+    "activation_in": {
+      "max": 1.8527817726135254,
+      "p999": 1.1273574829101562,
+      "p9999": 1.3737167119979858
+    },
+    "activation_out": {
+      "max": 1.027847409248352,
+      "p999": 0.44473996758461,
+      "p9999": 0.5674197673797607
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 64,
+    "out_channels": 384
+  },
+  "base.features.11.conv.1.0": {
+    "type": "Conv2d",
+    "params": 3456,
+    "macs": 55296,
+    "weight_max_abs": 0.18367259204387665,
+    "weight_std": 0.05139864236116409,
+    "activation_in": {
+      "max": 0.6340517997741699,
+      "p999": 0.30663323402404785,
+      "p9999": 0.3905496299266815
+    },
+    "activation_out": {
+      "max": 0.12848679721355438,
+      "p999": 0.061898887157440186,
+      "p9999": 0.08234075456857681
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 384,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 384,
+    "out_channels": 384
+  },
+  "base.features.11.conv.2": {
+    "type": "Conv2d",
+    "params": 36864,
+    "macs": 589824,
+    "weight_max_abs": 0.1579657644033432,
+    "weight_std": 0.031944967806339264,
+    "activation_in": {
+      "max": 1.7517566680908203,
+      "p999": 0.5086848735809326,
+      "p9999": 0.7038533091545105
+    },
+    "activation_out": {
+      "max": 0.8115795254707336,
+      "p999": 0.44646933674812317,
+      "p9999": 0.5658543109893799
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 384,
+    "out_channels": 96
+  },
+  "base.features.12.conv.0.0": {
+    "type": "Conv2d",
+    "params": 55296,
+    "macs": 884736,
+    "weight_max_abs": 0.0967213362455368,
+    "weight_std": 0.020900391042232513,
+    "activation_in": {
+      "max": 1.5564545392990112,
+      "p999": 0.8141701221466064,
+      "p9999": 1.0323532819747925
+    },
+    "activation_out": {
+      "max": 0.5058870315551758,
+      "p999": 0.21762999892234802,
+      "p9999": 0.28057828545570374
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 96,
+    "out_channels": 576
+  },
+  "base.features.12.conv.1.0": {
+    "type": "Conv2d",
+    "params": 5184,
+    "macs": 82944,
+    "weight_max_abs": 0.1405418962240219,
+    "weight_std": 0.037703268229961395,
+    "activation_in": {
+      "max": 0.5293194055557251,
+      "p999": 0.2330618053674698,
+      "p9999": 0.3005610704421997
+    },
+    "activation_out": {
+      "max": 0.05285823717713356,
+      "p999": 0.024896711111068726,
+      "p9999": 0.0331403948366642
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 576,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 576,
+    "out_channels": 576
+  },
+  "base.features.12.conv.2": {
+    "type": "Conv2d",
+    "params": 55296,
+    "macs": 884736,
+    "weight_max_abs": 0.0890057161450386,
+    "weight_std": 0.02048368752002716,
+    "activation_in": {
+      "max": 1.072125792503357,
+      "p999": 0.2967146933078766,
+      "p9999": 0.42399686574935913
+    },
+    "activation_out": {
+      "max": 0.1992502510547638,
+      "p999": 0.10633382201194763,
+      "p9999": 0.1378404051065445
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 576,
+    "out_channels": 96
+  },
+  "base.features.13.conv.0.0": {
+    "type": "Conv2d",
+    "params": 55296,
+    "macs": 884736,
+    "weight_max_abs": 0.11238488554954529,
+    "weight_std": 0.022076109424233437,
+    "activation_in": {
+      "max": 1.6641485691070557,
+      "p999": 0.9437170028686523,
+      "p9999": 1.204162359237671
+    },
+    "activation_out": {
+      "max": 0.5126441717147827,
+      "p999": 0.2588808238506317,
+      "p9999": 0.34244611859321594
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 96,
+    "out_channels": 576
+  },
+  "base.features.13.conv.1.0": {
+    "type": "Conv2d",
+    "params": 5184,
+    "macs": 82944,
+    "weight_max_abs": 0.11459627747535706,
+    "weight_std": 0.03481694683432579,
+    "activation_in": {
+      "max": 0.5589544177055359,
+      "p999": 0.2261066436767578,
+      "p9999": 0.30232566595077515
+    },
+    "activation_out": {
+      "max": 0.05625983327627182,
+      "p999": 0.02396739460527897,
+      "p9999": 0.03181496635079384
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 576,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 576,
+    "out_channels": 576
+  },
+  "base.features.13.conv.2": {
+    "type": "Conv2d",
+    "params": 55296,
+    "macs": 884736,
+    "weight_max_abs": 0.09099764376878738,
+    "weight_std": 0.020029233768582344,
+    "activation_in": {
+      "max": 0.923581063747406,
+      "p999": 0.3056524991989136,
+      "p9999": 0.4360429644584656
+    },
+    "activation_out": {
+      "max": 0.20778897404670715,
+      "p999": 0.10194259881973267,
+      "p9999": 0.13235943019390106
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 576,
+    "out_channels": 96
+  },
+  "base.features.14.conv.0.0": {
+    "type": "Conv2d",
+    "params": 55296,
+    "macs": 884736,
+    "weight_max_abs": 0.20309168100357056,
+    "weight_std": 0.03458424657583237,
+    "activation_in": {
+      "max": 2.143676519393921,
+      "p999": 1.0856297016143799,
+      "p9999": 1.3981471061706543
+    },
+    "activation_out": {
+      "max": 1.1126205921173096,
+      "p999": 0.45332950353622437,
+      "p9999": 0.5824769139289856
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 96,
+    "out_channels": 576
+  },
+  "base.features.14.conv.1.0": {
+    "type": "Conv2d",
+    "params": 5184,
+    "macs": 20736,
+    "weight_max_abs": 0.1383584588766098,
+    "weight_std": 0.04453577846288681,
+    "activation_in": {
+      "max": 0.710648775100708,
+      "p999": 0.2728390097618103,
+      "p9999": 0.3592527508735657
+    },
+    "activation_out": {
+      "max": 0.09544911980628967,
+      "p999": 0.04502589628100395,
+      "p9999": 0.058034591376781464
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      2,
+      2
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 576,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 576,
+    "out_channels": 576
+  },
+  "base.features.14.conv.2": {
+    "type": "Conv2d",
+    "params": 92160,
+    "macs": 368640,
+    "weight_max_abs": 0.14220403134822845,
+    "weight_std": 0.03000228852033615,
+    "activation_in": {
+      "max": 1.4005693197250366,
+      "p999": 0.5549451112747192,
+      "p9999": 0.7674619555473328
+    },
+    "activation_out": {
+      "max": 0.5391078591346741,
+      "p999": 0.3522327244281769,
+      "p9999": 0.4310868978500366
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 576,
+    "out_channels": 160
+  },
+  "base.features.15.conv.0.0": {
+    "type": "Conv2d",
+    "params": 153600,
+    "macs": 614400,
+    "weight_max_abs": 0.11205028742551804,
+    "weight_std": 0.02408057637512684,
+    "activation_in": {
+      "max": 0.9537835121154785,
+      "p999": 0.58601975440979,
+      "p9999": 0.7141504883766174
+    },
+    "activation_out": {
+      "max": 0.3951154053211212,
+      "p999": 0.22638769447803497,
+      "p9999": 0.26995834708213806
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 160,
+    "out_channels": 960
+  },
+  "base.features.15.conv.1.0": {
+    "type": "Conv2d",
+    "params": 8640,
+    "macs": 34560,
+    "weight_max_abs": 0.12857408821582794,
+    "weight_std": 0.0384080708026886,
+    "activation_in": {
+      "max": 0.545341968536377,
+      "p999": 0.2398190200328827,
+      "p9999": 0.30100110173225403
+    },
+    "activation_out": {
+      "max": 0.0461832657456398,
+      "p999": 0.022087208926677704,
+      "p9999": 0.028071783483028412
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 960,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 960,
+    "out_channels": 960
+  },
+  "base.features.15.conv.2": {
+    "type": "Conv2d",
+    "params": 153600,
+    "macs": 614400,
+    "weight_max_abs": 0.1051793247461319,
+    "weight_std": 0.02305562049150467,
+    "activation_in": {
+      "max": 0.7823333144187927,
+      "p999": 0.3505936563014984,
+      "p9999": 0.5085291266441345
+    },
+    "activation_out": {
+      "max": 0.20613187551498413,
+      "p999": 0.12389519810676575,
+      "p9999": 0.15123416483402252
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 960,
+    "out_channels": 160
+  },
+  "base.features.16.conv.0.0": {
+    "type": "Conv2d",
+    "params": 153600,
+    "macs": 614400,
+    "weight_max_abs": 0.11679593473672867,
+    "weight_std": 0.025567393749952316,
+    "activation_in": {
+      "max": 1.1690653562545776,
+      "p999": 0.7323518395423889,
+      "p9999": 0.8840674757957458
+    },
+    "activation_out": {
+      "max": 0.4497492015361786,
+      "p999": 0.2674885094165802,
+      "p9999": 0.3246217966079712
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 160,
+    "out_channels": 960
+  },
+  "base.features.16.conv.1.0": {
+    "type": "Conv2d",
+    "params": 8640,
+    "macs": 34560,
+    "weight_max_abs": 0.1049325242638588,
+    "weight_std": 0.033670783042907715,
+    "activation_in": {
+      "max": 0.42905333638191223,
+      "p999": 0.2311568558216095,
+      "p9999": 0.2895219326019287
+    },
+    "activation_out": {
+      "max": 0.04072052985429764,
+      "p999": 0.020481102168560028,
+      "p9999": 0.026027260348200798
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 960,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 960,
+    "out_channels": 960
+  },
+  "base.features.16.conv.2": {
+    "type": "Conv2d",
+    "params": 153600,
+    "macs": 614400,
+    "weight_max_abs": 0.09907593578100204,
+    "weight_std": 0.021904319524765015,
+    "activation_in": {
+      "max": 0.9898155331611633,
+      "p999": 0.34775200486183167,
+      "p9999": 0.48731935024261475
+    },
+    "activation_out": {
+      "max": 0.22767426073551178,
+      "p999": 0.12567967176437378,
+      "p9999": 0.155877023935318
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 960,
+    "out_channels": 160
+  },
+  "base.features.17.conv.0.0": {
+    "type": "Conv2d",
+    "params": 153600,
+    "macs": 614400,
+    "weight_max_abs": 0.1486162543296814,
+    "weight_std": 0.02696232497692108,
+    "activation_in": {
+      "max": 1.469919204711914,
+      "p999": 0.8864412307739258,
+      "p9999": 1.0742542743682861
+    },
+    "activation_out": {
+      "max": 0.7690657377243042,
+      "p999": 0.3444387912750244,
+      "p9999": 0.4328097105026245
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 160,
+    "out_channels": 960
+  },
+  "base.features.17.conv.1.0": {
+    "type": "Conv2d",
+    "params": 8640,
+    "macs": 34560,
+    "weight_max_abs": 0.08027057349681854,
+    "weight_std": 0.022982515394687653,
+    "activation_in": {
+      "max": 0.4885250926017761,
+      "p999": 0.2249273657798767,
+      "p9999": 0.27760955691337585
+    },
+    "activation_out": {
+      "max": 0.04553862661123276,
+      "p999": 0.018991880118846893,
+      "p9999": 0.026532305404543877
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 960,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 960,
+    "out_channels": 960
+  },
+  "base.features.17.conv.2": {
+    "type": "Conv2d",
+    "params": 307200,
+    "macs": 1228800,
+    "weight_max_abs": 0.07825598865747452,
+    "weight_std": 0.0137662747874856,
+    "activation_in": {
+      "max": 0.8180066347122192,
+      "p999": 0.23760418593883514,
+      "p9999": 0.4138910174369812
+    },
+    "activation_out": {
+      "max": 0.10734368115663528,
+      "p999": 0.0628618597984314,
+      "p9999": 0.07608050107955933
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 960,
+    "out_channels": 320
+  },
+  "base.features.18.0": {
+    "type": "Conv2d",
+    "params": 409600,
+    "macs": 1638400,
+    "weight_max_abs": 0.04340576380491257,
+    "weight_std": 0.008838568814098835,
+    "activation_in": {
+      "max": 0.5974617004394531,
+      "p999": 0.33623433113098145,
+      "p9999": 0.42409682273864746
+    },
+    "activation_out": {
+      "max": 0.15573568642139435,
+      "p999": 0.0815727561712265,
+      "p9999": 0.10046284645795822
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 320,
+    "out_channels": 1280
+  },
+  "base.classifier.1": {
+    "type": "Linear",
+    "params": 256200,
+    "macs": 256000,
+    "weight_max_abs": 0.17618584632873535,
+    "weight_std": 0.03244192153215408,
+    "activation_in": {
+      "max": 2.775533676147461,
+      "p999": 1.5047141313552856,
+      "p9999": 1.8528757095336914
+    },
+    "activation_out": {
+      "max": 12.226521492004395,
+      "p999": 7.2787604331970215,
+      "p9999": 9.961514472961426
+    }
+  }
+}

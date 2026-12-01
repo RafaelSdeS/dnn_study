@@ -519,3 +519,19 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   with the user's OK, while the seed jobs were queued: FP32 842044 / 842046 / 842047 and the 8 chained QATs run on that commit, 842045
   (already running) on b98beee. The diff only adds the opt-in option (None = the same observers, same graph), so their training is
   the same code path; the two hashes are expected in their provenance.
+- 2026-12-01: **64 px throughput stopped at its first cell; fix: the 66 px input row padded to 4 words.** The Hestia cron
+  `run_gate64.sh` (sibling repo) started f23/vgg16 at 2026-11-30 22:40, once the Vivado queue let go, and stopped at 23:10
+  (`~/wino_runs/g64/PARADA`): 7 of 9 unique layers bit-exact, `features_0` / `features_2` (input 66x66) FAIL with 0 cycles -- the
+  testbench aborts at time 0, `WPR=3 (de IMG_W=66) nao e' potencia de 2`. The RTL addresses a row by shift (`stripe_fill_*.v`,
+  `rt_row_b_log2`, ROW_B = WPR x 32 B), so the 32-px words per row must be a power of 2; every width at 224 px is (226 / 114 / 58 /
+  30 / 16 px -> 8 / 4 / 2 / 1 / 1), at 64 px only 66 px is not (-> 3; 34 / 18 / 10 / 9 / 6 / 5 -> 2 / 1). Same check in the three
+  lines' testbenches; 13 of the 16 nets have 66 px layers (0-71 % of their ops), so "not covered" would gut the comparison.
+  Decision (user, plan of 2026-12-01): pad the row to the next power of 2 (66 px -> 4 words, 128 B), as 226 px already take 8 words
+  (256 px) at 224 px; the cycles then count the extra word the hardware reads -- this hardware's real cost at 64 px. The same
+  `ceil(w/32)` sits in three places per line (testbench, vector generator's DRAM image and banks, the gate's `stripe_h`, which sizes
+  the stripe to the bank's 2048 words), so `run_net_gate.py --pad-wpr` (sibling commit 1168df59) patches all three: copies of the
+  testbench and generator in `<work>/padwpr`, `stripe_h` redefined in the loaded gate module; `~/wino_wt` and the RTL untouched, the
+  record carries `variacao.pad_wpr`. Checked without Vivado: anchors match once in f23 / f43v3 / f63c, `stripe_h` unchanged off
+  66 px (at 66 px, 64 input channels: 40 -> 32 rows in f23, 60 -> 48 f43v3, 68 -> 64 f63c), `--selftest` passes. Pending, after the
+  Vivado ladder e43v3d (sibling repo, started 2026-12-01 10:48): xsim of f23 vgg16 `features_0,2,5` (5 = 34 px must keep its 19,531
+  cycles) and `features_0` on f43v3 / f63c, then the cron resumes (failed record, its log and work dir deleted first).

@@ -89,6 +89,11 @@ figures 02, 11, 14 and 16.
    `scripts/phase12/mobilenetv2_int8.py`, PHASE11_LOG): not the functional GAP (requantized, the agreement does not move); from block 8
    the pretrained runs' activations use 2-7 INT8 steps vs 10-27 in the scratch twin -- per-tensor scales stretched by rare peaks, so the
    one-step QAT / INT8 rounding differences add up with depth (the INT8 logits differ from the QAT ones by 15-16 % of their RMS, vs 9 % for the from-scratch twin). The ImageNet weights bring the peaks.
+   Tested (2026-12-01, PHASE11_LOG "QAT with clipped activation ranges: result"): the QAT redone with each activation's range from
+   the 99.99th (or 99.9th) percentile instead of the max, same FP32, recipe and seed, passes the guard in all 3 (0.939-0.962;
+   0.956-0.974 at p99.9) with INT8 at or above the original (61.23 / 62.15 / 52.10 vs 60.56 / 61.52 / 50.98); the scratch twin is
+   unchanged (47.92). Blocks 8-14 now use 3-5x more steps and the logits' difference falls to 5-7 %. Canonical runs unchanged;
+   adopting the clipping is the user's call.
 6. **It holds under another lr and another dataset (Phase 12).** At lr ×0.5 and ×2 the AlexNet order 3×3 > 11-5-3-3-3 > 2×2 stays
    (52.27 / 52.15 / 51.57 and 54.22 / 53.89 / 53.22, one seed each). On CIFAR-100 (3 seeds) AlexNet alternating 63.42 ≈ 3×3 63.34 >
    11-5-3-3-3 63.00 > 2×2 62.09, VGG16 3×3 71.08 ≈ alternating 70.99 > 2×2 70.31: Kendall's τ against the Tiny ImageNet order is
