@@ -136,7 +136,10 @@ figures 02, 11, 14 and 16.
    resolvable position or mixing effect (PHASE14_LOG 2026-11-30). Why the end costs more (12 probes, PHASE14_LOG "probes in"): not the
    map size (maps x2 move the late convs' error 4-11 %); the late, many-channel convs err more on their own (median 0.18 / 0.21 vs
    0.14 / 0.13, up to 0.54 / 0.44) and QAT removes a quarter of it vs half early; what is left costs 7.5 / 6.7 pp late vs ~0 early
-   (against the same trained net run exact). Seeds 43 / 44 of the halves queued (PCAD 842044-842047, FP32 first). The netlist's
+   (against the same trained net run exact). Seeds 43 / 44 of the halves, end to end (2026-12-01, PHASE14_LOG "seeds in"):
+   resnet18 firsthalf 50.66 (50.20-50.90) vs lasthalf 37.01 (33.21-39.18), last - first -11.0 / -12.3 / -17.7 = **the second
+   half costs more** (3 of 3, mean -13.65); vgg13 50.03 vs 48.97, -0.5 / -0.6 / -2.1 = a position effect under 2 pp (3 of 3,
+   mean -1.07; seed 42 was the largest). The netlist's
    calibrated shifts (`f63c`) remove the
    starvation: at epoch 0 (first 1000 test images, no QAT; ranges over machines and seeds) `resnet18_fpga` 0.3-0.6 -> 23.5-24.4 %,
    `vgg13_fpga` 0.1-0.8 -> 16.4 %, `googlenet_fpga` 0.2-0.3 -> 38.1-38.4 %; the `f63c` QAT arm on

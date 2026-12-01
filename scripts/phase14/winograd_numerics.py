@@ -208,9 +208,10 @@ def fig_placement(df, figs):
         mean = s.groupby("arm").top1.mean()
         ys, top1 = mean.index.map(row), mean.values
         ax_b.barh(ys, top1, color=BLUE, height=0.65)
-        for i, v in zip(ys, top1):  # inside a long bar (clear of the FP32 line), past a short one
+        lo = s.groupby("arm").top1.min().reindex(mean.index).values  # = the bar itself where an arm has one seed
+        for i, v, m in zip(ys, top1, lo):  # inside a long bar (clear of the FP32 line and of its lowest seed tick), past a short one
             inside = v > 15
-            ax_b.text(v - 1.5 if inside else v + 1.5, i, f"{v:.1f}", va="center", ha="right" if inside else "left", fontsize=8,
+            ax_b.text(m - 1.5 if inside else v + 1.5, i, f"{v:.1f}", va="center", ha="right" if inside else "left", fontsize=8,
                       color="white" if inside else TEXT_SECONDARY)
         seeded = s[s.arm.map(s.arm.value_counts()) > 1]  # a tick per seed where an arm has replicates
         ax_b.scatter(seeded.top1, seeded.arm.map(row), marker="|", s=40, linewidths=1.2, color="#212121", zorder=3)

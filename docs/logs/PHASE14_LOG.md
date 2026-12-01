@@ -535,3 +535,22 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   66 px (at 66 px, 64 input channels: 40 -> 32 rows in f23, 60 -> 48 f43v3, 68 -> 64 f63c), `--selftest` passes. Pending, after the
   Vivado ladder e43v3d (sibling repo, started 2026-12-01 10:48): xsim of f23 vgg16 `features_0,2,5` (5 = 34 px must keep its 19,531
   cycles) and `features_0` on f43v3 / f63c, then the cron resumes (failed record, its log and work dir deleted first).
+- 2026-12-01 (seeds in): **the halves at three seeds -- resnet18: the second half costs more; vgg13: a position effect under 2 pp.**
+  FP32 842044 / 842046 (resnet18 s43 / s44, tupi3 / tupi5, 4.95 / 6.79 h), 842045 (vgg13 s43, beagle, 17.7 h), 842047 (vgg13 s44, tupi1,
+  9.3 h); the chains submitted the 8 QATs (842268 / 842269 / 842281-842284 / 842302 / 842303, tupi1/3/5, 1.1-3.2 h; the first half,
+  with the large maps, takes about twice the second). All COMPLETED, synced with their aggregates CSVs. Test top-1 (%), each arm on
+  its same-seed FP32 (FP32 from the logits: resnet18 59.21 / 58.63 / 58.21, vgg13 58.39 / 57.89 / 58.32 at seeds 42 / 43 / 44):
+
+  | net | seed | firsthalf | lasthalf | last - first |
+  |---|---|---|---|---|
+  | resnet18_fpga | 42 / 43 / 44 | 50.90 / 50.88 / 50.20 | 38.65 / 33.21 / 39.18 | -12.25 / -17.67 / -11.02 |
+  | vgg13_fpga | 42 / 43 / 44 | 51.02 / 49.84 / 49.24 | 48.97 / 49.20 / 48.73 | -2.05 / -0.64 / -0.51 |
+
+  By the rule fixed beforehand ("2026-11-30 (later)"): resnet18 same sign in 3 of 3, mean -13.65 pp (past 2) = **the second half
+  costs more**; vgg13 same sign in 3 of 3, mean -1.07 = **a position effect under 2 pp** (the seed-42 -2.05 was the largest of the
+  three). Also: resnet18's late arm varies far more between seeds (sd 3.30 pp, 33.21-39.18) than its early one (0.40) or either
+  vgg13 arm (0.91 / 0.24). `winograd_numerics` rerun (runs.csv / medians.csv unchanged: seeds only enter `placement.csv`); figure 02:
+  the halves' bars are the 3-seed mean with a tick per seed, and a seeded bar's label now sits left of its lowest tick (resnet18's
+  33.21 hid under the "37,0"). Article: methods (the halves at seeds 43 / 44), the position paragraph with the 3-seed numbers (the
+  single-seed comparisons stay labelled seed 42), figure caption, limitations, future work ("os outros arranjos"), `tab:blocos`
+  Winograd 112 -> 124, total 376; slides' total; BEST_MODELS; TODO. PCAD `~/chain_phase14_seeds.sh` and `~/chain_out` deleted.
