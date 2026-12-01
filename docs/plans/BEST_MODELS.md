@@ -92,8 +92,8 @@ figures 02, 11, 14 and 16.
    Tested (2026-12-01, PHASE11_LOG "QAT with clipped activation ranges: result"): the QAT redone with each activation's range from
    the 99.99th (or 99.9th) percentile instead of the max, same FP32, recipe and seed, passes the guard in all 3 (0.939-0.962;
    0.956-0.974 at p99.9) with INT8 at or above the original (61.23 / 62.15 / 52.10 vs 60.56 / 61.52 / 50.98); the scratch twin is
-   unchanged (47.92). Blocks 8-14 now use 3-5x more steps and the logits' difference falls to 5-7 %. Canonical runs unchanged;
-   adopting the clipping is the user's call.
+   unchanged (47.92). Blocks 8-14 now use 3-5x more steps and the logits' difference falls to 5-7 %. Decided (user, 2026-12-01):
+   the canonical runs stay the originals (one QAT recipe for every net); the clipped QAT is a separate test.
 6. **It holds under another lr and another dataset (Phase 12).** At lr ×0.5 and ×2 the AlexNet order 3×3 > 11-5-3-3-3 > 2×2 stays
    (52.27 / 52.15 / 51.57 and 54.22 / 53.89 / 53.22, one seed each). On CIFAR-100 (3 seeds) AlexNet alternating 63.42 ≈ 3×3 63.34 >
    11-5-3-3-3 63.00 > 2×2 62.09, VGG16 3×3 71.08 ≈ alternating 70.99 > 2×2 70.31: Kendall's τ against the Tiny ImageNet order is

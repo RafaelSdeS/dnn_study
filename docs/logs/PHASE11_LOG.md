@@ -2757,5 +2757,6 @@ differs. Test top-1 (%), INT8 change vs the source, agreement_qat_int8:
   43-44 (p99.9), the projection convs' minimum (`features.*.conv.2`) from 2.0-3.3 to 8.8-10.3 / 21-22; the logits' INT8-vs-QAT
   difference falls from 15-16 % of the signal to 5.3-6.8 % (p99.99) and 3.6-5.0 % (p99.9), below the twin's 8.9 % (the twin's own
   drops to 6.1 / 4.9 %). The peaks stretching the per-tensor scales were the reason; the GAP counterfactual again moves nothing.
-- Decision pending (the user's): adopt the clipping for the pretrained MobileNetV2 or keep it as a test. Until then the canonical
-  runs, their numbers in the article's tables and the guard stay as they are; the article reports the test.
+- Decision (user, 2026-12-01): **the canonical runs stay the originals**, on the one QAT recipe every net shares; the clipped QAT is
+  a separate experiment (`phase_12_qat_clip_*`), reported as a test in `sec:int8` and never mixed into tables, figures or
+  rankings. The guard stays.
