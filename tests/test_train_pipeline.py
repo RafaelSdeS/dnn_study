@@ -256,3 +256,28 @@ def test_two_fresh_runs_with_the_same_seed_train_the_same_weights(tmp_path, monk
     assert states[0].keys() == states[1].keys() == {"tiny_best.pth", "qat_tiny_best.pth"}
     for name in states[0]:
         assert all(torch.equal(v, states[1][name][k]) for k, v in states[0][name].items()), name
+
+
+def test_fp32_stage_distills_from_the_teacher_run_under_the_configured_root(tmp_path, monkeypatch):
+    """training.distill_teacher: the FP32 stage trains a DistillationTrainer on the teacher run's best checkpoint, read
+    from runtime teacher_root when set -- --smoke writes to a temp root, but the teacher is a real run."""
+    real = tmp_path / "real"
+    _run(real, monkeypatch, ["fp32"])  # the teacher: real/exp/tiny
+    used = []
+
+    class Recording(train.DistillationTrainer):
+        def __init__(self, *args, teacher, **kw):
+            used.append((teacher, kw))
+            super().__init__(*args, teacher=teacher, **kw)
+
+    monkeypatch.setattr(train, "DistillationTrainer", Recording)
+    distill = {"distill_teacher": "exp/tiny", "distill_alpha": 0.9, "distill_temperature": 4.0}
+    rows, run_root = _run(tmp_path / "smoke", monkeypatch, ["fp32"], teacher_root=str(real), experiment={
+        "training": {"epochs": 1, "use_amp": False, "early_stopping_patience": None, **distill}})
+    (teacher, kw), = used
+    assert (kw["alpha"], kw["temperature"]) == (0.9, 4.0)
+    assert kw["log_file"].is_relative_to(tmp_path / "smoke")  # the student writes to its own root
+    best = torch.load(real / "exp" / "tiny" / "checkpoints" / "tiny_best.pth", weights_only=False)
+    best = best.get("model_state_dict", best)
+    assert all(torch.equal(best[k], v.cpu()) for k, v in teacher.state_dict().items())
+    assert rows[0]["epochs_used"] == 1 and (run_root / "results" / "tiny_summary.json").exists()

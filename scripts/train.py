@@ -430,7 +430,8 @@ def run_experiment(experiment_cfg: dict[str, Any], runtime_cfg: dict[str, Any]) 
                 trainer_cls, distill_kw = Trainer, {}
                 if model_cfg.distill_teacher:  # Phase 15: the FP32 stage learns from a trained teacher's logits
                     t_exp, t_name = model_cfg.distill_teacher.split("/")
-                    t_dir = experiment_dir(runtime_paths.root, t_exp) / t_name / "checkpoints"
+                    t_root = expand_path(runtime_cfg.get("teacher_root") or runtime_cfg.get("root"), default="outputs/local")
+                    t_dir = experiment_dir(t_root, t_exp) / t_name / "checkpoints"
                     logger.info("Distilling %s from %s (alpha=%s, temperature=%s)", model_name, t_dir,
                                 model_cfg.distill_alpha, model_cfg.distill_temperature)
                     trainer_cls = DistillationTrainer
@@ -739,6 +740,8 @@ def main() -> int:
         # traceback still prints to stderr before cleanup, which is the "error message" a smoke
         # run should surface -- no separate error log needed.
         with tempfile.TemporaryDirectory(prefix="smoke_") as tmp_root:
+            # a teacher (training.distill_teacher) is a real run: read it from the configured root, write to the temp one
+            runtime_cfg["teacher_root"] = runtime_cfg.get("root")
             runtime_cfg["root"] = tmp_root
             run_experiment(experiment_cfg, runtime_cfg)
     else:  # not on --smoke: a 1-epoch model's near-flat logits can't reproduce anything at 90%
