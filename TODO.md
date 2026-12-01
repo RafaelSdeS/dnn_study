@@ -391,8 +391,8 @@ Status: `results/phase_11_geometry_analysis/design_status.csv`; findings: `docs/
   3. **Simulated throughput at 64 px** in the sibling Winograd-FPGA repo (`run_net_gate.py` + xsim on Hestia, f23 / f43v3 / f63c x
      16 nets, Fmax from `vivado224/`), into `results/phase_14_winograd_numerics/throughput_64px.csv`.
      ⏳ (2026-12-01) Stopped at its first cell: the 66 px input row is 3 words, the RTL needs a power of 2. Fix committed in the
-     sibling (1168df59, `run_net_gate --pad-wpr`: the row padded to 4 words); xsim check and cron restart wait for the Vivado ladder
-     e43v3d. PHASE14_LOG 2026-12-01.
+     sibling (1168df59, `run_net_gate --pad-wpr`: the row padded to 4 words); checked in xsim (66 px layers bit-exact, 34 px cycles
+     unchanged) and the cron resumed 2026-12-01 16:58 (48 cells). PHASE14_LOG 2026-12-01.
 
 ## After Phase 13 (in this order; user, 2026-10-30)
 

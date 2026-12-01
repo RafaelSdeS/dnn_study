@@ -532,9 +532,12 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   the stripe to the bank's 2048 words), so `run_net_gate.py --pad-wpr` (sibling commit 1168df59) patches all three: copies of the
   testbench and generator in `<work>/padwpr`, `stripe_h` redefined in the loaded gate module; `~/wino_wt` and the RTL untouched, the
   record carries `variacao.pad_wpr`. Checked without Vivado: anchors match once in f23 / f43v3 / f63c, `stripe_h` unchanged off
-  66 px (at 66 px, 64 input channels: 40 -> 32 rows in f23, 60 -> 48 f43v3, 68 -> 64 f63c), `--selftest` passes. Pending, after the
-  Vivado ladder e43v3d (sibling repo, started 2026-12-01 10:48): xsim of f23 vgg16 `features_0,2,5` (5 = 34 px must keep its 19,531
-  cycles) and `features_0` on f43v3 / f63c, then the cron resumes (failed record, its log and work dir deleted first).
+  66 px (at 66 px, 64 input channels: 40 -> 32 rows in f23, 60 -> 48 f43v3, 68 -> 64 f63c), `--selftest` passes.
+  xsim check (Hestia, 16:41-16:56, after the sibling's Vivado ladder e43v3d ended; the cron's env and flags, scratch dirs): f23
+  vgg16 `features_0` / `features_2` (66 px) PASS, bit-exact, coverage OK, 10,623 / 35,932 cycles; `features_5` (34 px, untouched)
+  19,531 cycles, the same as the stopped run; f43v3 `features_0` PASS (6,496 cycles), f63c `features_0` (68 px, also 3 -> 4 words)
+  PASS (5,906). The extra word costs no visible cycles: `features_2` (66 px, 64 -> 64 channels) and `features_7` (34 px, 128 -> 128)
+  do the same MACs and take 35,932 vs 36,107. Cron resumed at 16:58 (failed record, its log and work dir deleted; 0 of 48 cells).
 - 2026-12-01 (seeds in): **the halves at three seeds -- resnet18: the second half costs more; vgg13: a position effect under 2 pp.**
   FP32 842044 / 842046 (resnet18 s43 / s44, tupi3 / tupi5, 4.95 / 6.79 h), 842045 (vgg13 s43, beagle, 17.7 h), 842047 (vgg13 s44, tupi1,
   9.3 h); the chains submitted the 8 QATs (842268 / 842269 / 842281-842284 / 842302 / 842303, tupi1/3/5, 1.1-3.2 h; the first half,
