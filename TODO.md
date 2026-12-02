@@ -430,6 +430,9 @@ Open, if wanted (none planned):
   (`phase_14_winograd_f63_ranked{,_f23rest}_pack`, 4 QATs).
 - ⏳ (2026-12-01: smoke 842383 passed, the 12 runs in PCAD's `~/queue_optional.txt`; `docs/logs/PHASE15_LOG.md`) Distillation on the 2x2 FC nets, soft and hard,
   with the 3x3 self-distillation control: `phase_15_kd_{soft,hard}{,_seed43,_seed44}` (12 runs, ~100-150 GPU-h).
+- ⏳ (2026-12-02: coded; rules in PHASE13_LOG "2026-12-02") Seeds 43 / 44 of FireBypass, Fire and FinalBottleneckResidual
+  (`phase_13_families_seed43/44`, 6 runs, ~40 GPU-h, `--slurm tupi_beagle`, ahead of the KD runs not yet submitted): is the
+  bypass's +0.6 pp real, and does the best-accuracy-per-parameter pick hold at 3 seeds?
 - [ ] Lower priority, they change the recipe or have little to do with the kernel question: ghost modules, channel shuffle,
   Tucker / CP decomposition, Mixup / CutMix, self-distillation across QAT stages, N:M sparsity, soft weight-sharing.
 - ~~NAS / evolutionary search over kernel / depth / width / attention~~ -- not planned: costly, and it breaks the one-recipe

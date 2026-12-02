@@ -1,0 +1,15 @@
+# Replicates of three phase_11_families cells whose seed-42 numbers the small-kernel compensation write-up leans on
+# (docs/logs/PHASE13_LOG.md "2026-12-02"): alexnet_fire_bypass vs alexnet_fire (+0.62 FP32 / +0.83 INT8 at seed 42, inside
+# AlexNet + BN's +-0.8 pp band; same params and MACs) and alexnet_final_bottleneck_residual (the best accuracy per parameter,
+# 55.83 / 55.63 at seed 42). Seed 42 is phase_11_families; Phase 11's figures and tables never read these runs (an extra
+# study, like the rest of Phase 13). alexnet_fire is also Stage B's k3x3fire (scripts/phase13/bottleneck_fire.py:FIRE_3X3).
+# Same protocol as every Phase 11 run (_protocols/no_patience.yaml), enforced by tests/test_config.py: only the seed
+# differs (it also moves the 90/10 split). AlexNet-class cells, so tupi or beagle (user, 2026-12-02):
+#   python -m scripts.cluster submit --experiment phase_13_families_seed43 --runtime pcad --slurm tupi_beagle --model <m>
+extends: _protocols/no_patience
+seed: 43
+name: phase_13_families_seed43
+models:
+  - alexnet_fire_bypass
+  - alexnet_fire
+  - alexnet_final_bottleneck_residual

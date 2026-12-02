@@ -549,3 +549,25 @@ seed 42 overstated it. With Fire the two kernels sit together (3x3 59.57, 2x2 59
 Article (`sec:unidades` and its opening answer, the Fire recommendation and the Winograd-share paragraph, the seeds limitation -- "15 of 24
 combinations have seed 42 only" --, "As melhores redes" seeds paragraph with the third net, `tab:blocos` 18 (+10) / 7 (+4), combinations
 39) updated with the Phase 11 FC controls and the Phase 14 `f63c` arm: total 288 -> 298, PDF rebuilt (22 pages).
+
+## 2026-12-02: seeds 43 / 44 of three `phase_11_families` cells -- coded, not submitted yet
+
+Two claims of the small-kernel compensation write-up rest on seed 42 of `phase_11_families` alone: the identity bypass on Fire
+(`alexnet_fire_bypass` - `alexnet_fire` = +0.62 FP32 / +0.83 INT8, 55.19 vs 54.57 / 55.27 vs 54.44, inside AlexNet + BN's ±0.8 pp floor;
+the two nets have the same 0.516 M params and 178 M MACs) and the best accuracy per parameter (`alexnet_final_bottleneck_residual`,
+55.83 / 55.63, 0.57 M params, 54 M MACs). `phase_13_families_seed43/44` (user, 2026-12-02: a Phase 13 slug, so Phase 11's noise
+floors, figures and tables stay as they are) run the three at seeds 43 / 44: 6 runs, the one recipe, no code change.
+
+*Rules, fixed before the numbers* (the article's rule for a 3-seed mean: same sign in 3 of 3 and outside ±0.4 pp = ±0.7 / √3):
+- bypass, FireBypass - Fire by seed and as the 42-44 mean, FP32 and INT8: positive in 3 of 3 and mean > +0.4 = **the bypass helps**;
+  negative in 3 of 3 and mean < -0.4 = it hurts; otherwise **no measurable effect**, and the write-up says the earlier protocols' bypass
+  gain (+6.6 pp over Fire) was protocol. An early-best INT8 gets the ring and is not judged.
+- FinalBottleneckResidual: its 3-seed mean ≥ FireBypass's 3-seed mean - 0.4 = the recommendation stands (a tie is enough, at a third
+  of the MACs); below it, the recommendation goes to the net that leads.
+
+*Cost* (seed 42 on a 4090): Fire 4.1 h FP32 + 0.5 h QAT, FireBypass 7.9 + 0.9 h, FinalBottleneckResidual 4.9 + 0.4 h: ~40 GPU-h for
+the six; beagle is 2-3x slower (`tupi_beagle`: 24 h wall, requeued on USR1). *Queue* (user): ahead of the Phase 15 KD runs not yet
+submitted -- two by hand in the QOS normal slots the feeder leaves free, the other four at the head of PCAD's `~/queue_optional.txt`.
+*Side effect:* `alexnet_fire` is Stage B's `k3x3fire` (`bottleneck_fire.FIRE_3X3`), so `bottleneck_fire` will draw its seeds 43 / 44
+as dots in figure 01; its contrasts do not change (the 5-conv 3x3 plain body has seed 42 only). The 3-seed table is written once
+the runs are in.
