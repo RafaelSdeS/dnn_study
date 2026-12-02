@@ -423,10 +423,10 @@ Done elsewhere:
 - ✅ Structured (channel) pruning -- Phase 9.
 
 Open, if wanted (none planned):
-- ⏳ (2026-12-01: submitted, 842384-842389; rules in PHASE14_LOG "2026-12-01 (later)") F(6,3) scales beyond the
+- ⏳ (2026-12-02: sucal done, +0.53 / -0.33 pp vs f63c, no wave 2; sulearned / sushared pending on QOS short; rules in PHASE14_LOG "2026-12-01 (later)") F(6,3) scales beyond the
   worst-case or the netlist's calibrated ones (extends Phase 14): `phase_14_winograd_f63_{sucal,sulearned,sushared}_pack`,
   resnet18 / vgg13 first (6 QATs); needs the sibling's `su_mode` commit on PCAD's bridge.
-- ⏳ (2026-12-01: 842390 / 842391 running, f23rest queued; same entry) A search over which convs take F(6,3): the half with the least own error
+- ⏳ (2026-12-02: 842390 / 842391 + f23rest 842491 / 842514 pending on QOS short; same entry) A search over which convs take F(6,3): the half with the least own error
   (`phase_14_winograd_f63_ranked{,_f23rest}_pack`, 4 QATs).
 - ⏳ (2026-12-01: smoke 842383 passed, the 12 runs in PCAD's `~/queue_optional.txt`; `docs/logs/PHASE15_LOG.md`) Distillation on the 2x2 FC nets, soft and hard,
   with the 3x3 self-distillation control: `phase_15_kd_{soft,hard}{,_seed43,_seed44}` (12 runs, ~100-150 GPU-h).

@@ -608,3 +608,21 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   - Caveats: Fmax from the 224 px impls (geometry-independent); the 66 px rows padded to 128 B, which the cycles include
     (f23 `features_2`, 66 px 64 -> 64, 35,932 cycles vs `features_7`, 34 px 128 -> 128, same MACs, 36,107); simulation, not a board.
   Article: `sec:hardware` paragraph after the latency one; the limitation now says the throughput is simulated, at 64 px only.
+- 2026-12-02: **`sucal` stays within +-1 pp of `f63c` on both nets: it does not pass the +2 pp rule, so it gets no wave 2.**
+  842384 / 842385 COMPLETED 2026-12-01 (tupi3, 3:06 / 2:57, git 446abc3 / 91bfcb1); synced (run dirs + `aggregates/phase_14_winograd_f63_sucal_pack_comparison.csv`, md5 = PCAD's).
+  Test top-1 (%; FP32 from the arm dir's logits, as `winograd_numerics`), d = arm - FP32 (pp), top-1 agreement with FP32:
+
+  | net | FP32 | `f63` | `f63c` | `f63_sucal` | sucal - f63c |
+  |---|---|---|---|---|---|
+  | `resnet18_fpga` | 59.21 | 0.56 (-58.65) | 54.66 (-4.55, 0.670) | 55.19 (-4.02, 0.695) | +0.53 |
+  | `vgg13_fpga` | 58.39 | 0.48 (-57.91) | 53.78 (-4.61, 0.662) | 53.45 (-4.94, 0.680) | -0.33 |
+
+  The per-conv, per-position su it calibrated (`calibration.<conv>.su`, 8x8) ranges 5-10, mean 7.6 / 7.7 (19 / 10 convs); the
+  tile's rows / columns 3-4 take ~1 bit less (~6.9 vs ~7.9 elsewhere, both nets). One seed: a per-conv su calibrated from U's own range buys nothing over the netlist's one
+  shared calibration, so the F(6,3) cost left after `f63c` is not the shared U scale. `sulearned` / `sushared` still pending.
+  Not yet in `winograd_numerics` (it reads ARMS / PLACEMENT only); `runs_index.csv` +4 rows (the 54 archive rows and the row
+  order kept), `results_cross_phase` unchanged.
+  Queue (user OK): the 8 pending (842386-842391, 842491, 842514), on Priority since 12-01 with all six tupi nodes held by other
+  users' long jobs, moved to QOS short (`scontrol update JobId=... QOS=short TimeLimit=04:00:00`; priority 100 -> 10000). The
+  wave's arms took 1:07-3:11, so 4 h has ~50 min margin; a TIMEOUT is resubmitted on normal. The feeder counts QOS normal only,
+  so the Phase 15 KD runs now enter (8 of 12; the rest as they finish).
