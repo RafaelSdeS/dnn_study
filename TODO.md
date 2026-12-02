@@ -402,6 +402,13 @@ Status: `results/phase_11_geometry_analysis/design_status.csv`; findings: `docs/
 3. ~~Report (`report/ic_report/ic_report.tex`): an Eixo 8 for Phases 11-13~~ -- **dropped (user, 2026-11-07): `ic_report.tex` is not changed with the Phase 11-14 data**; those results go to the article (`report/artigo_kernel/artigo_kernel.tex`, branch `docs/article-phases-11-13`) only.
 4. ✅ (2026-11-24) Hestia's `~/dnn_study_backup` (286 GB): `outputs/` (283 GB) checked against PCAD by path + size (2026-11-23) and by md5 (PCAD job 840196 + a local `xargs md5sum`): of the 3889 files with a PCAD counterpart, 3580 md5-identical, 304 `.gz` differing only in gzip's header time (same CRC32 + size), 5 October versions of files PCAD and git hold in their 2026-11-17 one-machine re-evaluation (2355437); the other 545 were older versions of logs / json / npz. **`outputs/` deleted with the user's OK** (disk 90 % -> 57 %). `laptop_only/` (git bundles of the pre-2026-11-10 history, `wandb_staging_20260624`, 16 offline wandb runs) exists nowhere else: kept.
 
+## Papers
+
+- [ ] (2026-12-02, a recommendation, not decided) Split the project into three ~8-10 page papers, in this order: 1. the cost of
+  restricting the kernel (Phases 11 + 12, ready); 2. packed Winograd on the FPGA, accuracy and throughput per tile (Phase 14, su /
+  ranked arms pending); 3. recovering the loss with small kernels (Phase 13 + families + Phase 15, waits for the family seeds and
+  the KD runs). Rationale, what each takes and what stays out: `docs/plans/PAPERS_PLAN.md`.
+
 ## Phase 10 — Extended Architecture Search (Future)
 
 Note: unrelated to `notebooks/phase_10_final_summary/` / `results/phase_10_final_summary/` (a completed cross-project rollup);
