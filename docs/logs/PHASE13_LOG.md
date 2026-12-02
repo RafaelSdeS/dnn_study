@@ -571,3 +571,7 @@ submitted -- two by hand in the QOS normal slots the feeder leaves free, the oth
 *Side effect:* `alexnet_fire` is Stage B's `k3x3fire` (`bottleneck_fire.FIRE_3X3`), so `bottleneck_fire` will draw its seeds 43 / 44
 as dots in figure 01; its contrasts do not change (the 5-conv 3x3 plain body has seed 42 only). The 3-seed table is written once
 the runs are in.
+- 2026-12-02 (submitted): PCAD at 01a7c48 (the 19 `sucal` run files committed from the laptop moved aside, pulled, all `cmp`-identical,
+  copies deleted). By hand in the two free QOS normal slots, `--slurm tupi_beagle`: FireBypass s43 842555 (running on beagle), Fire s43
+  842556; FireBypass s44, Fire s44, FinalBottleneckResidual s43 / s44 at the head of `~/queue_optional.txt`, ahead of the 4 KD lines
+  left (`phase_15_kd_hard_seed43/44`).

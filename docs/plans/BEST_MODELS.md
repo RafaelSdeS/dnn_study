@@ -144,7 +144,9 @@ figures 02, 11, 14 and 16.
    starvation: at epoch 0 (first 1000 test images, no QAT; ranges over machines and seeds) `resnet18_fpga` 0.3-0.6 -> 23.5-24.4 %,
    `vgg13_fpga` 0.1-0.8 -> 16.4 %, `googlenet_fpga` 0.2-0.3 -> 38.1-38.4 %; the `f63c` QAT arm on
    `resnet18_fpga` (`phase_14_winograd_f63c_pack`, 50 of 50 epochs, one seed) reaches 54.66 % (F63 default 0.56, F43 55.26, F23 59.00, FP32
-   59.22): the collapse is the worst-case scales, while the larger tile still costs (−4.56 pp vs −0.22 F23 / −3.96 F43, F43 on default scales). On all 16 nets (2026-11-22, `phase_14_winograd_{f43c,f63c}_pack`, one seed each) the calibrated arms give median −0.83 pp for F(4,3) (−1.54..+3.19) and −4.58 for F(6,3) (−6.60..+0.28), beating the analytic scales on 16 of 16 nets; no net collapses on `f63c` and F(2,3) stays ahead of `f43c` on 15 of 16. The AdamW-recipe numbers this item used to quote (F(4,3) −5.1, F(6,3) −18.9, 14 nets) are archived in
+   59.22): the collapse is the worst-case scales, while the larger tile still costs (−4.56 pp vs −0.22 F23 / −3.96 F43, F43 on default scales). On all 16 nets (2026-11-22, `phase_14_winograd_{f43c,f63c}_pack`, one seed each) the calibrated arms give median −0.83 pp for F(4,3) (−1.54..+3.19) and −4.58 for F(6,3) (−6.60..+0.28), beating the analytic scales on 16 of 16 nets; no net collapses on `f63c` and F(2,3) stays ahead of `f43c` on 15 of 16. Calibrating the U shift per conv and position instead
+   (`phase_14_winograd_f63_sucal_pack`, 2026-12-02, one seed) gives 55.19 / 53.45 %, +0.53 / −0.33 pp over `f63c` on resnet18 / vgg13:
+   the F(6,3) cost left after `f63c` is not the U scale the convs share (PHASE14_LOG "2026-12-02"). The AdamW-recipe numbers this item used to quote (F(4,3) −5.1, F(6,3) −18.9, 14 nets) are archived in
    `outputs/pcad/archive_winograd_old_recipe/`; the `~/dnn_study_m7` follow-ups (`_hw` / `_orig` / `_s43`) are not summarized here.
 10. **Detection (Phase 7): compensation transfers only partly.** Bottleneck is the best detector (20.98 mAP FP32, 20.85 INT8) and
    quantization-stable; Fire is the worst (8.94 mAP) and loses 2.6 pp in QAT; the 223 MB AlexNetTV backbone does not turn its size
@@ -162,7 +164,10 @@ figures 02, 11, 14 and 16.
 
 ### What is not established yet
 
-- **No run is out (2026-11-30).** Done and synced: Phase 11 FC + BN seeds 43 / 44, Phase 14's calibrated arms `f43c` / `f63c` and all its placement arms (`every2`, `firsthalf`, `lasthalf` and the six-arm wave; PHASE14_LOG "2026-11-30"). Done: the FC-head width control (6 of 6) and the one-machine latency re-evaluation of the
+- **Out on PCAD (2026-12-02):** Phase 14's `sulearned` / `sushared` and `ranked` / `ranked_f23rest` arms (resnet18 / vgg13, QOS
+  short), Phase 15's 12 distillation runs (PHASE15_LOG) and Phase 13's seeds 43 / 44 of FireBypass, Fire and FinalBottleneckResidual
+  (`phase_13_families_seed43/44`, PHASE13_LOG "2026-12-02": do the bypass's +0.6 pp and the best-accuracy-per-parameter pick below
+  hold at 3 seeds?). Done and synced: Phase 14's `sucal` arm (2026-12-02); Phase 11 FC + BN seeds 43 / 44, Phase 14's calibrated arms `f43c` / `f63c` and all its placement arms (`every2`, `firsthalf`, `lasthalf` and the six-arm wave; PHASE14_LOG "2026-11-30"). Done: the FC-head width control (6 of 6) and the one-machine latency re-evaluation of the
   Phase 11 cells (RTX 4090 / i9-14900KF, synced 2026-11-17; batch 1: GPU latency does not follow MACs, Spearman 0.0 over 82 nets; INT8 on the
   CPU is slower than FP32 in 75 of 82, median 2.9x, but faster batched in 82 of 82). Phase 13 (do two convs per stage, a residual skip, an 11×11
   conv1 and conv1 stride 1 add up?, `docs/logs/PHASE13_LOG.md`): 18 of 18 at seed 42 (the last, `k11-2residual` stride 1: 60.48 FP32 / 60.85 INT8, 954 M MACs, PCAD job 835178).

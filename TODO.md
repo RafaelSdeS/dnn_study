@@ -428,9 +428,9 @@ Open, if wanted (none planned):
   resnet18 / vgg13 first (6 QATs); needs the sibling's `su_mode` commit on PCAD's bridge.
 - ⏳ (2026-12-02: 842390 / 842391 + f23rest 842491 / 842514 pending on QOS short; same entry) A search over which convs take F(6,3): the half with the least own error
   (`phase_14_winograd_f63_ranked{,_f23rest}_pack`, 4 QATs).
-- ⏳ (2026-12-01: smoke 842383 passed, the 12 runs in PCAD's `~/queue_optional.txt`; `docs/logs/PHASE15_LOG.md`) Distillation on the 2x2 FC nets, soft and hard,
+- ⏳ (2026-12-02: smoke 842383 passed; 8 of 12 submitted, 842546-842553, the 4 `kd_hard_seed43/44` in `~/queue_optional.txt`; `docs/logs/PHASE15_LOG.md`) Distillation on the 2x2 FC nets, soft and hard,
   with the 3x3 self-distillation control: `phase_15_kd_{soft,hard}{,_seed43,_seed44}` (12 runs, ~100-150 GPU-h).
-- ⏳ (2026-12-02: coded; rules in PHASE13_LOG "2026-12-02") Seeds 43 / 44 of FireBypass, Fire and FinalBottleneckResidual
+- ⏳ (2026-12-02: 842555 / 842556 + 4 at the head of `~/queue_optional.txt`; rules in PHASE13_LOG "2026-12-02") Seeds 43 / 44 of FireBypass, Fire and FinalBottleneckResidual
   (`phase_13_families_seed43/44`, 6 runs, ~40 GPU-h, `--slurm tupi_beagle`, ahead of the KD runs not yet submitted): is the
   bypass's +0.6 pp real, and does the best-accuracy-per-parameter pick hold at 3 seeds?
 - [ ] Lower priority, they change the recipe or have little to do with the kernel question: ghost modules, channel shuffle,

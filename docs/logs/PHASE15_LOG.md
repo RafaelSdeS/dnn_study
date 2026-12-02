@@ -40,3 +40,7 @@ the kernel**; otherwise = none resolvable at 3 seeds. Per kind, on FP32 and on I
   teacher loaded from `phase_11/phase_11_kernel_head_bn/<3x3>` through FP32 distillation, QAT and INT8 (446abc3: `--smoke` reads the
   teacher from the configured root). The 12 runs appended to the PCAD feeder `~/queue_optional.txt`, behind the Phase 14 arms
   (soft then hard, seeds 42 / 43 / 44, the 2x2 student before the 3x3).
+- 2026-12-02: 8 of the 12 submitted by the feeder once the Phase 14 arms moved to QOS short (user), `tupi_4090`, QOS normal, pending on
+  Priority: soft s42 842546 (2x2) / 842547 (3x3), soft s43 842548 / 842549, soft s44 842550 / 842551, hard s42 842552 / 842553.
+  The other 4 (`phase_15_kd_hard_seed43/44`) wait in `~/queue_optional.txt` behind the 4 Phase 13 family seed lines put at its head
+  (user, PHASE13_LOG "2026-12-02").
