@@ -590,3 +590,21 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   md5 = the commit's); the seed-42 FP32 of resnet18_fpga / vgg13_fpga copied into the 5 new arm dirs (cmp-checked). Feeder
   `~/queue_optional.txt` (QOS=normal, MAX=8, log `~/queue_optional.log`): sucal 842384 / 842385, sulearned 842386 / 842387,
   sushared 842388 / 842389, ranked 842390 / 842391 (resnet18 / vgg13); ranked_f23rest queued behind them, then Phase 15.
+- 2026-12-02 (throughput in): **64 px throughput, simulated: on the layers all three lines run, F(2,3) is the fastest in 11 of 16
+  nets, F(4,3) in 5, F(6,3) in none.** `run_gate64.sh` (sibling, Hestia cron) ran 2026-12-01 17:00 -> 2026-12-02 04:36, 48 of 48
+  records bit-exact (xsim, `--pad-wpr`, one adapter sha256 = sibling 1168df59; f23/vgg16 13 of 13 layers, 396,614 cycles). GOPS at
+  the verified Fmax from the sibling's `gops_por_rede.py --build --base <scratch: results_gate224 -> results_gate64, vivado224,
+  layer_configs_224 -> layer_configs> --out results_gate64/gops_por_rede_64.csv` (its rule 1b: routed impl that closes timing):
+  f23 250 MHz (p4.0), f43 = f43v3 170.94 MHz (5.85 ns, closed 2026-12-01 16:33 by the sibling's ladder e43v3d), f63 = f63c
+  141.84 MHz (7.05 ns). `scripts/phase14/throughput_64px.py` -> `results/phase_14_winograd_numerics/throughput_64px.csv` (net x
+  line: covered layers, cycles, strict GOP, GOPS, us per image; and the same over the layers all three lines cover; per-layer
+  cycles and strict ops 2*9*out^2*c_out*n_ic add up to each record's totals in all 48).
+  - Coverage: a line skips layers whose output is under its tile. F(6,3) drops the 4 px last-stage convs of googlenet (4 of 22),
+    resnet18 (3 of 19), vgg13 (2 of 10), vgg16 (3 of 13), vgg_style (2 of 10); F(4,3) and F(6,3) drop the three 3 px convs of
+    alexnet_tv_3x3 (1 of 4 left). The lines are compared on the common layers (every net has at least one).
+  - Common layers, medians over the 16 nets: cycles F(4,3) / F(2,3) 0.77, F(6,3) / F(2,3) 0.88 (fewer than F(2,3) in 10 of 16);
+    time at Fmax 1.13 and 1.55. Fastest: F(2,3) in 11, F(4,3) in 5 (alexnet_bottleneck, alexnet_fire, alexnet_fire_bypass,
+    wrn_16_4, wrn_28_2), F(6,3) never. All covered layers, median GOPS: F(2,3) 1390, F(4,3) 1156, F(6,3) 983.
+  - Caveats: Fmax from the 224 px impls (geometry-independent); the 66 px rows padded to 128 B, which the cycles include
+    (f23 `features_2`, 66 px 64 -> 64, 35,932 cycles vs `features_7`, 34 px 128 -> 128, same MACs, 36,107); simulation, not a board.
+  Article: `sec:hardware` paragraph after the latency one; the limitation now says the throughput is simulated, at 64 px only.

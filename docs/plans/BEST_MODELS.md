@@ -176,7 +176,8 @@ figures 02, 11, 14 and 16.
   the 11-5-3-3-3 → 3×3 point is one of them. ResNet-18's floor rests on 3 seeds of 2 cells (±1.0 pp FP32); its INT8 band is wide (3 of the 6 runs early best).
 - **Scope.** Two low-resolution datasets (Tiny ImageNet at 64 px, CIFAR-100 at 32 px; the 224 runs are enlarged 64 px images, no
   new information), AlexNet / VGG / ResNet / compact families, one recipe plus lr ×0.5 / ×2. Latency is measured on a GPU / CPU,
-  not on the FPGA accelerator (the throughput study is blocked on Vivado); INT8 on the CPU at batch 1 is slower than FP32 (figure
+  not on the FPGA accelerator; the accelerator's 64 px throughput is simulated (PHASE14_LOG 2026-12-02: on the layers all three
+  circuits run, F(2,3) fastest in 11 of 16 nets, F(4,3) in 5, F(6,3) never; `throughput_64px.csv`); INT8 on the CPU at batch 1 is slower than FP32 (figure
   17), cause not investigated.
 
 ### Recommendation for a Winograd-friendly design

@@ -388,11 +388,12 @@ Status: `results/phase_11_geometry_analysis/design_status.csv`; findings: `docs/
      the yaml header says). `winograd_numerics` reads them (`placement.csv` column `seed`, figure 02 bar = mean, a tick per seed).
   2. ✅ (2026-11-30, PHASE14_LOG "probes in": not the map size; the late convs err more alone and QAT corrects them less) **Why resnet18's late F(6,3) convs cost more**: `f63_collapse --wino-on firsthalf|lasthalf` at epoch 0, the same at
      `--img-size 128` (maps x2, channels the same), and `--qat-ckpt` on the two arms' trained checkpoints (PCAD, CPU, QOS short).
-  3. **Simulated throughput at 64 px** in the sibling Winograd-FPGA repo (`run_net_gate.py` + xsim on Hestia, f23 / f43v3 / f63c x
+  3. ✅ (2026-12-02, PHASE14_LOG "throughput in": on the layers all three run, F(2,3) fastest in 11 of 16 nets, F(4,3) in 5;
+     article `sec:hardware`) **Simulated throughput at 64 px** in the sibling Winograd-FPGA repo (`run_net_gate.py` + xsim on Hestia, f23 / f43v3 / f63c x
      16 nets, Fmax from `vivado224/`), into `results/phase_14_winograd_numerics/throughput_64px.csv`.
-     ⏳ (2026-12-01) Stopped at its first cell: the 66 px input row is 3 words, the RTL needs a power of 2. Fix committed in the
+     (2026-12-01) Stopped at its first cell: the 66 px input row is 3 words, the RTL needs a power of 2. Fix committed in the
      sibling (1168df59, `run_net_gate --pad-wpr`: the row padded to 4 words); checked in xsim (66 px layers bit-exact, 34 px cycles
-     unchanged) and the cron resumed 2026-12-01 16:58 (48 cells). PHASE14_LOG 2026-12-01.
+     unchanged) and the cron resumed 2026-12-01 16:58; 48 of 48 bit-exact 2026-12-02 04:36. PHASE14_LOG 2026-12-01.
 
 ## After Phase 13 (in this order; user, 2026-10-30)
 
