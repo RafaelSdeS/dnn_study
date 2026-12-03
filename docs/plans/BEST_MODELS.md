@@ -146,7 +146,11 @@ figures 02, 11, 14 and 16.
    `resnet18_fpga` (`phase_14_winograd_f63c_pack`, 50 of 50 epochs, one seed) reaches 54.66 % (F63 default 0.56, F43 55.26, F23 59.00, FP32
    59.22): the collapse is the worst-case scales, while the larger tile still costs (−4.56 pp vs −0.22 F23 / −3.96 F43, F43 on default scales). On all 16 nets (2026-11-22, `phase_14_winograd_{f43c,f63c}_pack`, one seed each) the calibrated arms give median −0.83 pp for F(4,3) (−1.54..+3.19) and −4.58 for F(6,3) (−6.60..+0.28), beating the analytic scales on 16 of 16 nets; no net collapses on `f63c` and F(2,3) stays ahead of `f43c` on 15 of 16. Calibrating the U shift per conv and position instead
    (`phase_14_winograd_f63_sucal_pack`, 2026-12-02, one seed) gives 55.19 / 53.45 %, +0.53 / −0.33 pp over `f63c` on resnet18 / vgg13:
-   the F(6,3) cost left after `f63c` is not the U scale the convs share (PHASE14_LOG "2026-12-02"). The AdamW-recipe numbers this item used to quote (F(4,3) −5.1, F(6,3) −18.9, 14 nets) are archived in
+   the F(6,3) cost left after `f63c` is not the U scale the convs share (PHASE14_LOG "2026-12-02"). The learned U shifts
+   (2026-12-03, one seed): `sushared` (one su per position for the net, from f63c's) moved 1 bit at 4 of 64 positions and gives
+   55.36 / 53.60 (+0.70 / −0.18); `sulearned` (per conv, from the analytic su) never left its start at the QAT lr and stays at
+   chance (0.40 / 0.50). Choosing the F(6,3) half by each conv's own error at epoch 0 (`f63_ranked`) gives 49.94 / 47.45 %, under
+   firsthalf (−0.96 / −3.57; with F(2,3) in the rest −1.30 / −0.42): no gain, the front stops (PHASE14_LOG "2026-12-03"). The AdamW-recipe numbers this item used to quote (F(4,3) −5.1, F(6,3) −18.9, 14 nets) are archived in
    `outputs/pcad/archive_winograd_old_recipe/`; the `~/dnn_study_m7` follow-ups (`_hw` / `_orig` / `_s43`) are not summarized here.
 10. **Detection (Phase 7): compensation transfers only partly.** Bottleneck is the best detector (20.98 mAP FP32, 20.85 INT8) and
    quantization-stable; Fire is the worst (8.94 mAP) and loses 2.6 pp in QAT; the 223 MB AlexNetTV backbone does not turn its size

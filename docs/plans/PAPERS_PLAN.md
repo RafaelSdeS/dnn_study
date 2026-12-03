@@ -18,11 +18,11 @@ O corte segue a linha do protocolo:
 
 ## Os três artigos, na ordem recomendada
 
-| # | Artigo | Fases | Situação (2026-12-02) |
+| # | Artigo | Fases | Situação (2026-12-03) |
 |---|---|---|---|
 | 1º | Quanto custa restringir o kernel | 11 + 12 | pronto, nenhuma run pendente |
-| 2º | O custo do Winograd empacotado em FPGA: acurácia e throughput por tamanho de tile | 14 | quase: faltam os braços `su` (`sulearned`, `sushared`) e `ranked`, que estão na fila |
-| 3º | Como recuperar a perda com kernels pequenos | 13 + `phase_11_families` + 15 | espera as seeds das famílias (`phase_13_families_seed43/44`) e as 12 runs de KD da Fase 15 |
+| 2º | O custo do Winograd empacotado em FPGA: acurácia e throughput por tamanho de tile | 14 | pronto: os braços `su` e `ranked` chegaram em 2026-12-03, nenhuma run pendente |
+| 3º | Como recuperar a perda com kernels pequenos | 13 + `phase_11_families` + 15 | espera as seeds das famílias (`phase_13_families_seed43/44`, 1 de 6 pronta) e as 12 runs de KD da Fase 15 (0 de 12) |
 
 ### 1. Quanto custa restringir o kernel (Fases 11 + 12)
 
@@ -51,10 +51,13 @@ treinando), e a independência de máquina (TF32 desligado, qnnpack, guard de co
 - **Mecanismo do colapso do F(6,3):** o shift de pior caso zera U, o observer sobe, e o erro se acumula em cadeias de convs.
 - **Escalas calibradas:** F(4,3) −0.8 e F(6,3) −4.6 pp, sem colapso.
 - **Posicionamento:** a quantidade e a posição das convs importam. Na resnet18, a segunda metade custa −13.7 pp a mais (3 seeds).
-- **Braços `su`:** o `sucal` fica a ±0.5 pp do f63c, então o custo restante não é a escala compartilhada.
+- **Braços `su`:** o `sucal` (calibrado por conv) e o `sushared` (aprendido, compartilhado) ficam a ±0.7 pp do f63c, então o
+  custo restante não é a escala de U. O `sulearned` não saiu do su de pior caso com o lr do QAT (1e-4) e volta ao colapso.
+- **Escolher as convs pelo erro próprio (`ranked`)** não ganha da primeira metade (−1.0 / −3.6 pp; com F(2,3) no resto, −1.3 /
+  −0.4).
 
 **Throughput:** a 64 px (simulado, desde 2026-12-02), o F(2,3) é o mais rápido em 11 de 16 redes, o F(4,3) em 5 e o F(6,3) em
-nenhuma.
+nenhuma. A figura 05 junta as duas coisas: perda para o FP32 × tempo por imagem, por bloco.
 
 **Conclusão de projeto, com números dos dois lados:** o F(2,3) não custa acurácia e é o mais rápido na maioria das redes. O F(6,3)
 custa mais em acurácia e nunca é o mais rápido. É o artigo mais original dos três.

@@ -626,3 +626,48 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   users' long jobs, moved to QOS short (`scontrol update JobId=... QOS=short TimeLimit=04:00:00`; priority 100 -> 10000). The
   wave's arms took 1:07-3:11, so 4 h has ~50 min margin; a TIMEOUT is resubmitted on normal. The feeder counts QOS normal only,
   so the Phase 15 KD runs now enter (8 of 12; the rest as they finish).
+- 2026-12-03: **the last four arms are in: neither the ranked placement nor a learned U shift beats the hand-picked / netlist
+  choice; both fronts close.** 842386-842391, 842491, 842514 COMPLETED 2026-12-02 (tupi2/3/5/6, QOS short, 2:36-4:02 h);
+  synced (8 run dirs + their 4 `aggregates/*_comparison.csv`, md5 = PCAD's). 842386 (sulearned resnet18) stopped at 3:49 on
+  tupi2 near the QOS short limit, was requeued and resumed from its epoch checkpoint on tupi3 (the same requeue as the heavier
+  arms on 2026-11-09). git 91bfcb1 / 5ef85f2 (PCAD was pulled while they ran; between 446abc3 and 5ef85f2 `ml/ models/ scripts/
+  configs/` only gained the Phase 13 family yamls and `scripts/phase14/throughput_64px.py`, which these runs never import).
+  Test top-1 (%; FP32 from the arm dir's logits, as `winograd_numerics`), top-1 agreement with FP32 in brackets:
+
+  | net | FP32 | `f63` | `f63c` | `f63_sucal` | `f63_sushared` | `f63_sulearned` |
+  |---|---|---|---|---|---|---|
+  | `resnet18_fpga` | 59.21 | 0.56 | 54.66 (0.670) | 55.19 (0.695) | 55.36 (0.690) | 0.40 (0.005) |
+  | `vgg13_fpga` | 58.39 | 0.48 | 53.78 (0.662) | 53.45 (0.680) | 53.60 (0.662) | 0.50 (0.004) |
+
+  | net | `f63_firsthalf` s42 (3-seed mean) | `f63_ranked` | ranked - firsthalf | `f63_firsthalf_f23rest` | `f63_ranked_f23rest` | diff |
+  |---|---|---|---|---|---|---|
+  | `resnet18_fpga` | 50.90 (50.66) | 49.94 (0.563) | -0.96 (-0.72) | 51.21 | 49.91 (0.562) | -1.30 |
+  | `vgg13_fpga` | 51.02 (50.03) | 47.45 (0.558) | -3.57 (-2.58) | 50.00 | 49.58 (0.582) | -0.42 |
+
+  - **Ranked, by the rule fixed beforehand (2026-12-01 later): no net past +2 pp, so it gets no seeds 43 / 44 and the front
+    stops.** Three of the four differences are within +-2 pp ("adds nothing over the first half"); vgg13 with the rest exact is
+    below -2 (-3.57 at seed 42, -2.58 vs the firsthalf 3-seed mean): there the first half beats what its per-conv errors say, but
+    with F(2,3) in the rest the same swap costs only -0.42, so one seed does not settle it. The ranked set trades two early convs
+    for two late ones (resnet18 layer3.0.conv1.0 / layer4.1.conv1, vgg13 features.17 / .24), where the halves already showed the
+    late F(6,3) convs cost more; a conv's own error at epoch 0 does not pick a better half (figure 04).
+  - **U shift: no arm past +2 pp over `f63c`, so no wave 2.** The "Watch" check, done on every conv's dumped su
+    (`tests/test_phase14_winograd.py::test_learned_su_arms_barely_moved`): `sulearned`'s per-conv su never left its analytic start
+    (`su_from_bt`, 9-11 bits, mean 10.5), so it is the worst-case all-F(6,3) arm again (0.40 / 0.50 vs 0.56 / 0.48): "not learned at lr
+    1e-4", not "no gain". `sushared`'s one su for the net (the gradients of all convs add up on it) moved 1 bit at 4 of the 64 tile
+    positions off f63c's SU_FLAT -- resnet18 (1,1) 9->8, (1,6) 8->9, (2,1) 8->9, (5,1) 9->8; vgg13 (1,1) 9->8, (1,4) 7->8, (1,6)
+    8->9, (1,7) 8->9 -- and lands +0.70 / -0.18 pp from f63c. With `sucal` (+0.53 / -0.33), three ways to set U's scale sit within
+    0.7 pp of the netlist's on both nets (one seed each): **the ~4.6 pp F(6,3) still costs after `f63c` does not come from U's
+    scale.** The netlist's su sits ~2 bits under the analytic one (7-9, mean 8.3, vs 9-11, mean 10.5; f63c also changes sv, so this does not say su
+    alone separates collapse from f63c); a per-conv calibration takes under 1 bit more off (5-10, mean 7.6 / 7.7) and buys nothing.
+  - New in `scripts/phase14/winograd_numerics.py` (all from tracked files): `su_arms.csv` + figure 03 (the five scale arms' top-1
+    and the 8x8 su maps: analytic and netlist from the bridge, sucal's mean per net); figure 04 (each F(6,3) conv's own error at
+    the start / end of QAT from the halves' probes, with its input channels, and the convs firsthalf / ranked take); figure 05
+    (the 16 nets' arm - FP32 with F(2,3) / f43c / f63c vs the simulated time per image on the common layers over F(2,3)'s, from
+    `throughput_64px.csv`); figure 06 (validation top-1 per QAT epoch of the F(6,3) arms at seed 42). Figure 02 gains the two
+    ranked rows (`placement.csv` +4); `runs.csv` / `medians.csv` unchanged. runs_index +17 rows, cross_phase unchanged.
+  - gate64 (sibling's note, 2026-12-03): its 48 records + `gops_por_rede_64.csv` were not versioned anywhere; copied (md5-checked)
+    to `results/phase_14_winograd_numerics/gate64/` (user), and `throughput_64px.py` now reads that copy: `throughput_64px.csv`
+    regenerates unchanged, so it already used f43v3's verified 170.94 MHz (166.7 appears nowhere). The logs stay in the sibling.
+    The coverage the note flags (6 nets where the lines run different layers) is the one this entry's 2026-12-02 bullet lists and
+    the CSV's `*_common` columns handle; the article said "five nets" and missed alexnet_tv_3x3, where F(4,3) and F(6,3) drop 3
+    of 4 convs (3 px outputs) and the common part is 22% of the ops: fixed in the article, and figure 05 draws that net hollow.

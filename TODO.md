@@ -405,8 +405,8 @@ Status: `results/phase_11_geometry_analysis/design_status.csv`; findings: `docs/
 ## Papers
 
 - [ ] (2026-12-02, a recommendation, not decided) Split the project into three ~8-10 page papers, in this order: 1. the cost of
-  restricting the kernel (Phases 11 + 12, ready); 2. packed Winograd on the FPGA, accuracy and throughput per tile (Phase 14, su /
-  ranked arms pending); 3. recovering the loss with small kernels (Phase 13 + families + Phase 15, waits for the family seeds and
+  restricting the kernel (Phases 11 + 12, ready); 2. packed Winograd on the FPGA, accuracy and throughput per tile (Phase 14, ready:
+  the su / ranked arms came in 2026-12-03); 3. recovering the loss with small kernels (Phase 13 + families + Phase 15, waits for the family seeds and
   the KD runs). Rationale, what each takes and what stays out: `docs/plans/PAPERS_PLAN.md`.
 
 ## Phase 10 — Extended Architecture Search (Future)
@@ -430,14 +430,19 @@ Done elsewhere:
 - ✅ Structured (channel) pruning -- Phase 9.
 
 Open, if wanted (none planned):
-- ⏳ (2026-12-02: sucal done, +0.53 / -0.33 pp vs f63c, no wave 2; sulearned / sushared pending on QOS short; rules in PHASE14_LOG "2026-12-01 (later)") F(6,3) scales beyond the
+- ✅ (2026-12-03, PHASE14_LOG "2026-12-03": no arm past +2 pp over f63c, no wave 2 -- sucal +0.53 / -0.33, sushared +0.70 / -0.18
+  (its shared su moved 1 bit at 4 of 64 positions), sulearned at chance (its per-conv su never left the analytic start at lr 1e-4);
+  the F(6,3) cost left after f63c is not U's scale; figure 03, `su_arms.csv`, article) F(6,3) scales beyond the
   worst-case or the netlist's calibrated ones (extends Phase 14): `phase_14_winograd_f63_{sucal,sulearned,sushared}_pack`,
   resnet18 / vgg13 first (6 QATs); needs the sibling's `su_mode` commit on PCAD's bridge.
-- ⏳ (2026-12-02: 842390 / 842391 + f23rest 842491 / 842514 pending on QOS short; same entry) A search over which convs take F(6,3): the half with the least own error
+- ✅ (2026-12-03, same entry: ranked - firsthalf -0.96 / -3.57 pp, f23rest -1.30 / -0.42; no net past +2, no seeds 43 / 44, the
+  front stops; figures 02 / 04, article) A search over which convs take F(6,3): the half with the least own error
   (`phase_14_winograd_f63_ranked{,_f23rest}_pack`, 4 QATs).
-- ⏳ (2026-12-02: smoke 842383 passed; 8 of 12 submitted, 842546-842553, the 4 `kd_hard_seed43/44` in `~/queue_optional.txt`; `docs/logs/PHASE15_LOG.md`) Distillation on the 2x2 FC nets, soft and hard,
+- ⏳ (2026-12-03: 0 of 12 done; 842546-842553 pending on Priority since 12-02 (all six tupi nodes held by other users), the 4
+  `kd_hard_seed43/44` in `~/queue_optional.txt`; `docs/logs/PHASE15_LOG.md`) Distillation on the 2x2 FC nets, soft and hard,
   with the 3x3 self-distillation control: `phase_15_kd_{soft,hard}{,_seed43,_seed44}` (12 runs, ~100-150 GPU-h).
-- ⏳ (2026-12-02: 842555 / 842556 + 4 at the head of `~/queue_optional.txt`; rules in PHASE13_LOG "2026-12-02") Seeds 43 / 44 of FireBypass, Fire and FinalBottleneckResidual
+- ⏳ (2026-12-03: 1 of 6 in -- FireBypass s43 55.58 / 55.46; Fire s43 842556 running on beagle; 4 at the head of
+  `~/queue_optional.txt`; rules in PHASE13_LOG "2026-12-02") Seeds 43 / 44 of FireBypass, Fire and FinalBottleneckResidual
   (`phase_13_families_seed43/44`, 6 runs, ~40 GPU-h, `--slurm tupi_beagle`, ahead of the KD runs not yet submitted): is the
   bypass's +0.6 pp real, and does the best-accuracy-per-parameter pick hold at 3 seeds?
 - [ ] Lower priority, they change the recipe or have little to do with the kernel question: ghost modules, channel shuffle,

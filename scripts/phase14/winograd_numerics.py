@@ -18,6 +18,18 @@ net and each packed-Winograd variant (F23 / F43 / F63), the test top-1 of its `q
                  halves on both nets, PHASE14_LOG 2026-11-30) are rows of their own (column `seed`, each on its own
                  same-seed FP32); in the figure an arm's bar is the mean over its seeds, a tick per seed, and FP32 the
                  mean over the net's seeds
+    04_f63_conv_error.png
+                 each F(6,3) conv's own error (1 - cos_clean, the conv alone against the exact one on the same input) at
+                 the start and the end of QAT (the firsthalf / lasthalf probes, f63_probe_*_s0.json), in module order with
+                 its input channels; under it the convs the firsthalf and ranked arms take, with their seed-42 top-1
+    su_arms.csv / 03_f63_scales.png
+                 the U-shift arms (SCALES; F(6,3) on every conv, resnet18_fpga / vgg13_fpga): test top-1, d, agreement
+                 and the su they dump (mean / min / max over convs and tile positions); the figure adds the 8x8 su maps
+    05_accuracy_vs_time.png
+                 the 16 nets: arm - FP32 (F(2,3), f43c, f63c) vs the simulated time per image on the layers all three
+                 circuits run, over F(2,3)'s (throughput_64px.csv; skipped without it)
+    06_f63_qat_curves.png
+                 validation top-1 per QAT epoch of every F(6,3) arm at seed 42 on resnet18_fpga / vgg13_fpga (CURVE_GROUPS)
 
 The FP32 number is recomputed from `<net>_fp32_test_logits.npz` (copied into every arm dir, the same source for all 16 nets, the two
 Phase 11 cells included); it can differ from a summary's own number by one image (31.53 vs 31.52 on the canary cell).
@@ -68,6 +80,19 @@ ELIGIBLE = {
     + ["layer2.0.conv1.0", "layer2.0.conv2", "layer2.1.conv1", "layer2.1.conv2", "layer3.0.conv1.0", "layer3.0.conv2",
        "layer3.1.conv1", "layer3.1.conv2", "layer4.0.conv1.0", "layer4.0.conv2", "layer4.1.conv1", "layer4.1.conv2"],
     "vgg13_fpga": [f"features.{i}" for i in (0, 3, 7, 10, 14, 17, 21, 24, 28, 31)]}
+# Figure 03: the U-shift (su) arms, F(6,3) on every conv (PHASE14_LOG 2026-12-01 (later) / 12-03), arm slug part -> label, in
+# drawing order. In 50 QAT epochs sulearned's per-conv su never left its analytic start and sushared's shared one moved 1 bit at
+# 4 of the 64 positions (tests/test_phase14_winograd.py).
+SCALES = {"f63": "pior caso", "f63_sulearned": "aprendido do pior caso", "f63c": "circuito (f63c)",
+          "f63_sushared": "aprendido do circuito", "f63_sucal": "calibrado por conv e posição"}
+SCALE_NETS = ("resnet18_fpga", "vgg13_fpga")
+# Figure 06: the F(6,3) arms of resnet18_fpga / vgg13_fpga by group (one column each)
+CURVE_GROUPS = [("todas as convs, escalas", list(SCALES)),
+                ("metade das convs", ["f63_firsthalf", "f63_lasthalf", "f63_ranked", "f63_firsthalf_f23rest", "f63_ranked_f23rest"]),
+                ("outros arranjos", ["f63_every2", "f63_every3", "f63_laststage", "f63_notlaststage"])]
+# Figure 05: the gate64 records' net names (throughput_64px.csv) that differ from this study's
+GATE64_NAMES = {"alexnet_tv_3x3": "alexnet_k3x3_stride4_3pool3x3_map1_fcdrop_nobn",
+                "vgg16": "vgg16_k3x3_stride1_5pool2x2_map2_fcdrop_bn"}
 
 
 def fp32_top1(logits_npz):
@@ -242,6 +267,241 @@ def fig_placement(df, figs):
     savefig(fig, "02_f63_placement.png", Path(figs))
 
 
+def collect_scales(runs):
+    """One row per (net, SCALES arm) with its test top-1, and each arm's dumped su (convs x 8 x 8) where it dumps one."""
+    rows, su = [], {}
+    for net in SCALE_NETS:
+        for arm in SCALES:
+            summary = runs / f"phase_14_winograd_{arm}_pack/{net}/results/{net}_qat_wino_summary.json"
+            if not summary.exists():
+                continue
+            s = json.loads(summary.read_text())
+            fp32, top1 = fp32_top1(summary.parent / f"{net}_fp32_test_logits.npz"), s["test_eval"]["top1"]
+            cal = [c["su"] for c in s.get("calibration", {}).values() if "su" in c]
+            if cal:
+                su[net, arm] = np.array(cal, dtype=float)
+            m = su.get((net, arm))
+            rows.append(dict(net=net, arm=arm, top1=top1, fp32=fp32, d=top1 - fp32, agreement=s["agreement_fp32_qat_wino_test"],
+                             su_mean=None if m is None else m.mean(), su_min=None if m is None else m.min(),
+                             su_max=None if m is None else m.max()))
+    cols = ["net", "arm", "top1", "fp32", "d", "agreement", "su_mean", "su_min", "su_max"]
+    return pd.DataFrame(rows, columns=cols), su
+
+
+def fig_scales(df, su, figs):
+    """Left: test top-1 of every SCALES arm, per net, FP32 dashed. Right: the su per tile position (8x8): the analytic worst
+    case and the f63c netlist's (from the bridge, skipped without it), and sucal's mean over the convs of each net."""
+    import matplotlib.pyplot as plt
+
+    from ml.plotting import BLUE, NEUTRAL, TEXT_SECONDARY, apply_report_style
+    from scripts.phase11.analyze_geometry import savefig
+
+    apply_report_style()
+    nets = [n for n in SCALE_NETS if (df.net == n).any()]
+    arms = [a for a in SCALES if (df.arm == a).any()]
+    maps = []
+    try:
+        import torch
+
+        from ml.winograd_bridge import import_bridge_module
+        q = import_bridge_module("qat_wino")
+        bt = torch.as_tensor(q.variant_consts("f63")["BT"], dtype=torch.float64)
+        maps += [("pior caso", q.su_from_bt(bt, 9).numpy()), ("circuito (f63c)", q.hw_scales("f63c", "f63")[0])]
+    except (ImportError, FileNotFoundError):  # no bridge here: the calibrated maps only
+        pass
+    maps += [(f"calibrado, {NAMES[n]}\n(média de {len(su[n, 'f63_sucal'])} convs)", su[n, "f63_sucal"].mean(0))
+             for n in nets if (n, "f63_sucal") in su]
+    # printed at \textwidth in the article (figure*): drawn near that size
+    fig = plt.figure(figsize=(7.2, 3.5), layout="constrained")
+    left, right = fig.subfigures(1, 2, width_ratios=[1.2, 1])
+    axes = left.subplots(len(nets), 1, sharex=True, squeeze=False)[:, 0]
+    for ax, net in zip(axes, nets):
+        s = df[df.net == net].set_index("arm").reindex(arms)
+        y = range(len(arms))
+        ax.barh(y, s.top1, color=[NEUTRAL if v < 5 else BLUE for v in s.top1], height=0.65)
+        for i, v in zip(y, s.top1):  # inside a long bar (clear of the FP32 line), past a short one, as in figure 02
+            inside = v > 15
+            ax.text(v - 1.5 if inside else v + 1.5, i, f"{v:.1f}", va="center", ha="right" if inside else "left", fontsize=8,
+                    color="white" if inside else TEXT_SECONDARY)
+        fp32 = s.fp32.mean()
+        ax.axvline(fp32, color=TEXT_SECONDARY, lw=1, ls="--")
+        ax.set_yticks(list(y), [SCALES[a] for a in arms], fontsize=8)
+        ax.set_ylim(len(arms) - 0.5, -0.5)
+        ax.set_title(f"{NAMES[net]} (FP32 {fp32:.1f})", fontsize=9, loc="left")
+        ax.set_xlim(0, 65)
+        ax.tick_params(axis="x", labelsize=8)
+        ax.grid(axis="x", alpha=0.3)
+    axes[-1].set_xlabel("top-1 no teste (%)", fontsize=8)
+    if maps:
+        hm = right.subplots(2, (len(maps) + 1) // 2, squeeze=False).ravel()
+        for ax, (title, m) in zip(hm, maps):
+            im = ax.imshow(m, cmap="Blues", vmin=5, vmax=12)
+            for (i, j), v in np.ndenumerate(m):
+                ax.text(j, i, f"{v:.0f}" if v == round(v) else f"{v:.1f}", ha="center", va="center", fontsize=5,
+                        color="white" if v > 9.5 else "#1a1a1a")
+            ax.set_title(title, fontsize=7.5)
+            ax.set_xticks([])
+            ax.set_yticks([])
+            ax.grid(False)
+        for ax in hm[len(maps):]:
+            ax.set_visible(False)
+        cb = right.colorbar(im, ax=list(hm[:len(maps)]), shrink=0.7)
+        cb.set_label("bits que U desce (su)", fontsize=8)
+        cb.ax.tick_params(labelsize=7)
+    savefig(fig, "03_f63_scales.png", Path(figs))
+
+
+def fig_conv_error(probes, placement, figs):
+    """Own error (1 - cos_clean) of each F(6,3) conv alone, at the start (epoch 0) and the end of QAT, from the firsthalf /
+    lasthalf probes (their union covers every eligible conv, as tests/test_phase14_winograd.py reads RANKED from them);
+    under it, which convs the firsthalf and ranked arms take and their seed-42 test top-1."""
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+
+    from ml.plotting import BLUE, TEXT_SECONDARY, apply_report_style
+    from ml.winograd_bridge import wino_keep
+    from scripts.phase11.analyze_geometry import savefig
+
+    tags = ("firsthalf", "lasthalf", "firsthalfqat", "lasthalfqat")
+    nets = [n for n in ELIGIBLE if all((probes / f"f63_probe_{n}_{t}_s0.json").exists() for t in tags)]
+    if not nets:
+        return
+
+    def errors(net, qat):
+        out = {}
+        for half in ("firsthalf", "lasthalf"):
+            p = json.loads((probes / f"f63_probe_{net}_{half}{'qat' if qat else ''}_s0.json").read_text())
+            out.update({c["name"]: (1 - c["cos_clean"], c["cin"]) for c in p["new"]["f63"]["layers"]})
+        return out
+
+    apply_report_style()
+    light = "#90caf9"
+    picks = [("f63_firsthalf", "1ª metade", "firsthalf"), ("f63_ranked", "menor erro próprio", f"only:{RANKED}")]
+    fig, axes = plt.subplots(2, len(nets), figsize=(7.2, 3.3), sharey="row", squeeze=False, layout="constrained",
+                             width_ratios=[len(ELIGIBLE[n]) + 3 for n in nets], height_ratios=[3, 1])
+    for j, net in enumerate(nets):
+        names = ELIGIBLE[net]
+        start, end = errors(net, False), errors(net, True)
+        x = np.arange(len(names))
+        ax, ax_m = axes[0][j], axes[1][j]
+        ax.bar(x - 0.2, [start[c][0] for c in names], width=0.4, color=light, edgecolor=BLUE, linewidth=0.5)
+        ax.bar(x + 0.2, [end[c][0] for c in names], width=0.4, color=BLUE)
+        ax.set_title(f"{NAMES[net]} ({len(names)} convs)", fontsize=9, loc="left")
+        ax.set_xticks([])
+        ax.set_xlim(-0.7, len(names) + 2.3)
+        ax.grid(axis="y", alpha=0.3)
+        for i, (_, label, mode) in enumerate(picks):
+            keep = wino_keep(names, mode)
+            ax_m.scatter(x, [i] * len(names), marker="s", s=22, linewidths=0.8, edgecolors=BLUE,
+                         facecolors=[BLUE if k in keep else "white" for k in x])
+        for i, (arm, _, _) in enumerate(picks):
+            t = placement[(placement.net == net) & (placement.arm == arm) & (placement.seed == 42)].top1
+            if len(t):
+                ax_m.text(len(names) - 0.2, i, f"{t.iloc[0]:.1f}%", va="center", fontsize=8, color=TEXT_SECONDARY)
+        ax_m.set_xticks(x, [str(start[c][1]) for c in names], fontsize=6.5, rotation=90)
+        ax_m.set_xlim(-0.7, len(names) + 2.3)
+        ax_m.set_ylim(len(picks) - 0.5, -0.5)
+        ax_m.set_xlabel("canais de entrada (entrada → saída)", fontsize=8)
+        ax_m.grid(False)
+        for side in ("top", "right", "bottom", "left"):
+            ax_m.spines[side].set_visible(False)
+        ax_m.tick_params(axis="both", length=0)
+    axes[0][0].set_ylabel("erro próprio\n(1 − cosseno)", fontsize=8)
+    axes[1][0].set_yticks(range(len(picks)), [p[1] for p in picks], fontsize=8)
+    handles = [Patch(facecolor=light, edgecolor=BLUE, label="início do QAT"), Patch(facecolor=BLUE, label="fim do QAT"),
+               Line2D([], [], ls="none", marker="s", mfc=BLUE, mec=BLUE, label="F(6,3) no braço (à direita, top-1 no teste)"),
+               Line2D([], [], ls="none", marker="s", mfc="white", mec=BLUE, label="exata")]
+    fig.legend(handles=handles, loc="outside lower center", frameon=False, fontsize=8, ncols=4)
+    savefig(fig, "04_f63_conv_error.png", Path(figs))
+
+
+def fig_time(df, throughput_csv, figs):
+    """Accuracy cost vs simulated time per tile, 16 nets: x = time per image on the layers all three circuits run, over
+    F(2,3)'s (throughput_64px.csv, 64 px); y = the arm - FP32 (F(2,3), and F(4,3) / F(6,3) with the netlists' calibrated
+    scales). A net whose common layers hold under half of its ops is hollow (alexnet_tv_3x3: 1 of 4 convs, 22%)."""
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+
+    from ml.plotting import AMBER, BLUE, GRID, RED, TEXT_SECONDARY, apply_report_style
+    from scripts.phase11.analyze_geometry import savefig
+
+    t = pd.read_csv(throughput_csv)
+    t["net"] = t.net.replace(GATE64_NAMES)
+    us = t.pivot(index="net", columns="line", values="us_common")
+    rel = us.div(us.f23, axis=0)
+    f23 = t[t.line == "f23"].set_index("net")
+    short = set(f23.index[f23.gop_common < 0.5 * f23.gop_strict])
+    d = df.pivot(index="net", columns="variant", values="d")
+    tiles = [("f23", "f23", "F(2,3)", BLUE), ("f43", "f43c", "F(4,3) calibrado", AMBER), ("f63", "f63c", "F(6,3) calibrado", RED)]
+    nets = [n for n in rel.index if n in d.index]
+    apply_report_style()
+    # printed at 0.86 \textwidth in the article: drawn near that size
+    fig, ax = plt.subplots(figsize=(6.2, 3.6), layout="constrained")
+    ax.axhline(0, color=TEXT_SECONDARY, lw=0.8)
+    ax.axvline(1, color=TEXT_SECONDARY, lw=0.8, ls=":")
+    for n in nets:
+        ax.plot([rel.loc[n, l] for l, *_ in tiles], [d.loc[n, v] for _, v, *_ in tiles], color=GRID, lw=0.8, zorder=1)
+    for line, v, label, color in tiles:
+        xs, ys = rel.loc[nets, line], d.loc[nets, v]
+        hollow = [n in short for n in nets]
+        ax.scatter(xs, ys, s=26, zorder=3, linewidths=1, edgecolors=color,
+                   facecolors=["none" if h else color for h in hollow])
+        ax.scatter(xs.median(), ys.median(), s=110, marker="D", color=color, edgecolors="#1a1a1a", linewidths=1, zorder=4)
+    ax.set_xlabel("tempo por imagem ÷ o do F(2,3) (camadas que os três circuitos executam, 64 px)", fontsize=8.5)
+    ax.set_ylabel("simulação − FP32 (p.p.)", fontsize=8.5)
+    ax.tick_params(labelsize=8)
+    ax.grid(alpha=0.3)
+    handles = [Line2D([], [], ls="none", marker="o", color=c, label=lab) for _, _, lab, c in tiles]
+    handles.append(Line2D([], [], ls="none", marker="D", mfc="white", mec="#1a1a1a", ms=7, label="mediana das 16 redes"))
+    if short:
+        handles.append(Line2D([], [], ls="none", marker="o", mfc="none", mec=TEXT_SECONDARY,
+                              label="parte comum com menos da metade das ops"))
+    fig.legend(handles=handles, loc="outside lower center", frameon=False, fontsize=8, ncols=3)
+    savefig(fig, "05_accuracy_vs_time.png", Path(figs))
+
+
+def fig_qat_curves(runs, figs):
+    """Validation top-1 per QAT epoch of every F(6,3) arm at seed 42 on resnet18_fpga / vgg13_fpga, one column per group."""
+    import matplotlib.pyplot as plt
+
+    from ml.plotting import PALETTE, apply_report_style
+    from scripts.phase11.analyze_geometry import savefig
+
+    label = {**{a: PLACEMENT[a][0] for a in PLACEMENT}, **SCALES}
+    hist = {}
+    for net in SCALE_NETS:
+        for _, arms in CURVE_GROUPS:
+            for arm in arms:
+                p = runs / f"phase_14_winograd_{arm}_pack/{net}/results/{net}_qat_wino_summary.json"
+                v = json.loads(p.read_text()).get("fit", {}).get("history", {}).get("val_acc") if p.exists() else None
+                if v:
+                    hist[net, arm] = v
+    if not hist:
+        return
+    apply_report_style()
+    # printed at \textwidth in the article's appendix (figure*): drawn near that size
+    fig, axes = plt.subplots(len(SCALE_NETS), len(CURVE_GROUPS), figsize=(7.2, 4.6), sharex=True, sharey=True,
+                             squeeze=False, layout="constrained")
+    for i, net in enumerate(SCALE_NETS):
+        for j, (title, arms) in enumerate(CURVE_GROUPS):
+            ax = axes[i][j]
+            for k, arm in enumerate(arms):
+                if (net, arm) in hist:
+                    v = hist[net, arm]
+                    ax.plot(range(1, len(v) + 1), v, color=PALETTE[k % len(PALETTE)], lw=1.2, label=label[arm])
+            ax.grid(alpha=0.3)
+            ax.tick_params(labelsize=8)
+            if i == 0:
+                ax.set_title(title, fontsize=9)
+            if j == 0:
+                ax.set_ylabel(f"{NAMES[net]}\ntop-1 na validação (%)", fontsize=8)
+            if i == len(SCALE_NETS) - 1:
+                ax.set_xlabel("época do QAT", fontsize=8)
+                ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.3), frameon=False, fontsize=7, ncols=1)
+    savefig(fig, "06_f63_qat_curves.png", Path(figs))
+
+
 def main(runs=DEFAULT_RUNS, out=DEFAULT_OUT, figs=DEFAULT_FIGS):
     df = collect(Path(runs))
     if df.empty:
@@ -259,6 +519,14 @@ def main(runs=DEFAULT_RUNS, out=DEFAULT_OUT, figs=DEFAULT_FIGS):
     if len(p):
         p.round(4).to_csv(out / "placement.csv", index=False)
         fig_placement(p, figs)
+        fig_conv_error(out, p, figs)
+    sc, su = collect_scales(Path(runs))
+    if len(sc):
+        sc.round(4).to_csv(out / "su_arms.csv", index=False)
+        fig_scales(sc, su, figs)
+    if (out / "throughput_64px.csv").exists():
+        fig_time(df, out / "throughput_64px.csv", figs)
+    fig_qat_curves(Path(runs), figs)
 
 
 if __name__ == "__main__":

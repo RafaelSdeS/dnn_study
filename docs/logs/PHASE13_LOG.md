@@ -575,3 +575,8 @@ the runs are in.
   copies deleted). By hand in the two free QOS normal slots, `--slurm tupi_beagle`: FireBypass s43 842555 (running on beagle), Fire s43
   842556; FireBypass s44, Fire s44, FinalBottleneckResidual s43 / s44 at the head of `~/queue_optional.txt`, ahead of the 4 KD lines
   left (`phase_15_kd_hard_seed43/44`).
+- 2026-12-03: FireBypass s43 in (842555, beagle 1080 Ti, 15.3 h FP32 + 2.0 h QAT, git 01a7c48, best FP32 epoch 489 of 500):
+  test FP32 55.58, QAT 55.52, INT8 55.46 (agreement QAT-INT8 0.984); seed 42 had 55.19 / 55.27. Synced (run dir +
+  `aggregates/phase_13_families_seed43_comparison.csv`, md5 = PCAD's). No contrast yet: the bypass rule needs Fire at the same
+  seed (842556, beagle, ~epoch 240 of 500 at 09:30) and the 4 runs still at the head of `~/queue_optional.txt`; the 3-seed table
+  waits for all six. `hybrids` / `bottleneck_fire` outputs unchanged (FireBypass is not one of their cells).

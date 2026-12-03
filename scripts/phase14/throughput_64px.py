@@ -1,8 +1,10 @@
 """Simulated 64 px throughput of the 16 nets on the Winograd-FPGA accelerator (PHASE14_LOG 2026-12-02).
 
-Reads the sibling repo (`ml.winograd_bridge.bridge_root()`): the 48 bit-exact records of its `run_gate64.sh`
-(`results_gate64/<netlist>/<net>.json`, xsim, `--pad-wpr`) and their GOPS at the verified Fmax from its
-`gops_por_rede.py --build --out results_gate64/gops_por_rede_64.csv` (Fmax rule and guards are the sibling's).
+Reads `results/phase_14_winograd_numerics/gate64/`: a copy (md5-checked, 2026-12-03) of the sibling's unversioned
+`scripts/avaliacao_redes/results_gate64/` -- the 48 bit-exact records of its `run_gate64.sh` (2026-12-01 17:00 -> 12-02 04:36;
+`<netlist>/<net>.json`, xsim, `--pad-wpr`) and their GOPS at the verified Fmax from its
+`gops_por_rede.py --build --out results_gate64/gops_por_rede_64.csv` (Fmax rule and guards are the sibling's; f43v3 170.94 MHz).
+The run's logs stay in the sibling (`logs_gate64/`).
 Writes `results/phase_14_winograd_numerics/throughput_64px.csv`: one row per net x line, over the layers the line
 covers, and again over the layers all three lines cover (F(6,3) drops the layers whose output is under its tile).
 Strict ops = 2 * 9 * out^2 * c_out * n_ic per layer, which adds up to the record's `gop_strict`.
@@ -15,9 +17,8 @@ import csv
 import json
 from pathlib import Path
 
-from ml.winograd_bridge import bridge_root
-
 NETLIST = {"f23": "f23", "f43": "f43v3", "f63": "f63c"}   # line -> calibrated netlist the gate ran
+GATE64 = Path("results/phase_14_winograd_numerics/gate64")
 OUT = Path("results/phase_14_winograd_numerics/throughput_64px.csv")
 
 
@@ -26,11 +27,11 @@ def gop(layers) -> float:
 
 
 def rows(root: Path) -> list[dict]:
-    gops = {(r["rede"], r["linha"]): r for r in csv.DictReader(open(root / "results_gate64/gops_por_rede_64.csv"))}
+    gops = {(r["rede"], r["linha"]): r for r in csv.DictReader(open(root / "gops_por_rede_64.csv"))}
     nets = sorted({n for n, _ in gops})
     out = []
     for net in nets:
-        rec = {l: json.loads((root / "results_gate64" / nl / f"{net}.json").read_text()) for l, nl in NETLIST.items()}
+        rec = {l: json.loads((root / nl / f"{net}.json").read_text()) for l, nl in NETLIST.items()}
         common = set.intersection(*({x["camada"] for x in r["layers"]} for r in rec.values()))
         for line, r in rec.items():
             g = gops[(net, line)]
@@ -50,7 +51,7 @@ def rows(root: Path) -> list[dict]:
 
 
 def main() -> None:
-    rs = rows(bridge_root())
+    rs = rows(GATE64)
     with open(OUT, "w", newline="") as f:
         w = csv.DictWriter(f, list(rs[0]))
         w.writeheader()

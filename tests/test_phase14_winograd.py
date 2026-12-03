@@ -250,3 +250,28 @@ def test_su_mode_reaches_the_convs_and_pairs_with_hw_params(tmp_path):
     for bad in (dict(su_mode="shared_learned"), dict(su_mode="layer_cal", hw_params="f63c")):
         with pytest.raises(ValueError):
             load(**bad)
+
+
+def test_learned_su_arms_barely_moved():
+    """The learned U-shift arms (PHASE14_LOG 2026-12-03), 50 QAT epochs at lr 1e-4: sulearned's per-conv su never left its
+    analytic start (`su_from_bt`, u_w 9), so it is the worst-case arm again; sushared's one su for the net moved 1 bit at 4 of
+    the 64 tile positions off the f63c netlist's SU_FLAT, the same in every conv -- what the article and figure 03 say."""
+    from pathlib import Path
+
+    import pytest
+    import torch
+
+    from ml.winograd_bridge import bridge_root, import_bridge_module
+    if not (bridge_root() / "qat_wino.py").exists():
+        pytest.skip("Winograd-FPGA bridge not found (WINOGRAD_FPGA_ROOT)")
+    q = import_bridge_module("qat_wino")
+    start = {"sulearned": q.su_from_bt(torch.as_tensor(q.variant_consts("f63")["BT"], dtype=torch.float64), 9).numpy(),
+             "sushared": q.hw_scales("f63c", "f63")[0]}
+    runs = Path(__file__).resolve().parents[1] / "outputs/pcad"
+    for arm, su0 in start.items():
+        for net in wn.SCALE_NETS:
+            s = json.loads((runs / f"phase_14_winograd_f63_{arm}_pack/{net}/results/{net}_qat_wino_summary.json").read_text())
+            su = np.array([c["su"] for c in s["calibration"].values()])
+            assert len(su) == len(wn.ELIGIBLE[net]) and (su == su[0]).all(), (arm, net)
+            moved = su[0] - su0
+            assert np.abs(moved).max() <= 1 and np.count_nonzero(moved) == {"sulearned": 0, "sushared": 4}[arm], (arm, net)
