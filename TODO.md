@@ -404,7 +404,8 @@ Status: `results/phase_11_geometry_analysis/design_status.csv`; findings: `docs/
 
 ## Papers
 
-- [ ] (2026-12-02, a recommendation, not decided) Split the project into three ~8-10 page papers, in this order: 1. the cost of
+- [ ] (decided by the user 2026-12-03; not started) Split the project into three ~8-10 page papers, reusing `report/ic_report/`
+  and the rest of the project where it does not depend on the old protocol (PAPERS_PLAN "O que se aproveita"), in this order: 1. the cost of
   restricting the kernel (Phases 11 + 12, ready); 2. packed Winograd on the FPGA, accuracy and throughput per tile (Phase 14, ready:
   the su / ranked arms came in 2026-12-03); 3. recovering the loss with small kernels (Phase 13 + families + Phase 15, waits for the family seeds and
   the KD runs). Rationale, what each takes and what stays out: `docs/plans/PAPERS_PLAN.md`.
