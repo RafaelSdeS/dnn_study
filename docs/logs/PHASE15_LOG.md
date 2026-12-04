@@ -44,3 +44,4 @@ the kernel**; otherwise = none resolvable at 3 seeds. Per kind, on FP32 and on I
   Priority: soft s42 842546 (2x2) / 842547 (3x3), soft s43 842548 / 842549, soft s44 842550 / 842551, hard s42 842552 / 842553.
   The other 4 (`phase_15_kd_hard_seed43/44`) wait in `~/queue_optional.txt` behind the 4 Phase 13 family seed lines put at its head
   (user, PHASE13_LOG "2026-12-02").
+- 2026-12-04: soft s42 running (842546 2x2 on tupi5 since 01:11, 842547 3x3 on tupi3 since 04:29); 842548-842553 pending on Priority.

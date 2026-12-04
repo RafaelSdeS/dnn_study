@@ -580,3 +580,11 @@ the runs are in.
   `aggregates/phase_13_families_seed43_comparison.csv`, md5 = PCAD's). No contrast yet: the bypass rule needs Fire at the same
   seed (842556, beagle, ~epoch 240 of 500 at 09:30) and the 4 runs still at the head of `~/queue_optional.txt`; the 3-seed table
   waits for all six. `hybrids` / `bottleneck_fire` outputs unchanged (FireBypass is not one of their cells).
+- 2026-12-04: **Fire s43 in (842556, beagle, 16:35 wall, git 5ef85f2, best FP32 epoch 458): 54.77 FP32 / 54.76 QAT / 54.74 INT8,
+  so FireBypass - Fire at seed 43 is +0.81 FP32 / +0.72 INT8 (seed 42 +0.62 / +0.83): positive in 2 of 2; the verdict waits for seed
+  44.** Synced (run dir with `qat_alexnet_fire.pth.gz`, added with `git add --sparse`; PCAD's `aggregates/phase_13_families_seed43_comparison.csv`
+  now has both rows; md5 = PCAD's). `bottleneck_fire` rerun: Fire's seed 43 is a dot beside `k3x3fire` in figure 01 (`all_runs.csv`
+  +1 row; contrasts unchanged, the 5-conv 3x3 body has seed 42 only); runs_index +1; cross_phase unchanged. The article's text and
+  `tab:blocos` wait for the 3-seed verdict. Queue: the other 4 (FireBypass / Fire s44, FinalBottleneckResidual s43 / s44) sit at the
+  head of `~/queue_optional.txt`, but the feeder's MAX 8 is filled by the 8 Phase 15 KD jobs (842546-842553), so they enter only as
+  those finish; two QOS normal slots (cap 10) are free since 842556 ended.

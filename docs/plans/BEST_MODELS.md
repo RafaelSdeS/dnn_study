@@ -168,10 +168,11 @@ figures 02, 11, 14 and 16.
 
 ### What is not established yet
 
-- **Out on PCAD (2026-12-02):** Phase 14's `sulearned` / `sushared` and `ranked` / `ranked_f23rest` arms (resnet18 / vgg13, QOS
-  short), Phase 15's 12 distillation runs (PHASE15_LOG) and Phase 13's seeds 43 / 44 of FireBypass, Fire and FinalBottleneckResidual
-  (`phase_13_families_seed43/44`, PHASE13_LOG "2026-12-02": do the bypass's +0.6 pp and the best-accuracy-per-parameter pick below
-  hold at 3 seeds?). Done and synced: Phase 14's `sucal` arm (2026-12-02); Phase 11 FC + BN seeds 43 / 44, Phase 14's calibrated arms `f43c` / `f63c` and all its placement arms (`every2`, `firsthalf`, `lasthalf` and the six-arm wave; PHASE14_LOG "2026-11-30"). Done: the FC-head width control (6 of 6) and the one-machine latency re-evaluation of the
+- **Out on PCAD (2026-12-04):** Phase 15's 12 distillation runs (PHASE15_LOG; 2 running) and 4 of Phase 13's seeds 43 / 44 of
+  FireBypass, Fire and FinalBottleneckResidual (`phase_13_families_seed43/44`, PHASE13_LOG "2026-12-02": do the bypass's +0.6 pp and
+  the best-accuracy-per-parameter pick below hold at 3 seeds? Seed 43 of FireBypass / Fire is in: +0.81 / +0.72 pp, 2 of 2
+  positive). Done and synced: Phase 14's `sucal` arm (2026-12-02), `sulearned` / `sushared` and `ranked` / `ranked_f23rest`
+  (2026-12-03); Phase 11 FC + BN seeds 43 / 44, Phase 14's calibrated arms `f43c` / `f63c` and all its placement arms (`every2`, `firsthalf`, `lasthalf` and the six-arm wave; PHASE14_LOG "2026-11-30"). Done: the FC-head width control (6 of 6) and the one-machine latency re-evaluation of the
   Phase 11 cells (RTX 4090 / i9-14900KF, synced 2026-11-17; batch 1: GPU latency does not follow MACs, Spearman 0.0 over 82 nets; INT8 on the
   CPU is slower than FP32 in 75 of 82, median 2.9x, but faster batched in 82 of 82). Phase 13 (do two convs per stage, a residual skip, an 11×11
   conv1 and conv1 stride 1 add up?, `docs/logs/PHASE13_LOG.md`): 18 of 18 at seed 42 (the last, `k11-2residual` stride 1: 60.48 FP32 / 60.85 INT8, 954 M MACs, PCAD job 835178).

@@ -365,7 +365,7 @@ Status: `results/phase_11_geometry_analysis/design_status.csv`; findings: `docs/
 - ✅ Seeds 43 / 44 of `alexnet_k11-2residual_stride1_2pool2x2_map16_gap_bn`, synced 2026-11-16: 60.53 / 60.75 over 3 seeds, tied with the two all-2x2 nets (article, BEST_MODELS, PHASE13_LOG "2026-11-16"). History: (2026-11-11, the third net tied with the two best at seed 42;
   added to `phase_13_hybrids_seed43/44.yaml`), in `~/queue_followups.txt` (s43 = 836175). When in: sync, `scripts.phase13.hybrids`, the
   article's "As melhores redes", the "Poucas seeds" limitation, `docs/plans/BEST_MODELS.md`.
-- The July deck (`presentation/2026-07_fases_1-4/`) covers Phases 1-4; the 2026-12-02 talk (`presentation/2026-12_fases_11-14/slides.tex`, beamer, 14 pages) presents the article's methodology and results without a per-phase breakdown. The Narrativa / `proximos` slide are not in this repo -- update those where they live.
+- The July deck (`presentation/2026-07_fases_1-4/`) covers Phases 1-4; the 2026-12-15 talk (moved from 2026-12-02; `presentation/2026-12_fases_11-14/slides.tex`, beamer, 15 pages) presents the article's methodology and results without a per-phase breakdown. The Narrativa / `proximos` slide are not in this repo -- update those where they live.
 
 ## Phase 14 — Winograd numerics on the one recipe (`docs/logs/PHASE14_LOG.md`)
 
@@ -439,11 +439,11 @@ Open, if wanted (none planned):
 - ✅ (2026-12-03, same entry: ranked - firsthalf -0.96 / -3.57 pp, f23rest -1.30 / -0.42; no net past +2, no seeds 43 / 44, the
   front stops; figures 02 / 04, article) A search over which convs take F(6,3): the half with the least own error
   (`phase_14_winograd_f63_ranked{,_f23rest}_pack`, 4 QATs).
-- ⏳ (2026-12-03: 0 of 12 done; 842546-842553 pending on Priority since 12-02 (all six tupi nodes held by other users), the 4
+- ⏳ (2026-12-04: 0 of 12 done; soft s42 842546 / 842547 running since 12-04, 842548-842553 pending on Priority, the 4
   `kd_hard_seed43/44` in `~/queue_optional.txt`; `docs/logs/PHASE15_LOG.md`) Distillation on the 2x2 FC nets, soft and hard,
   with the 3x3 self-distillation control: `phase_15_kd_{soft,hard}{,_seed43,_seed44}` (12 runs, ~100-150 GPU-h).
-- ⏳ (2026-12-03: 1 of 6 in -- FireBypass s43 55.58 / 55.46; Fire s43 842556 running on beagle; 4 at the head of
-  `~/queue_optional.txt`; rules in PHASE13_LOG "2026-12-02") Seeds 43 / 44 of FireBypass, Fire and FinalBottleneckResidual
+- ⏳ (2026-12-04: 2 of 6 in -- seed 43 FireBypass 55.58 / Fire 54.77 FP32, bypass +0.81 / +0.72 pp, 2 of 2 positive; 4 at the head
+  of `~/queue_optional.txt`, behind the 8 KD jobs that fill its MAX 8; rules in PHASE13_LOG "2026-12-02") Seeds 43 / 44 of FireBypass, Fire and FinalBottleneckResidual
   (`phase_13_families_seed43/44`, 6 runs, ~40 GPU-h, `--slurm tupi_beagle`, ahead of the KD runs not yet submitted): is the
   bypass's +0.6 pp real, and does the best-accuracy-per-parameter pick hold at 3 seeds?
 - [ ] Lower priority, they change the recipe or have little to do with the kernel question: ghost modules, channel shuffle,

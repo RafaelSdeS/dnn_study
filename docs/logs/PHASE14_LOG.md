@@ -671,3 +671,8 @@ split. The user asked for everything on one recipe, so this phase reruns them on
     The coverage the note flags (6 nets where the lines run different layers) is the one this entry's 2026-12-02 bullet lists and
     the CSV's `*_common` columns handle; the article said "five nets" and missed alexnet_tv_3x3, where F(4,3) and F(6,3) drop 3
     of 4 convs (3 px outputs) and the common part is 22% of the ops: fixed in the article, and figure 05 draws that net hollow.
+- 2026-12-04: `sucal` runs with `hw_params: None` (its resolved_config): the analytic sv and the worst-case scales everywhere but
+  su (and the align recomputed from it). So `f63` (0.56 / 0.48) and `sucal` (55.19 / 53.45) differ in su alone: **the worst-case
+  analytic su by itself collapses F(6,3)**, and the netlist's sv adds nothing resolvable once su is calibrated (sucal vs f63c
+  +0.53 / -0.33). This settles the caveat of the 2026-12-03 bullet ("f63c also changes sv"). Article: one sentence in the U-scale
+  paragraph.

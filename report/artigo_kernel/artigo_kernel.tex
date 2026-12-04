@@ -8,7 +8,7 @@
 % 2 tipos de CPU) entraram em 2026-11-24, o braço com F(6,3) em uma convolução a cada duas (ResNet-18 e VGG-13, QAT) em 2026-11-28 e o braço com o
 % mesmo número de convoluções F(6,3) em sequência, nas primeiras convoluções da rede, em 2026-11-29; os outros sete arranjos de posição (14 QATs,
 % rodados em 2026-11-29) em 2026-11-30. Os braços que mudam a escala de U e os que escolhem as convoluções pelo erro próprio (ResNet-18 e
-% VGG-13, 10 QATs) entraram em 2026-12-03.
+% VGG-13, 10 QATs) entraram em 2026-12-03; a frase sobre o colapso vir só do deslocamento de U (o calibrado mantém as outras escalas de pior caso), em 2026-12-04.
 \documentclass[conference]{IEEEtran}
 \IEEEoverridecommandlockouts
 \renewcommand{\figurename}{Figura}
@@ -943,7 +943,9 @@ aprendido por convolução, a partir do de pior caso; e aprendido para a rede to
 (7,6 em média) e chega a 55,19\% e 53,45\%; o aprendido para a rede toda mudou 1 bit em 4 das 64 posições e chega a 55,36\% e 53,60\%, contra
 54,66\% e 53,78\% com o do circuito. As diferenças ficam abaixo de 0,7 p.p., menores que a variação entre seeds que medimos nas duas metades
 (até 1,8 p.p.). Já o aprendido por convolução não saiu do ponto de partida com a taxa de aprendizado do QAT e fica no acaso, como a escala de pior
-caso. Mudar a escala de U, portanto, não reduz o que o F(6,3) ainda custa com as escalas do circuito.
+caso. Mudar a escala de U, portanto, não reduz o que o F(6,3) ainda custa com as escalas do circuito. Como o calibrado mantém todas as outras
+escalas de pior caso, ele mostra também que \textbf{o colapso vem só do deslocamento de U}: com o deslocamento de pior caso e as mesmas outras escalas,
+as duas redes ficam no acaso (0,56\% e 0,48\%).
 
 \begin{figure*}[!t]
 \centering
