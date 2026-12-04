@@ -1,4 +1,4 @@
-% Apresentação de progresso, 02/12/2026: metodologia e resultados do estudo de kernels (artigo report/artigo_kernel/).
+% Apresentação de progresso, 15/12/2026 (adiada de 02/12): metodologia e resultados do estudo de kernels (artigo report/artigo_kernel/).
 % Público: conhece redes neurais e hardware, não as arquiteturas específicas. 15 páginas (as da de julho mais as figuras pedidas).
 % Números: report/artigo_kernel/artigo_kernel.tex e results/phase_13_*/all_runs.csv.
 % Figuras lidas direto de results/figures_generated/ (sem cópias); trims iguais aos do artigo.
@@ -39,7 +39,7 @@
 \title{Restrição do Tamanho de Kernel em CNNs e Sua Eficiência}
 \subtitle{Apresentação de progresso}
 \author{Rafael Silva de Souza}
-\date{2 de dezembro de 2026}
+\date{15 de dezembro de 2026}
 
 \begin{document}
 
@@ -187,14 +187,14 @@
 
 \begin{frame}{Winograd no Acelerador}
   \centering
-  \includegraphics[height=0.65\textheight]{phase_14_winograd_numerics/01_winograd_numerics.png}
-  \nota{Cada linha é uma rede. Círculos vazados: escalas do ponto fixo calibradas. Sem calibrar, o F(6,3) leva redes profundas ao acaso.}
+  \includegraphics[height=0.6\textheight]{phase_14_winograd_numerics/01_winograd_numerics.png}
+  \nota{Cada linha é uma rede. Círculos vazados: escalas do ponto fixo calibradas. Sem calibrar, o F(6,3) leva redes profundas ao acaso; calibrar só o deslocamento da entrada transformada já evita isso.}
 \end{frame}
 
 \begin{frame}{Onde Ficam as Convs F(6,3)?}
   \centering
-  \includegraphics[width=0.81\textwidth,height=0.62\textheight,keepaspectratio]{phase_14_winograd_numerics/02_f63_placement.png}
-  \nota{Sem calibrar, F(6,3) em todas leva ao acaso. Em parte das convs, pesam quantas e onde (ResNet-18: a 2ª metade custa mais).}
+  \includegraphics[width=0.81\textwidth,height=0.57\textheight,keepaspectratio]{phase_14_winograd_numerics/02_f63_placement.png}
+  \nota{Sem calibrar, F(6,3) em todas leva ao acaso. Em parte das convs, pesam quantas e onde (ResNet-18: a 2ª metade custa mais). Escolher as convs pelo menor erro de cada uma sozinha não ajuda.}
 \end{frame}
 
 \begin{frame}{Conclusões}
@@ -205,7 +205,7 @@
     \item INT8 é de graça; no acelerador, F(2,3) também. Tiles maiores precisam de escalas calibradas
   \end{itemize}
   \bigskip
-  \textbf{Próximos passos:} submeter o artigo e entender por que, na ResNet-18, o F(6,3) custa mais no fim da rede, com mais seeds.
+  \textbf{Próximos passos:} submeter o artigo; entender por que, na ResNet-18, o F(6,3) custa mais no fim da rede; testar se destilar de uma rede 3\by3 recupera a perda do 2\by2 com FC (treinos em andamento).
 \end{frame}
 
 \begin{frame}{Referências}
