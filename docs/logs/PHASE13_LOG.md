@@ -587,4 +587,6 @@ the runs are in.
   +1 row; contrasts unchanged, the 5-conv 3x3 body has seed 42 only); runs_index +1; cross_phase unchanged. The article's text and
   `tab:blocos` wait for the 3-seed verdict. Queue: the other 4 (FireBypass / Fire s44, FinalBottleneckResidual s43 / s44) sit at the
   head of `~/queue_optional.txt`, but the feeder's MAX 8 is filled by the 8 Phase 15 KD jobs (842546-842553), so they enter only as
-  those finish; two QOS normal slots (cap 10) are free since 842556 ended.
+  those finish; two QOS normal slots (cap 10) are free since 842556 ended. Later the same day the feeder submitted FireBypass s44
+  (843085, beagle, 09:28) into the slot KD 842547 freed; Fire s44 and FinalBottleneckResidual s43 / s44 still wait (user: no hand
+  submissions).

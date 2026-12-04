@@ -45,3 +45,10 @@ the kernel**; otherwise = none resolvable at 3 seeds. Per kind, on FP32 and on I
   The other 4 (`phase_15_kd_hard_seed43/44`) wait in `~/queue_optional.txt` behind the 4 Phase 13 family seed lines put at its head
   (user, PHASE13_LOG "2026-12-02").
 - 2026-12-04: soft s42 running (842546 2x2 on tupi5 since 01:11, 842547 3x3 on tupi3 since 04:29); 842548-842553 pending on Priority.
+- 2026-12-04 (later): **1 of 12 in: the 3x3 self-distillation control, soft, seed 42 (842547, tupi3, 4:58, best FP32 epoch 418 of
+  500, not early-best): 52.43 FP32 / 53.15 QAT / 53.19 INT8, vs the same cell undistilled (`phase_11_kernel_head_bn`, seed 42)
+  50.75 / 50.58 / 50.62: gain(3x3) = +1.68 FP32 / +2.57 INT8.** Soft KD from the same-seed 3x3 teacher already lifts the 3x3 FC
+  student itself, so the 2x2's gain has to beat this by 0.8 pp to count as closing the 2x2 gap. No gap-closed number yet: the 2x2
+  student at seed 42 (842546) is still running. Synced (run dir with its `qat_*.pth.gz`, added with `git add --sparse`, and
+  `aggregates/phase_15_kd_soft_comparison.csv`, new on the laptop; md5 = PCAD's); runs_index +1; cross_phase unchanged.
+  The slot it freed went to the feeder's next line, FireBypass s44 (843085, beagle, PHASE13_LOG).

@@ -168,7 +168,7 @@ figures 02, 11, 14 and 16.
 
 ### What is not established yet
 
-- **Out on PCAD (2026-12-04):** Phase 15's 12 distillation runs (PHASE15_LOG; 2 running) and 4 of Phase 13's seeds 43 / 44 of
+- **Out on PCAD (2026-12-04):** Phase 15's 12 distillation runs (PHASE15_LOG; 1 of 12 in: the soft 3x3 control at seed 42 gains +1.68 pp FP32 over the undistilled cell) and 4 of Phase 13's seeds 43 / 44 of
   FireBypass, Fire and FinalBottleneckResidual (`phase_13_families_seed43/44`, PHASE13_LOG "2026-12-02": do the bypass's +0.6 pp and
   the best-accuracy-per-parameter pick below hold at 3 seeds? Seed 43 of FireBypass / Fire is in: +0.81 / +0.72 pp, 2 of 2
   positive). Done and synced: Phase 14's `sucal` arm (2026-12-02), `sulearned` / `sushared` and `ranked` / `ranked_f23rest`
