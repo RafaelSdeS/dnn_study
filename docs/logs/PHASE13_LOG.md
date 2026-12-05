@@ -590,3 +590,9 @@ the runs are in.
   those finish; two QOS normal slots (cap 10) are free since 842556 ended. Later the same day the feeder submitted FireBypass s44
   (843085, beagle, 09:28) into the slot KD 842547 freed; Fire s44 and FinalBottleneckResidual s43 / s44 still wait (user: no hand
   submissions).
+- 2026-12-05: FireBypass s44 in (843085, beagle, 16:24 wall, git 5ef85f2, best FP32 epoch 484 of 500, QAT best 34 of 50): 55.41
+  FP32 / 55.20 QAT / 55.17 INT8 (agreement QAT-INT8 0.984); seeds 42 / 43 had 55.19 / 55.58 FP32. No contrast yet: Fire s44
+  (843098, beagle) is at FP32 epoch 221 of 500 (~112 s/epoch, in around 19:00). FinalBottleneckResidual s43 (843296, tupi2) runs
+  at epoch 76 of 500; its s44 (843333) is pending. Synced (run dir with `qat_alexnet_fire_bypass.pth.gz`, added with
+  `git add --sparse`, and `aggregates/phase_13_families_seed44_comparison.csv`, new on the laptop; md5 = PCAD's); runs_index +1;
+  `bottleneck_fire` rerun, outputs unchanged (FireBypass is not one of its cells); cross_phase unchanged.

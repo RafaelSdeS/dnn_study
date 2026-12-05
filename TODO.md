@@ -439,11 +439,13 @@ Open, if wanted (none planned):
 - ✅ (2026-12-03, same entry: ranked - firsthalf -0.96 / -3.57 pp, f23rest -1.30 / -0.42; no net past +2, no seeds 43 / 44, the
   front stops; figures 02 / 04, article) A search over which convs take F(6,3): the half with the least own error
   (`phase_14_winograd_f63_ranked{,_f23rest}_pack`, 4 QATs).
-- ⏳ (2026-12-04: 1 of 12 done -- soft s42 3x3 control +1.68 pp FP32 over the undistilled cell; 842546 (soft s42 2x2) running, 842548-842553 pending on Priority, the 4
-  `kd_hard_seed43/44` in `~/queue_optional.txt`; `docs/logs/PHASE15_LOG.md`) Distillation on the 2x2 FC nets, soft and hard,
+- ⏳ (2026-12-05: 5 of 12 done -- soft KD, gap closed +2.90 / +2.97 pp FP32 (+2.26 / +2.29 INT8) at seeds 42 / 43, past the rule's
+  0.8; the verdict waits for the s44 3x3 control (842551, in QAT); hard s42 842552 / 842553 running, hard s43 843381 / 843388 pending, hard s44
+  in `~/queue_optional.txt`; `docs/logs/PHASE15_LOG.md` "2026-12-05") Distillation on the 2x2 FC nets, soft and hard,
   with the 3x3 self-distillation control: `phase_15_kd_{soft,hard}{,_seed43,_seed44}` (12 runs, ~100-150 GPU-h).
-- ⏳ (2026-12-04: 2 of 6 in -- seed 43 FireBypass 55.58 / Fire 54.77 FP32, bypass +0.81 / +0.72 pp, 2 of 2 positive; 4 at the head
-  of `~/queue_optional.txt`, behind the 8 KD jobs that fill its MAX 8; rules in PHASE13_LOG "2026-12-02") Seeds 43 / 44 of FireBypass, Fire and FinalBottleneckResidual
+- ⏳ (2026-12-05: 3 of 6 in -- seed 43 FireBypass 55.58 / Fire 54.77 FP32, bypass +0.81 / +0.72 pp, 2 of 2 positive; FireBypass s44
+  55.41, Fire s44 843098 running on beagle (epoch 221 of 500), FinalBottleneckResidual s43 843296 running, s44 843333 pending;
+  rules in PHASE13_LOG "2026-12-02") Seeds 43 / 44 of FireBypass, Fire and FinalBottleneckResidual
   (`phase_13_families_seed43/44`, 6 runs, ~40 GPU-h, `--slurm tupi_beagle`, ahead of the KD runs not yet submitted): is the
   bypass's +0.6 pp real, and does the best-accuracy-per-parameter pick hold at 3 seeds?
 - [ ] Lower priority, they change the recipe or have little to do with the kernel question: ghost modules, channel shuffle,

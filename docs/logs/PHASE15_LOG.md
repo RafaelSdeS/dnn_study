@@ -52,3 +52,23 @@ the kernel**; otherwise = none resolvable at 3 seeds. Per kind, on FP32 and on I
   student at seed 42 (842546) is still running. Synced (run dir with its `qat_*.pth.gz`, added with `git add --sparse`, and
   `aggregates/phase_15_kd_soft_comparison.csv`, new on the laptop; md5 = PCAD's); runs_index +1; cross_phase unchanged.
   The slot it freed went to the feeder's next line, FireBypass s44 (843085, beagle, PHASE13_LOG).
+- 2026-12-05: **5 of 12 in; soft KD closes ~3 pp of the 2x2 gap at the 2 seeds with both students.** New: soft s42 2x2 (842546,
+  tupi5, 11:38 wall vs ~5 h for the same run on tupi3), soft s43 2x2 / 3x3 (842548 / 842549), soft s44 2x2 (842550), all tupi
+  4090s, git 5ef85f2, no early-best FP32 (best epochs 418-489 of 500); agreement QAT-INT8 0.99 each. Test top-1 FP32 / INT8, gain
+  = the distilled student - the same cell undistilled (`phase_11_kernel_head_bn{,_seed43,_seed44}`):
+
+  | seed | 2x2 KD | gain(2x2) | 3x3 KD | gain(3x3) | gap closed | 3x3 - 2x2, undistilled -> distilled |
+  |---|---|---|---|---|---|---|
+  | 42 | 50.26 / 50.50 | +4.58 / +4.83 | 52.43 / 53.19 | +1.68 / +2.57 | **+2.90 / +2.26** | 5.07 -> 2.17 / 4.95 -> 2.69 |
+  | 43 | 50.22 / 50.50 | +4.45 / +4.53 | 52.04 / 52.55 | +1.48 / +2.24 | **+2.97 / +2.29** | 4.79 -> 1.82 / 4.34 -> 2.05 |
+  | 44 | 50.26 / 50.03 | +4.77 / +4.20 | running | | | |
+
+  Both seeds pass the rule's 0.8 pp on FP32 and INT8, same sign; the verdict waits for the s44 3x3 control (842551, in QAT). KD
+  lifts both students, the 2x2 about 3x more: the distilled 2x2 (50.2-50.3 FP32) lands 0.3-0.5 pp under the *undistilled* 3x3
+  (50.56-50.75), and the 3x3 - 2x2 distance shrinks from ~5 to ~2 pp. The s44 2x2's QAT best epoch is 4 of 50 (val-picked), so its
+  INT8 50.03 is the only one under its FP32. Synced (the 4 run dirs with their `qat_*.pth.gz`, added with `git add --sparse`;
+  `aggregates/phase_15_kd_soft_comparison.csv` gained only the 2x2 row -- PCAD's copy rewrote the 3x3 row with floats re-rounded
+  in the last digit, the committed row kept -- and `_seed43` / `_seed44` new on the laptop; run files md5 = PCAD's);
+  runs_index +4; cross_phase unchanged. No Phase 15 figure or table yet: they come with the 12 runs. Queue: soft s44 3x3 842551
+  (QAT epoch 15 of 50 at 08:41) and hard s42 842552 / 842553 (FP32 epochs 120 / 44 of 500) running; hard s43 843381 / 843388
+  pending (QOSMaxJobsPerUserLimit); hard s44's 2 lines left in `~/queue_optional.txt`.

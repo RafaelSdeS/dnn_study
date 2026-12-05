@@ -19,11 +19,11 @@ O corte segue a linha do protocolo:
 
 ## Os três artigos, na ordem recomendada
 
-| # | Artigo | Fases | Situação (2026-12-03) |
+| # | Artigo | Fases | Situação (2026-12-05) |
 |---|---|---|---|
 | 1º | Quanto custa restringir o kernel | 11 + 12 | pronto, nenhuma run pendente |
 | 2º | O custo do Winograd empacotado em FPGA: acurácia e throughput por tamanho de tile | 14 | pronto: os braços `su` e `ranked` chegaram em 2026-12-03, nenhuma run pendente |
-| 3º | Como recuperar a perda com kernels pequenos | 13 + `phase_11_families` + 15 | espera as seeds das famílias (`phase_13_families_seed43/44`, 2 de 6 prontas) e as 12 runs de KD da Fase 15 (1 de 12) |
+| 3º | Como recuperar a perda com kernels pequenos | 13 + `phase_11_families` + 15 | espera as seeds das famílias (`phase_13_families_seed43/44`, 3 de 6 prontas) e as 12 runs de KD da Fase 15 (5 de 12: a KD soft fecha ~3 pp da lacuna do 2×2 nas seeds 42 e 43) |
 
 ### 1. Quanto custa restringir o kernel (Fases 11 + 12)
 
