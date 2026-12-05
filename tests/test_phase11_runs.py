@@ -19,6 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SUMMARIES = sorted(ROOT.glob("outputs/pcad/phase_11/phase_11_*/*/results/*_summary.json"))
 CURRENT = [p for p in SUMMARIES if json.loads(p.read_text()).get("quant_protocol") == QUANT_PROTOCOL]
 CHANCE_TOP1 = 100 / 200
+# Tracked files git sparse-checkout keeps off this disk (the laptop hides *_val_logits.npz, CLAUDE.md "Artifacts"): present.
+SPARSE_HIDDEN = {ROOT / line[2:] for line in subprocess.run(["git", "ls-files", "-t", "outputs/pcad/phase_11"], cwd=ROOT,
+                 capture_output=True, text=True, check=True).stdout.splitlines() if line.startswith("S ")}
 
 
 def test_runs_on_an_older_protocol_are_listed():
@@ -54,7 +57,8 @@ def test_every_finished_run_is_the_protocol(summary):
     for stage in ("fp32", "qat", "int8"):
         assert s[f"test_{stage}_top1"] is not None
         for split in ("val", "test"):
-            assert (run / "results" / f"{run.name}_{stage}_{split}_logits.npz").exists(), (stage, split)
+            logits = run / "results" / f"{run.name}_{stage}_{split}_logits.npz"
+            assert logits.exists() or logits in SPARSE_HIDDEN, (stage, split)
 
 
 def test_every_run_saw_the_same_dataset():
