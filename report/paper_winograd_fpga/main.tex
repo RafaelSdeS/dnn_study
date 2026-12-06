@@ -215,12 +215,23 @@ $F(4,3)$: median \sixMinusFour\,pp), and $F(2,3)$ above calibrated $F(4,3)$ on \
 
 \subsection{Why \texorpdfstring{$F(6,3)$}{F(6,3)} collapses}
 
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.94\textwidth]{phase_14_winograd_numerics/07_f63_collapse.png}
+\caption{Why $F(6,3)$ collapses, before any QAT step (first 1000 test images). For each $F(6,3)$ convolution in network
+order: top, the observer's range over that of the clean FP32 activation (dashed: equal); bottom, the share of non-zero
+transformed inputs $U$ that keep a non-zero code after the shift. With worst-case shifts on every convolution, the error
+compounds in ResNet-18 and VGG-13 and $U$ is zeroed; it does not on every second convolution, with the calibrated shifts, or in
+GoogLeNet, whose exact $1\by1$ convolutions shrink it.}
+\label{fig:collapse}
+\end{figure*}
+
 At the start of QAT, each $F(6,3)$ convolution of ResNet-18 and VGG-13 grows the relative error it receives by a median
 factor of \growLo--\growHi, and in these networks almost every $F(6,3)$ convolution follows another one. The observers are
 calibrated on the network's own activations, which already carry that error, and end up to \obsRes\ (ResNet-18) and \obsVgg\
-(VGG-13) times the range of the clean signal. An input quantized against so wide a range uses few INT8 levels, its
+(VGG-13) times the range of the clean signal (Fig.~\ref{fig:collapse}, top). An input quantized against so wide a range uses few INT8 levels, its
 transform $U$ is small, and the fixed worst-case shift zeroes it: in the deepest convolutions, at most \uKeptDeep\% of the
-non-zero transformed values survive, and almost nothing reaches the end of the network. GoogLeNet, under the same recipe,
+non-zero transformed values survive (Fig.~\ref{fig:collapse}, bottom), and almost nothing reaches the end of the network. GoogLeNet, under the same recipe,
 does not compound: after its first convolutions, every $F(6,3)$ convolution follows an exact $1\by1$ one, which shrinks the
 error it receives to \shrinkOne\ of its value, so its observers stay within \obsGoog\ times the clean range and at least
 \uKeptGoog\% of the transformed values survive. All three networks start QAT at chance, but only GoogLeNet recovers, to

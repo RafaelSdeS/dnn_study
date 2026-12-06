@@ -28,6 +28,11 @@ net and each packed-Winograd variant (F23 / F43 / F63), the test top-1 of its `q
     05_accuracy_vs_time.png
                  the 16 nets: arm - FP32 (F(2,3), f43c, f63c) vs the simulated time per image on the layers all three
                  circuits run, over F(2,3)'s (throughput_64px.csv; skipped without it)
+    07_f63_collapse.png
+                 why F(6,3) on every conv collapses (the epoch-0 probes, f63_probe_<net>_<mode>_s0.json): per F(6,3) conv in
+                 module order, the observer's range over the clean signal's and the share of non-zero transformed inputs U
+                 that keep a non-zero code after the shift, for the worst-case shifts on every conv, on every second conv, and
+                 the calibrated (f63c) shifts; ResNet-18, VGG-13 and GoogLeNet (COLLAPSE_NETS / COLLAPSE_MODES)
     06_f63_qat_curves.png
                  validation top-1 per QAT epoch of every F(6,3) arm at seed 42 on resnet18_fpga / vgg13_fpga (CURVE_GROUPS)
 
@@ -90,6 +95,11 @@ SCALE_NETS = ("resnet18_fpga", "vgg13_fpga")
 CURVE_GROUPS = [("todas as convs, escalas", list(SCALES)),
                 ("metade das convs", ["f63_firsthalf", "f63_lasthalf", "f63_ranked", "f63_firsthalf_f23rest", "f63_ranked_f23rest"]),
                 ("outros arranjos", ["f63_every2", "f63_every3", "f63_laststage", "f63_notlaststage"])]
+# Figure 07: the probed nets and the probe modes it draws -> (legend, colour name in ml.plotting)
+COLLAPSE_NETS = ("resnet18_fpga", "vgg13_fpga", "googlenet_fpga")
+COLLAPSE_MODES = {"default": ("pior caso, F(6,3) em todas as convs", "RED"),
+                  "every2": ("pior caso, F(6,3) em uma conv a cada duas", "AMBER"),
+                  "f63c": ("deslocamentos calibrados (f63c), F(6,3) em todas", "BLUE")}
 # Figure 05: the gate64 records' net names (throughput_64px.csv) that differ from this study's
 GATE64_NAMES = {"alexnet_tv_3x3": "alexnet_k3x3_stride4_3pool3x3_map1_fcdrop_nobn",
                 "vgg16": "vgg16_k3x3_stride1_5pool2x2_map2_fcdrop_bn"}
@@ -416,6 +426,49 @@ def fig_conv_error(probes, placement, figs):
     savefig(fig, "04_f63_conv_error.png", Path(figs))
 
 
+def fig_collapse(probes, figs):
+    """Why F(6,3) on every conv collapses (PHASE14_LOG 2026-11-24): at the start of QAT, per F(6,3) conv in module order (the
+    worst-case probe's order; every2's convs keep their positions), the observer range over the clean signal's (top) and the
+    share of U that survives the shift (bottom), one column per probed net."""
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import FixedLocator, FuncFormatter, MaxNLocator, NullFormatter
+
+    import ml.plotting as mp
+    from scripts.phase11.analyze_geometry import savefig
+
+    def layers(net, mode):
+        return json.loads((probes / f"f63_probe_{net}_{mode}_s0.json").read_text())["new"]["f63"]["layers"]
+
+    nets = [n for n in COLLAPSE_NETS if all((probes / f"f63_probe_{n}_{m}_s0.json").exists() for m in COLLAPSE_MODES)]
+    if not nets:
+        return
+    mp.apply_report_style()
+    fig, axes = plt.subplots(2, len(nets), figsize=(7.2, 3.8), sharey="row", squeeze=False, layout="constrained")
+    for j, net in enumerate(nets):
+        order = [c["name"] for c in layers(net, "default")]
+        for mode, (label, colour) in COLLAPSE_MODES.items():
+            ls = layers(net, mode)
+            x = [order.index(c["name"]) + 1 for c in ls]
+            kw = dict(marker="o", ms=3, lw=1.2, color=getattr(mp, colour))
+            axes[0][j].plot(x, [c["absmax_ratio"] for c in ls], label=label if j == 0 else None, **kw)
+            axes[1][j].plot(x, [100 * c["u_kept"] for c in ls], **kw)
+        axes[0][j].axhline(1, color=mp.NEUTRAL, ls="--", lw=0.8)
+        axes[0][j].set_title(f"{NAMES[net]} ({len(order)} convs F(6,3))", fontsize=9, loc="left")
+        axes[1][j].set_xlabel("conv F(6,3), na ordem da rede", fontsize=8)
+        for ax in axes[:, j]:
+            ax.grid(alpha=0.3)
+            ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+    axes[0][0].set_yscale("log")
+    axes[0][0].yaxis.set_major_locator(FixedLocator([0.5, 1, 2, 5, 10, 20, 50]))
+    axes[0][0].yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    axes[0][0].yaxis.set_minor_formatter(NullFormatter())
+    axes[1][0].set_ylim(0, 100)
+    axes[0][0].set_ylabel("faixa do observer\n÷ a do sinal limpo", fontsize=8)
+    axes[1][0].set_ylabel("U não zerado\npelo deslocamento (%)", fontsize=8)
+    fig.legend(loc="outside lower center", frameon=False, fontsize=8, ncols=3)
+    savefig(fig, "07_f63_collapse.png", Path(figs))
+
+
 def fig_time(df, throughput_csv, figs):
     """Accuracy cost vs simulated time per tile, 16 nets: x = time per image on the layers all three circuits run, over
     F(2,3)'s (throughput_64px.csv, 64 px); y = the arm - FP32 (F(2,3), and F(4,3) / F(6,3) with the netlists' calibrated
@@ -520,6 +573,7 @@ def main(runs=DEFAULT_RUNS, out=DEFAULT_OUT, figs=DEFAULT_FIGS):
         p.round(4).to_csv(out / "placement.csv", index=False)
         fig_placement(p, figs)
         fig_conv_error(out, p, figs)
+    fig_collapse(out, figs)
     sc, su = collect_scales(Path(runs))
     if len(sc):
         sc.round(4).to_csv(out / "su_arms.csv", index=False)

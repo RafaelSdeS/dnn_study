@@ -145,12 +145,34 @@ that ignores how the engine tiles each map.
 
 \subsection{Base network and factorial}
 
+\begin{table}[!t]
+\caption{The all-$2\by2$ network with two convolutions per stage and a stride-1 first layer}
+\label{tab:best}
+\centering
+\footnotesize
+\begin{tabular}{@{}clcc@{}}
+\toprule
+Stage & Layers & Channels & Map \\
+\midrule
+1 & $2\by2$, $2\by2$, max-pool $2\by2$ & 64, 64 & $64 \to 32$ \\
+2 & $2\by2$, $2\by2$, max-pool $2\by2$ & 192, 192 & $32 \to 16$ \\
+3 & $2\by2$, $2\by2$ & 384, 384 & 16 \\
+4 & $2\by2$, $2\by2$ & 256, 256 & 16 \\
+5 & $2\by2$, $2\by2$ & 256, 256 & 16 \\
+Head & GAP, linear & 200 & 1 \\
+\bottomrule
+\multicolumn{4}{@{}p{0.95\columnwidth}@{}}{\footnotesize Every convolution has stride 1, symmetric padding before it, BN and
+ReLU after it. The stride-2 variant halves the first map, the residual variant wraps each stage's pair in a shortcut, and
+the five-convolution body drops the second convolution of each stage.}
+\end{tabular}
+\end{table}
+
 The base is the companion study's 64-px AlexNet: five convolutions with 64, 192, 384, 256 and 256 channels, the first with
 stride 2, two $2\by2$ max-pools, BN after every convolution, and GAP followed by one linear layer. Every $2\by2$
 convolution but the strided first one is preceded by symmetric padding \cite{wu_evenkernel_2019}, so $2\by2$ and $3\by3$
 bodies produce the same maps and end on $8\by8$. Four factors are crossed on it: the body kernel ($3\by3$ or $2\by2$); the
-first-layer kernel (the body's, or AlexNet's $11\by11$ with padding 5); the body (five convolutions, two per stage, or two
-per stage as residual blocks with identity shortcuts and $1\by1$ projections where the channels change
+first-layer kernel (the body's, or AlexNet's $11\by11$ with padding 5); the body (five convolutions; two per stage, each of the five followed by a second
+convolution of its width, ten in all, as in Table~\ref{tab:best}; or two per stage as residual blocks with identity shortcuts and $1\by1$ projections where the channels change
 \cite{he_resnet_2016}); and the first-layer stride (2, ending on $8\by8$, or 1, on $16\by16$). The $2\by2\by3\by2=24$ cells
 run at seed 42, six of them shared with the companion study. A \emph{matched pair} is two cells that differ in one factor,
 and each factor is summarized by the median of B$-$A over its pairs. The three best cells, the two $3\by3$ cells they are
@@ -260,6 +282,20 @@ stride-1 first layer, the largest, which quadruples the MACs ($+$\strideMacs\%),
 and the $11\by11$ first layer helps only the five-convolution body (\stemFivePos\ of \stemFiveN\ pairs): with two
 convolutions per stage its median is \stemTwoMed\,pp, as if the second convolution of each stage already supplied
 what the large first layer adds.
+The effective receptive field of the trained networks \cite{luo_erf_2016} tells the two apart (Fig.~\ref{fig:erf}): two
+convolutions per stage widen the region that holds half of the influence on the last layer's center unit, with either kernel,
+while an $11\by11$ first layer barely moves it. Whatever the large first layer adds to the five-convolution body, then, it is
+not reach.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.8\textwidth]{phase_11_kernel_size_comparison/22_effective_receptive_field.png}
+\caption{Effective receptive field \cite{luo_erf_2016}: how much each input pixel moves the center unit of the last
+convolution, averaged over 200 test images, at seed 42. All networks are the 64-px AlexNet with GAP and BN except the
+unadapted AlexNet (top left: its own layout, FC and Dropout). The contour encloses the fewest pixels holding half the influence;
+the theoretical field covers the whole image in every network.}
+\label{fig:erf}
+\end{figure*}
 
 The body kernel behaves differently. With five convolutions, $3\by3\rightarrow2\by2$ ranges from \kerFiveLo\ to
 \kerFiveHi\,pp. With two per stage, the $2\by2$ body wins all \kerTwoN\ pairs (\kerTwoLo\ to \kerTwoHi\,pp, median

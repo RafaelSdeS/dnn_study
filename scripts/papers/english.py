@@ -15,13 +15,32 @@ PAPER_FIGS = {  # name -> paper (kernel cost | recovery | winograd), as in PAPER
     "11_factorial_matched_pairs.png": "kernel", "26_kernel_controls.png": "kernel", "30_winograd_eligible.png": "kernel",
     "03_kernel_vgg16.png": "kernel", "16_quantization_robustness.png": "kernel", "04_kernel_effect_everywhere.png": "kernel",
     "02_caminho.png": "recovery", "01_hybrids.png": "recovery", "01_distillation.png": "recovery",
-    "27_large_stem.png": "recovery", "01_bottleneck_fire.png": "recovery",
+    "27_large_stem.png": "recovery", "01_bottleneck_fire.png": "recovery", "18_training_curves.png": "kernel",
+    "22_effective_receptive_field.png": "recovery", "07_f63_collapse.png": "winograd",
     "01_winograd_numerics.png": "winograd", "04_f63_conv_error.png": "winograd", "05_accuracy_vs_time.png": "winograd",
     "03_f63_scales.png": "winograd", "02_f63_placement.png": "winograd",
 }
 
 # (Portuguese, English), applied in order as plain substrings: longer phrases first, so a short one never splits them
 PHRASES = [
+    ("AlexNet original sem adaptar (mapa 1×1): a referência, a mesma em todos os painéis (só a validação)",
+     "unadapted AlexNet (1×1 map): the reference, the same in every panel (validation only)"),
+    ("treino: média da época, com aumento de dados (e Dropout ligado no classificador FC)",
+     "training: epoch mean, with augmentation (and Dropout on in the FC classifier)"),
+    ("época escolhida: a melhor na validação, de onde o QAT parte", "chosen epoch: the best on validation, where QAT starts"),
+    ("validação (10% do treino separados)", "validation (10% of the training set held out)"),
+    ("Época (FP32)", "Epoch (FP32)"),
+    ("sem BN", "without BN"),
+    ("influência do pixel\n(1 = a maior)", "pixel influence\n(1 = the largest)"),
+    ("(layout 64 px)", "(64-px layout)"),
+    ("metade em ", "half in "),
+    ("pior caso, F(6,3) em todas as convs", "worst case, F(6,3) on every conv"),
+    ("pior caso, F(6,3) em uma conv a cada duas", "worst case, F(6,3) on every second conv"),
+    ("deslocamentos calibrados (f63c), F(6,3) em todas", "calibrated shifts (f63c), F(6,3) on every conv"),
+    ("faixa do observer\n÷ a do sinal limpo", "observer range\n÷ clean signal's"),
+    ("U não zerado\npelo deslocamento (%)", "U not zeroed\nby the shift (%)"),
+    ("conv F(6,3), na ordem da rede", "F(6,3) conv, in network order"),
+    ("convs F(6,3))", "F(6,3) convs)"),
     ("Da AlexNet original à melhor rede, um fator por vez\n(média das seeds; entre parênteses, o ganho do passo em p.p.)",
      "seed mean; in parentheses, each step's gain (pp)"),  # 02_caminho's axes title: its first line is the caption's
     ("% dos MACs em convoluções que o Winograd executa\n(stride 1, kernel 2×2 ou 3×3)",
