@@ -28,6 +28,10 @@ net and each packed-Winograd variant (F23 / F43 / F63), the test top-1 of its `q
     05_accuracy_vs_time.png
                  the 16 nets: arm - FP32 (F(2,3), f43c, f63c) vs the simulated time per image on the layers all three
                  circuits run, over F(2,3)'s (throughput_64px.csv; skipped without it)
+    08_f63_own_error.png / 09_accuracy_vs_time_per_net.png
+                 the papers' versions of 04 and 05 (04 / 05 stay as the long article prints them): 08 drops 04's arm strip
+                 (figure 02 has those arms) and marks the two halves and their medians; 09 puts one row per net, the time
+                 over F(2,3)'s on the left and arm - FP32 on the right
     07_f63_collapse.png
                  why F(6,3) on every conv collapses (the epoch-0 probes, f63_probe_<net>_<mode>_s0.json): per F(6,3) conv in
                  module order, the observer's range over the clean signal's and the share of non-zero transformed inputs U
@@ -469,6 +473,64 @@ def fig_collapse(probes, figs):
     savefig(fig, "07_f63_collapse.png", Path(figs))
 
 
+def fig_own_error(probes, figs):
+    """Figure 08 (the papers' Fig. 5; 04 stays for the long article): each F(6,3) conv's own error (1 - cos_clean, the conv
+    alone against the exact one on the same input) at the start and the end of QAT, in module order, one panel per net.
+    Each half's end of QAT comes from that half's arm (the firsthalfqat / lasthalfqat probes), so a dotted line splits the
+    halves; dashed, each half's median at the start and the end (the start's is scripts/papers/macros.py's ownFirst /
+    ownLast, the same median of the same probes)."""
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+
+    from ml.plotting import BLUE, TEXT_SECONDARY, apply_report_style
+    from scripts.phase11.analyze_geometry import savefig
+
+    tags = ("firsthalf", "lasthalf", "firsthalfqat", "lasthalfqat")
+    nets = [n for n in ELIGIBLE if all((probes / f"f63_probe_{n}_{t}_s0.json").exists() for t in tags)]
+    if not nets:
+        return
+
+    def errors(net, tag):
+        p = json.loads((probes / f"f63_probe_{net}_{tag}_s0.json").read_text())
+        return {c["name"]: (1 - c["cos_clean"], c["cin"]) for c in p["new"]["f63"]["layers"]}
+
+    apply_report_style()
+    light, mid = "#90caf9", "#5c9fd6"  # the start's bars and its median line (darker than the fill, to be seen)
+    fig, axes = plt.subplots(1, len(nets), figsize=(7.2, 2.8), sharey=True, squeeze=False, layout="constrained",
+                             width_ratios=[len(ELIGIBLE[n]) for n in nets])
+    for ax, net in zip(axes[0], nets):
+        names = ELIGIBLE[net]
+        cin = {}
+        for half, label in (("firsthalf", "braço da 1ª metade"), ("lasthalf", "braço da 2ª metade")):
+            start, end = errors(net, half), errors(net, half + "qat")
+            assert set(start) == set(end)
+            x = np.array([names.index(c) for c in start])
+            ax.bar(x - 0.2, [start[c][0] for c in start], width=0.4, color=light, edgecolor=BLUE, linewidth=0.5)
+            ax.bar(x + 0.2, [end[c][0] for c in start], width=0.4, color=BLUE)
+            for vals, colour in ((start, mid), (end, BLUE)):
+                med = float(np.median([v[0] for v in vals.values()]))
+                ax.hlines(med, x.min() - 0.45, x.max() + 0.45, colors=colour, linestyles="--", lw=1.1, zorder=3)
+                print(f"08 {net} {half} {'end' if colour == BLUE else 'start'} median {med:.2f}")
+            ax.text((x.min() + x.max()) / 2, 1.0, label, transform=ax.get_xaxis_transform(), ha="center", va="bottom",
+                    fontsize=7.5, color=TEXT_SECONDARY)
+            cin.update({c: v[1] for c, v in start.items()})
+        first = len(errors(net, "firsthalf"))
+        assert sorted(cin) == sorted(names) and all(names.index(c) < first for c in errors(net, "firsthalf"))
+        ax.axvline(first - 0.5, color=TEXT_SECONDARY, lw=0.8, ls=":")
+        ax.set_xticks(range(len(names)), [str(cin[c]) for c in names], fontsize=6.5, rotation=90)
+        ax.set_xlim(-0.7, len(names) - 0.3)
+        ax.set_xlabel("canais de entrada", fontsize=8)  # short: the VGG-13 panel is narrow; the caption says input to output
+        ax.set_title(f"{NAMES[net]} ({len(names)} convs)", fontsize=9, loc="left", pad=14)
+        ax.grid(axis="y", alpha=0.3)
+        ax.grid(axis="x", visible=False)
+    axes[0][0].set_ylabel("erro próprio\n(1 − cosseno)", fontsize=8)
+    handles = [Patch(facecolor=light, edgecolor=BLUE, label="início do QAT"), Patch(facecolor=BLUE, label="fim do QAT"),
+               Line2D([], [], color=TEXT_SECONDARY, ls="--", lw=1.1, label="mediana de cada metade")]
+    fig.legend(handles=handles, loc="outside lower center", frameon=False, fontsize=8, ncols=3)
+    savefig(fig, "08_f63_own_error.png", Path(figs))
+
+
 def fig_time(df, throughput_csv, figs):
     """Accuracy cost vs simulated time per tile, 16 nets: x = time per image on the layers all three circuits run, over
     F(2,3)'s (throughput_64px.csv, 64 px); y = the arm - FP32 (F(2,3), and F(4,3) / F(6,3) with the netlists' calibrated
@@ -512,6 +574,52 @@ def fig_time(df, throughput_csv, figs):
                               label="parte comum com menos da metade das ops"))
     fig.legend(handles=handles, loc="outside lower center", frameon=False, fontsize=8, ncols=3)
     savefig(fig, "05_accuracy_vs_time.png", Path(figs))
+
+
+def fig_time_per_net(df, throughput_csv, figs):
+    """Figure 09 (the papers' Fig. 7; 05 stays for the long article): one row per net, sorted by F(4,3)'s time. Left, the
+    time per image on the layers all three engines run, over F(2,3)'s (F(2,3) is the line at 1); right, arm - FP32 (F(2,3),
+    and F(4,3) / F(6,3) with the netlists' calibrated scales). A net whose common layers hold under half of its ops gets a
+    dagger (alexnet_tv_3x3: 1 of 4 convs, 22%)."""
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+
+    from ml.plotting import AMBER, BLUE, RED, TEXT_SECONDARY, apply_report_style
+    from scripts.phase11.analyze_geometry import savefig
+
+    t = pd.read_csv(throughput_csv)
+    t["net"] = t.net.replace(GATE64_NAMES)
+    us = t.pivot(index="net", columns="line", values="us_common")
+    rel = us.div(us.f23, axis=0)
+    f23 = t[t.line == "f23"].set_index("net")
+    short = set(f23.index[f23.gop_common < 0.5 * f23.gop_strict])
+    d = df.pivot(index="net", columns="variant", values="d")
+    nets = sorted((n for n in rel.index if n in d.index), key=lambda n: rel.loc[n, "f43"])
+    fastest = rel.loc[nets, ["f23", "f43", "f63"]].idxmin(axis=1).value_counts()
+    assert fastest.get("f63", 0) == 0, fastest  # the text: F(6,3) is the fastest on none
+    print(f"09 fastest: {fastest.to_dict()}")
+    tiles = [("f23", "f23", "F(2,3)", BLUE), ("f43", "f43c", "F(4,3) calibrado", AMBER), ("f63", "f63c", "F(6,3) calibrado", RED)]
+    y = np.arange(len(nets))[::-1]  # the fastest F(4,3) on top
+    apply_report_style()
+    fig, (ax_t, ax_d) = plt.subplots(1, 2, figsize=(7.2, 4.4), sharey=True, layout="constrained")
+    ax_t.axvline(1, color=BLUE, lw=1.2)
+    ax_t.text(1, 1.0, "F(2,3)", transform=ax_t.get_xaxis_transform(), ha="center", va="bottom", fontsize=8, color=BLUE)
+    ax_d.axvline(0, color=TEXT_SECONDARY, lw=0.8)
+    for line, v, _, colour in tiles:
+        if line != "f23":
+            ax_t.scatter(rel.loc[nets, line], y, s=26, color=colour, zorder=3)
+        ax_d.scatter(d.loc[nets, v], y, s=26, color=colour, zorder=3)
+    ax_t.set_yticks(y, [NAMES[n] + (" †" if n in short else "") for n in nets], fontsize=7.5)
+    ax_t.set_xlabel("tempo por imagem ÷ o do F(2,3)\n(camadas que os três motores executam, 64 px)", fontsize=8)
+    ax_d.set_xlabel("braço − FP32 (p.p.)", fontsize=8)
+    for ax in (ax_t, ax_d):
+        ax.tick_params(axis="x", labelsize=7.5)
+        ax.grid(axis="x", alpha=0.3)
+        ax.grid(axis="y", alpha=0.25)
+        ax.set_ylim(-0.6, len(nets) - 0.4)
+    handles = [Line2D([], [], ls="none", marker="o", color=c, label=lab) for _, _, lab, c in tiles]
+    fig.legend(handles=handles, loc="outside lower center", frameon=False, fontsize=8, ncols=3)
+    savefig(fig, "09_accuracy_vs_time_per_net.png", Path(figs))
 
 
 def fig_qat_curves(runs, figs):
@@ -573,6 +681,7 @@ def main(runs=DEFAULT_RUNS, out=DEFAULT_OUT, figs=DEFAULT_FIGS):
         p.round(4).to_csv(out / "placement.csv", index=False)
         fig_placement(p, figs)
         fig_conv_error(out, p, figs)
+        fig_own_error(out, figs)
     fig_collapse(out, figs)
     sc, su = collect_scales(Path(runs))
     if len(sc):
@@ -580,6 +689,7 @@ def main(runs=DEFAULT_RUNS, out=DEFAULT_OUT, figs=DEFAULT_FIGS):
         fig_scales(sc, su, figs)
     if (out / "throughput_64px.csv").exists():
         fig_time(df, out / "throughput_64px.csv", figs)
+        fig_time_per_net(df, out / "throughput_64px.csv", figs)
     fig_qat_curves(Path(runs), figs)
 
 

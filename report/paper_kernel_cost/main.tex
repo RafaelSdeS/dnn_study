@@ -11,6 +11,7 @@
 \usepackage{xcolor}
 \usepackage{array}
 \usepackage{booktabs}
+\newcommand{\best}[1]{{\bfseries\boldmath #1}}  % the best value of a results column (IEEE tables)
 \usepackage{stfloats}
 \usepackage[hidelinks]{hyperref}
 \usepackage{url}
@@ -256,7 +257,7 @@ barely. With FC, Dropout and BN the order follows the kernel size instead: $2\ti
 \fcGapTwoOrig{}\,pp to \mbox{11-5-3-3-3}, and without BN it also trails (\noBnTwo\% against \noBnOrig\%, 3 seeds).
 
 \begin{table}[!t]
-\caption{64-px AlexNet with BN: FP32 test top-1 (\%) and MACs per image by kernel set (means of 3 seeds, except $5\times5$ with FC, one seed)}
+\caption{64-px AlexNet with BN: FP32 test top-1 (\%) and MACs per image by kernel set (means of 3 seeds, except $5\times5$ with FC, one seed; the highest top-1 of each classifier in bold)}
 \label{tab:grid}
 \centering
 \footnotesize

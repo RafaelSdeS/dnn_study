@@ -13,6 +13,7 @@
 \usepackage{xcolor}
 \usepackage{array}
 \usepackage{booktabs}
+\newcommand{\best}[1]{{\bfseries\boldmath #1}}  % the best value of a results column (IEEE tables)
 \usepackage{stfloats}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
@@ -231,7 +232,7 @@ also continues its training.}
 
 \begin{table}[!t]
 \caption{Arm minus FP32 over the \nNets\ networks (pp): median [minimum, maximum], and time per image relative to
-$F(2,3)$ (median)}
+$F(2,3)$ (median); the best median of each column in bold}
 \label{tab:cost}
 \centering
 \footnotesize
@@ -240,8 +241,8 @@ $F(2,3)$ (median)}
 \toprule
 Tile & Worst-case shifts & Calibrated shifts & Time \\
 \midrule
-$F(2,3)$ & \medTwo\ [\minTwo, \maxTwo] & -- & 1 \\
-$F(4,3)$ & \medFour\ [\minFour, \maxFour] & \medFourC\ [\minFourC, \maxFourC] & \relFour \\
+$F(2,3)$ & \best{\medTwo}\ [\minTwo, \maxTwo] & -- & \best{1} \\
+$F(4,3)$ & \medFour\ [\minFour, \maxFour] & \best{\medFourC}\ [\minFourC, \maxFourC] & \relFour \\
 $F(6,3)$ & \medSix\ [\minSix, \maxSix] & \medSixC\ [\minSixC, \maxSixC] & \relSix \\
 \bottomrule
 \end{tabular}
@@ -328,11 +329,11 @@ barely changes the first-half arms (\firstTwoRestRes\% and \firstTwoRestVgg\%, \
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.84\textwidth]{phase_14_winograd_numerics/04_f63_conv_error.png}
+\includegraphics[width=0.9\textwidth]{phase_14_winograd_numerics/08_f63_own_error.png}
 \caption{Own error of each $F(6,3)$ convolution (one minus the cosine similarity with the exact convolution on the same
-input), from input to output, at the start and the end of QAT (first 1000 test images, the two half arms, seed 42). Below,
-the input channels of each convolution and the convolutions two arms put in $F(6,3)$: the first half and the half with the
-lowest own error at the start, with their test top-1 on the right.}
+input), from input to output and labeled by its input channels, at the start and the end of QAT (first 1000 test images,
+seed 42). The end of QAT of each half comes from the arm with $F(6,3)$ on that half (dotted line: the boundary); dashed: the
+median of each half at the start (light) and the end (dark).}
 \label{fig:own}
 \end{figure*}
 
@@ -362,6 +363,17 @@ circuit's, and calibrated per convolution (mean over each network's convolutions
 \label{fig:shift}
 \end{figure*}
 
+% defined here, not in its subsection, so that it shares a page with Fig. 6 instead of landing on the references
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.8\textwidth]{phase_14_winograd_numerics/09_accuracy_vs_time_per_net.png}
+\caption{Time per image and accuracy cost of the \nNets\ networks, one row each, sorted by the time of $F(4,3)$. Left: time per
+image on the layers all three engines run, relative to $F(2,3)$ (the line at 1), at 64\,px; a point left of the line is faster
+than $F(2,3)$. Right: arm minus FP32, for $F(2,3)$ and for $F(4,3)$ and $F(6,3)$ with calibrated shifts. $\dagger$: the layers
+all three engines run hold under half of the network's operations.}
+\label{fig:time}
+\end{figure*}
+
 With $F(6,3)$, the worst-case shift drops each position of $U$ by \suWorstLo\ to \suWorstHi\ bits (\suWorstMean\ on
 average), and the circuit's by fewer (Fig.~\ref{fig:shift}). Calibrating the shift per convolution and position from the
 observed range of $U$ drops \suCalMean\ bits on average and reaches \suCalRes\% and \suCalVgg\%; learning one shift map for
@@ -373,16 +385,6 @@ chance (\suLearnedRes\% and \suLearnedVgg\%). Since the arm with the shift of $U
 shows that the collapse comes from the shift of $U$ alone.
 
 \subsection{Accuracy against time}
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.62\textwidth]{phase_14_winograd_numerics/05_accuracy_vs_time.png}
-\caption{Accuracy cost against time per image for the \nNets\ networks: arm minus FP32 ($F(2,3)$, and $F(4,3)$ and $F(6,3)$
-with calibrated shifts) against the time per image on the layers all three engines run, relative to $F(2,3)$, at 64\,px.
-Grey lines join the three engines of a network; diamonds: medians. Hollow: a network whose shared layers hold under half of
-its operations.}
-\label{fig:time}
-\end{figure*}
 
 At 64-px inputs, $F(2,3)$ is the fastest engine on \fastTwo\ of the \nNets\ networks, $F(4,3)$ on \fastFour\ and $F(6,3)$ on
 none (Fig.~\ref{fig:time}); the median time per image is \relFour\ times that of $F(2,3)$ for $F(4,3)$ and \relSix\ for

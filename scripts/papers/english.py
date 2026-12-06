@@ -17,7 +17,7 @@ PAPER_FIGS = {  # name -> paper (kernel cost | recovery | winograd), as in PAPER
     "02_caminho.png": "recovery", "01_hybrids.png": "recovery", "01_distillation.png": "recovery",
     "27_large_stem.png": "recovery", "01_bottleneck_fire.png": "recovery", "18_training_curves.png": "kernel",
     "22_effective_receptive_field.png": "recovery", "07_f63_collapse.png": "winograd",
-    "01_winograd_numerics.png": "winograd", "04_f63_conv_error.png": "winograd", "05_accuracy_vs_time.png": "winograd",
+    "01_winograd_numerics.png": "winograd", "08_f63_own_error.png": "winograd", "09_accuracy_vs_time_per_net.png": "winograd",
     "03_f63_scales.png": "winograd", "02_f63_placement.png": "winograd",
 }
 
@@ -34,6 +34,12 @@ PHRASES = [
     ("influência do pixel\n(1 = a maior)", "pixel influence\n(1 = the largest)"),
     ("(layout 64 px)", "(64-px layout)"),
     ("metade em ", "half in "),
+    ("tempo por imagem ÷ o do F(2,3)\n(camadas que os três motores executam, 64 px)",
+     "time per image ÷ F(2,3)'s\n(layers all three engines run, 64 px)"),
+    ("braço da 1ª metade", "1st-half arm"),
+    ("braço da 2ª metade", "2nd-half arm"),
+    ("mediana de cada metade", "median of each half"),
+    ("braço − FP32", "arm − FP32"),
     ("pior caso, F(6,3) em todas as convs", "worst case, F(6,3) on every conv"),
     ("pior caso, F(6,3) em uma conv a cada duas", "worst case, F(6,3) on every second conv"),
     ("deslocamentos calibrados (f63c), F(6,3) em todas", "calibrated shifts (f63c), F(6,3) on every conv"),
@@ -63,6 +69,7 @@ PHRASES = [
     ("fronteira (sem as de anel)", "front (ringed runs left out)"),
     ("blocos mistos 3×3 / 2×2 (VGG16)", "mixed 3×3 / 2×2 blocks (VGG16)"),
     ("canais de entrada (entrada → saída)", "input channels (input → output)"),
+    ("canais de entrada", "input channels"),
     ("entrada → saída", "input → output"),
     ("Classificador FC (+ Dropout) → GAP", "FC classifier (+ Dropout) → GAP"),
     ("calibrado por conv e posição", "calibrated per conv and position"),
@@ -164,7 +171,7 @@ RULES = [  # (regex, replacement), after the phrases: word order and number form
     (re.compile(r"mapa final (\d+×\d+)"), r"\1 final map"),
     (re.compile(r"mapa\s(\d+×\d+)"), r"\1 map"),
     (re.compile(r"corpo (\d+×\d+)"), r"\1 body"),
-    (re.compile(r"(?<=\d),(?=\d)"), "."),  # a decimal comma some labels carry in their f-string
+    (re.compile(r"(?<=\d)(?<!F\(\d),(?=\d)"), "."),  # a decimal comma some labels carry, not the one of F(m,r)
     (re.compile(r"(?<![\w.,])-(?=\d)"), "−"),  # a sign, as on the ticks
 ]
 WORDS = re.compile(r"[áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÇªº]|\b(com|sem|de|da|das|do|dos|para|por|pelo|pela|rede|redes|treino|teste|"

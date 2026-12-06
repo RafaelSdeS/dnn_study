@@ -195,8 +195,11 @@ def kernel():
     put(("noBnTwo", f(m(k("2x2", "fcdrop", "nobn")))))
     put(("noBnOrig", f(m(k("11-5-3", "fcdrop", "nobn")))))
     label = {"5x5": "5\\by5", "11-5-3": "11-5-3-3-3", "3x3": "3\\by3", "alt3-2": "Alternating 3-2", "2x2": "2\\by2"}
-    rows = [f"{label[kk]} & {f(g[kk])} & {i(m(k(kk), 'macs_eff_m'))}M & {f(fc[kk])} & {i(m(k(kk, 'fcdrop'), 'macs_eff_m'))}M \\\\"
-            for kk in ("5x5", "11-5-3", "3x3", "alt3-2", "2x2")]
+    def b(v, col):  # the highest FP32 of a column in bold (\best, the papers' preamble)
+        return f"\\best{{{f(v)}}}" if v == max(col.values()) else f(v)
+
+    rows = [f"{label[kk]} & {b(g[kk], g)} & {i(m(k(kk), 'macs_eff_m'))}M & {b(fc[kk], fc)} & "
+            f"{i(m(k(kk, 'fcdrop'), 'macs_eff_m'))}M \\\\" for kk in ("5x5", "11-5-3", "3x3", "alt3-2", "2x2")]
     put(("gridRows", "\n".join(rows)))
     from scripts.phase11.design_figures import frame
 
@@ -615,8 +618,13 @@ def recovery():
                                  params=("params_m", "first"), macs=("macs_eff_m", "first"))
     agg["share"] = [_share(_layers("families", k_), agg.loc[k_, "macs"]) for k_ in agg.index]
     agg = agg.sort_values("fp32", ascending=False)
+
+    def bold(v, col):  # the highest of an accuracy column in bold (\best, the papers' preamble)
+        return f"\\best{{{f(v)}}}" if v == col.max() else f(v)
+
     put(("famRows", "\n".join(
-        f"{FAMILIES[k_]}{'$^\\dagger$' if r_.n == 3 else ''} & {f(r_.fp32)} & {f(r_.int8)} & {f(r_.params)} & {i(r_.macs)} & "
+        f"{FAMILIES[k_]}{'$^\\dagger$' if r_.n == 3 else ''} & {bold(r_.fp32, agg.fp32)} & {bold(r_.int8, agg.int8)} & "
+        f"{f(r_.params)} & {i(r_.macs)} & "
         f"{f(r_.share, 1)} \\\\" for k_, r_ in agg.iterrows())))
     put(("famN", i(len(agg))))
     sd = fam.pivot_table(index="seed", columns="key", values="fp32")
@@ -854,6 +862,10 @@ def winograd():
     assert fast.get("f63", 0) == 0  # the text: "F(6,3) on none"
     rel = us.div(us.f23, axis=0)
     put(("relFour", f(rel.f43.median())))
+    # the bold of the cost table (\\best in main.tex): F(2,3) loses least with worst-case shifts and is the fastest, F(4,3)
+    # loses least with calibrated ones
+    assert med.loc["f23"].median_d > max(med.loc["f43"].median_d, med.loc["f63"].median_d)
+    assert med.loc["f43c"].median_d > med.loc["f63c"].median_d and min(rel.f43.median(), rel.f63.median()) > 1
     put(("relSix", f(rel.f63.median())))
     for line, name in (("f23", "Two"), ("f43", "Four"), ("f63", "Six")):
         fm = T[T.line == line].fmax_mhz.unique()

@@ -686,3 +686,9 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   only an estimate: the 3x3 AlexNet's eligible convs take 47,907 cycles on F(2,3) (gate64 record), ~26,900 for the 2x2 net if a
   tile costs the same (whole tiles: on 16x16 / 8x8 maps F(3,2) needs exactly F(2,2)'s multiplications, 1.8x, not the 2.25x of
   maps whose side is a multiple of 3).
+- 2026-12-06 (papers, later): the papers' figures 5 and 7 redrawn as new files, 04 / 05 left as the long article prints them:
+  `08_f63_own_error.png` (04 without its arm strip, which repeated figure 02 with another top-1 -- seed 42 against the seed
+  mean -- and with the two halves split and their medians dashed: each half's end of QAT comes from its own arm) and
+  `09_accuracy_vs_time_per_net.png` (one row per net: time over F(2,3)'s on the left, arm - FP32 on the right; 05 stacked F(2,3)'s
+  16 points at x = 1 and crossed 16 lines). scripts/papers/english.py: the decimal-comma rule turned "F(2,3)" into "F(2.3)" in
+  every English figure that writes F(m,r); fixed (`(?<!F\(\d)`), test added.

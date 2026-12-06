@@ -32,6 +32,7 @@ def test_refuses_portuguese(tmp_path, monkeypatch):
     from scripts.papers.english import english, translate
 
     assert translate("aluno 2×2, diferença fechada: -0,5 p.p.") == "2×2 student, gap closed: −0.5 pp"
+    assert translate("F(2,3): -0,5") == "F(2,3): −0.5"  # the comma of F(m,r) is no decimal comma
     monkeypatch.setenv("FIG_LANG", "en")
     with pytest.raises(ValueError, match="untranslated"):
         english(_fig("rede sem tradução"), "01_distillation.png", tmp_path)

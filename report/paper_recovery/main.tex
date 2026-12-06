@@ -13,6 +13,7 @@
 \usepackage{xcolor}
 \usepackage{array}
 \usepackage{booktabs}
+\newcommand{\best}[1]{{\bfseries\boldmath #1}}  % the best value of a results column (IEEE tables)
 \usepackage{stfloats}
 \usepackage[hidelinks]{hyperref}
 \usepackage{url}
@@ -360,7 +361,7 @@ the Bottleneck networks \botShareLo--\botShareHi\%. The $3\by3$ Fire network thu
 
 \begin{table}[!t]
 \caption{The compensation networks of \cite{souza_relatorio_2026} under the shared recipe: test top-1 (\%), seed 42 or the
-mean of seeds 42--44 ($^\dagger$)}
+mean of seeds 42--44 ($^\dagger$); the highest of each accuracy column in bold}
 \label{tab:families}
 \centering
 \footnotesize
