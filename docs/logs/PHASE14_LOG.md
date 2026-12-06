@@ -676,3 +676,13 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   analytic su by itself collapses F(6,3)**, and the netlist's sv adds nothing resolvable once su is calibrated (sucal vs f63c
   +0.53 / -0.33). This settles the caveat of the 2026-12-03 bullet ("f63c also changes sv"). Article: one sentence in the U-scale
   paragraph.
+- 2026-12-06 (papers): the three netlists' post-route `impl_utilization.rpt` (sibling `scripts/avaliacao_redes/vivado224/`
+  `f23/p4.0`, `f43v3/slr_p5.85_asl`, `f63c/p7.05_eto`: the runs whose verified Fmax `throughput_64px.csv` uses; Vivado 2026.1 on
+  Hestia, out of context, xcu200-fsgd2104-2-e, three cores) copied md5-checked to `results/phase_14_winograd_numerics/vivado/`.
+  DSP / LUT / FF / BRAM / URAM: F(2,3) 1536 / 135k / 365k / 276 / 112, F(4,3) 1728 / 227k / 434k / 302 / 96, F(6,3) 1536 / 306k /
+  408k / 380 / 64: **F(4,3) has 12.5% more DSPs than the other two**, so the time comparison is of the engines as built, not at an
+  equal DSP budget (paper 2's resource table, `scripts/papers/macros.py` asserts each report's DSPs = its gate64 `--dsp`).
+  The 2x2 mode (F(3,2), `RT_K2X2` of the f23mf netlist) has no path in the sibling's gate (`run_net_gate.py`), so paper 1 gives
+  only an estimate: the 3x3 AlexNet's eligible convs take 47,907 cycles on F(2,3) (gate64 record), ~26,900 for the 2x2 net if a
+  tile costs the same (whole tiles: on 16x16 / 8x8 maps F(3,2) needs exactly F(2,2)'s multiplications, 1.8x, not the 2.25x of
+  maps whose side is a multiple of 3).

@@ -403,9 +403,16 @@ cheap network is therefore not necessarily a Winograd-friendly one.
 Direct MACs can also overstate what $2\times2$ saves, depending on the tile. Applying $(m+r-1)^2/(m^2r^2)$ to the eligible
 convolutions only, the $3\times3$ AlexNet's \gapThreeMacs{}M MACs become about \winoThree{}M multiplications under $F(2,3)$. The
 $2\times2$ one's \gapTwoMacs{}M become about \winoTwo{}M under $F(2,2)$, where the advantage of $2\times2$ shrinks from
-\directRatio$\times$ to \winoRatio$\times$, and about \winoTwoAlt{}M under $F(3,2)$, the mode in which an $F(2,3)$ engine runs
-$2\times2$ kernels~\cite{schmitz_iscas_2027}, where it is \winoRatioAlt$\times$. This is arithmetic, not a measurement: it ignores
-the transforms and their precision, and an engine with $F(m,3)$ alone, without that mode, runs none of the $2\times2$ network. What
+\directRatio$\times$ to \winoRatio$\times$. Under $F(3,2)$, the mode in which an $F(2,3)$ engine runs $2\times2$
+kernels~\cite{schmitz_iscas_2027}, the same formula gives about \winoTwoAlt{}M and \winoRatioAlt$\times$, but only on maps whose
+side is a multiple of 3. An engine computes whole tiles, and the eligible maps of this network, $16\times16$ and $8\times8$, need
+grids of $6\times6$ and $3\times3$ tiles of $3\times3$ outputs, which cost exactly the multiplications of $F(2,2)$: the advantage of
+$2\times2$ is \winoRatio$\times$ under either. The bit-exact simulation of the $F(2,3)$ engine at 64-px
+inputs~\cite{souza_packedwino_2026} puts a time on it. The eligible convolutions of the $3\times3$ network take \cyclesThree{}
+cycles; if a $2\times2$ tile costs the cycles of a $3\times3$ one, as the shared datapath suggests, the $2\times2$ network would
+take about \cyclesTwoEst, \cyclesRatio$\times$ fewer. That is an upper bound on the gain, since what a convolution costs beyond
+its tiles does not shrink, and only a simulation of the $2\times2$ mode would measure it. Neither count includes the transforms
+and their precision, and an engine with $F(m,3)$ alone, without that mode, runs none of the $2\times2$ network. What
 the fixed-point arithmetic of $F(m,3)$ costs in accuracy is the subject of a companion study~\cite{souza_packedwino_2026}.
 
 \begin{figure*}[!t]

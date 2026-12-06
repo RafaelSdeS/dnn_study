@@ -14,6 +14,8 @@
 \usepackage{array}
 \usepackage{booktabs}
 \usepackage{stfloats}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
 \usepackage[hidelinks]{hyperref}
 \usepackage{url}
 \raggedbottom
@@ -105,8 +107,34 @@ These methods choose their own scales and widths; none constrains the widths to 
 
 \subsection{The packed datapath}
 
+\begin{figure*}[!t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize, >=Stealth, node distance=4mm and 5mm,
+  box/.style={draw, rounded corners=1pt, minimum height=8mm, align=center, inner sep=2.5pt},
+  shiftbox/.style={box, fill=red!12, draw=red!60!black}]
+\node[box] (d) {input tile $d$\\INT8, $(m{+}2)\times(m{+}2)$};
+\node[box, right=of d] (U) {$U = B^{T} d\, B$\\exact};
+\node[shiftbox, right=of U] (su) {$\gg s_u$ per position\\$u$: $u_w = 9$ bits};
+\node[box, right=of su, minimum height=17mm] (dsp) {DSP48E2\\$(A{+}D)\cdot B$:\\$u\,v_f$ and $u\,v_{f'}$\\in one cycle};
+\node[box, right=of dsp] (acc) {$M \mathrel{+}= u \odot v$\\over $C_{in}$};
+\node[box, right=of acc] (Y) {$Y = A^{T} M A$};
+\node[box, right=of Y] (rq) {requantize,\\realign positions,\\INT8 out};
+\node[box, above=of U] (V) {$V = G\, g\, G^{T}$\\exact, once per layer};
+\node[box, left=of V] (g) {weights $g$\\INT8, $3\times3$};
+\node[shiftbox, right=of V] (sv) {$\gg s_v$ per position\\$v$: $v_w = 8$ bits};
+\draw[->] (d) -- (U); \draw[->] (U) -- (su); \draw[->] (su) -- (su -| dsp.west);
+\draw[->] (g) -- (V); \draw[->] (V) -- (sv); \draw[->] (sv) -| (dsp);
+\draw[->] (dsp) -- (acc); \draw[->] (acc) -- (Y); \draw[->] (Y) -- (rq);
+\end{tikzpicture}}
+\caption{The packed arithmetic of the accelerator~\cite{schmitz_iscas_2027}, per tile. The transforms are exact; the two shifts
+(shaded) bring each position of $U$ to 9 bits and of $V$ to 8 bits, so that one DSP48E2 computes two products in one cycle,
+one per output filter. The worst-case and calibrated variants differ only in the values of $s_u$ and $s_v$.}
+\label{fig:datapath}
+\end{figure*}
+
 \TODO{Group review: datapath description.} The accelerator \cite{schmitz_iscas_2027} keeps activations and weights in INT8
-and computes $U$ and $V$ exactly. Each position of $U$ is then shifted right by a constant $s_u$ to fit $u_w=9$ bits, and
+and computes $U$ and $V$ exactly (Fig.~\ref{fig:datapath}). Each position of $U$ is then shifted right by a constant $s_u$ to fit $u_w=9$ bits, and
 each position of $V$ by $s_v$ to fit $v_w=8$ bits, so that one DSP48E2 computes two products per cycle; the products
 accumulate over the input channels, and the inverse transform is followed by a requantization that realigns the
 positions. The shifts are fixed per tile size. The \emph{worst-case} shifts assume the full INT8 input range in every
@@ -166,7 +194,26 @@ the first half by more than 2\,pp.
 \TODO{Group review: throughput model and fmax, to align with \cite{schmitz_iscas_2027}.} The time of each network on each
 engine comes from the cycle counts of the group's bit-exact model of the accelerator \cite{schmitz_iscas_2027} at 64-px
 inputs, at the frequency of the netlist used: \fmaxTwo\,MHz for $F(2,3)$, \fmaxFour\,MHz for $F(4,3)$ and \fmaxSix\,MHz for
-$F(6,3)$. We compare the layers all three engines run.
+$F(6,3)$. We compare the layers all three engines run. Table~\ref{tab:resources} lists what each engine occupies after
+routing: the $F(4,3)$ engine has \dspFour{} DSPs against \dspTwo{} for the other two (\dspExtraFour\% more), so the times
+compare the engines as built, not at an equal DSP budget.
+
+\begin{table}[!t]
+\caption{Post-route resources of the three engines (three cores, out of context on the Alveo U200's FPGA) and the clock
+each closes timing at}
+\label{tab:resources}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Engine & DSP & LUT (k) & FF (k) & BRAM & URAM & $f_{\max}$ (MHz) \\
+\midrule
+$F(2,3)$ & \dspTwo & \lutTwo & \ffTwo & \bramTwo & \uramTwo & \fmaxTwo \\
+$F(4,3)$ & \dspFour & \lutFour & \ffFour & \bramFour & \uramFour & \fmaxFour \\
+$F(6,3)$ & \dspSix & \lutSix & \ffSix & \bramSix & \uramSix & \fmaxSix \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Experimental Results}
 

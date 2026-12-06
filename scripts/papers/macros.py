@@ -62,12 +62,39 @@ def _layers(exp, key, phase="phase_11/phase_11_"):
     return json.loads(next((ROOT / "outputs").glob(f"*/{phase}{exp}/{key}/results/{key}_layer_stats.json")).read_text())
 
 
-def _eligible(layers):
-    """(kernel, MACs) of the convs a Winograd F(m, r) engine runs: stride 1, dilation 1, groups 1, 2x2 or 3x3
+def _eligible_layers(layers):
+    """The convs a Winograd F(m, r) engine runs: stride 1, dilation 1, groups 1, 2x2 or 3x3
     (scripts/phase11/design_figures.py:winograd_share, the long article's rule)."""
-    return [(l["kernel_size"][0], l["macs"]) for l in layers.values()
+    return [l for l in layers.values()
             if l["type"] == "Conv2d" and l["stride"] == [1, 1] and l["dilation"] == [1, 1] and l["groups"] == 1
             and l["kernel_size"] in ([2, 2], [3, 3])]
+
+
+def _eligible(layers):
+    """(kernel, MACs) of the eligible convs."""
+    return [(l["kernel_size"][0], l["macs"]) for l in _eligible_layers(layers)]
+
+
+def _side(l):
+    """A conv's square output side, from its MACs = side^2 * c_in * c_out * k^2."""
+    cc = l["in_channels"] * l["out_channels"] * l["kernel_size"][0] ** 2
+    side = round(math.sqrt(l["macs"] / cc))
+    assert side * side * cc == l["macs"], l
+    return side
+
+
+def _util(rpt):
+    """Used counts of a Vivado utilization report: the first number after the row name, in the first table that has
+    the row (the sibling's util_table_f43.py: the % column is the 7th, not the 6th)."""
+    rows = {"CLB LUTs": "lut", "CLB Registers": "ff", "Block RAM Tile": "bram", "URAM": "uram", "DSPs": "dsp"}
+    out = {}
+    for line in rpt.read_text().splitlines():
+        c = [x.strip() for x in line.split("|")]
+        key = rows.get(c[1].rstrip("*")) if len(c) > 2 else None
+        if key and key not in out:
+            out[key] = float(c[2])
+    assert len(out) == len(rows), (rpt, out)
+    return out
 
 
 def _share(layers, macs_eff_m):
@@ -339,6 +366,31 @@ def kernel():
     put(("directRatio", f(m(k("3x3"), "macs_eff_m") / m(k("2x2"), "macs_eff_m"), 1)))
     put(("winoRatio", f(wino(k("3x3")) / wino(k("2x2")), 1)))
     put(("winoRatioAlt", f(wino(k("3x3")) / wino(k("2x2"), f32), 1)))
+
+    # The same with whole tiles, as an engine runs them: ceil(side / m)^2 tiles of (m + r - 1)^2 products per channel pair.
+    # The eligible maps (16x16, 8x8) are multiples of 2, not of 3: F(3,2) then costs exactly what F(2,2) does.
+    def tiled(key, tile):  # tile: kernel -> output tile m
+        el = _eligible_layers(_layers("kernel_head_bn", key))
+        mults = sum(math.ceil(_side(l) / tile[l["kernel_size"][0]]) ** 2
+                    * (tile[l["kernel_size"][0]] + l["kernel_size"][0] - 1) ** 2 * l["in_channels"] * l["out_channels"]
+                    for l in el)
+        return m(key, "macs_eff_m") - sum(l["macs"] for l in el) / 1e6 + mults / 1e6
+
+    assert math.isclose(tiled(k("3x3"), {3: 2}), wino(k("3x3"))) and math.isclose(tiled(k("2x2"), {2: 2}), wino(k("2x2")))
+    assert math.isclose(tiled(k("2x2"), {2: 3}), wino(k("2x2")))  # F(3,2) with whole tiles = F(2,2) on these maps
+    # Cycles of the 3x3 net's eligible convs on the group's F(2,3) engine (bit-exact xsim, 64 px; the gate64 copy that
+    # scripts/phase14/throughput_64px.py reads), and the 2x2 net's if a tile cost the same in the F(3,2) mode: per conv,
+    # cycles * ceil(side / 3)^2 / ceil(side / 2)^2 -- an upper bound on the gain, as a conv's fixed cost does not shrink.
+    g = json.loads((RES / "phase_14_winograd_numerics/gate64/f23/alexnet_3x3_fc_fpga.json").read_text())
+    el3 = _eligible_layers(_layers("kernel_head_bn", k("3x3")))
+    assert [(x["out"], x["n_ic"], x["c_out"]) for x in g["layers"]] == [
+        (_side(l), l["in_channels"], l["out_channels"]) for l in el3]  # the record is this net's geometry
+    cyc = sum(x["ciclos"] for x in g["layers"])
+    assert g["bit_exact"] and cyc == g["cycles_total"]
+    est = sum(x["ciclos"] * math.ceil(x["out"] / 3) ** 2 / math.ceil(x["out"] / 2) ** 2 for x in g["layers"])
+    put(("cyclesThree", f"{cyc:,}".replace(",", "{,}")))
+    put(("cyclesTwoEst", f"{round(est, -2):,.0f}".replace(",", "{,}")))
+    put(("cyclesRatio", f(cyc / est, 1)))
     return out
 
 
@@ -807,6 +859,23 @@ def winograd():
         fm = T[T.line == line].fmax_mhz.unique()
         assert len(fm) == 1
         put((f"fmax{name}", f(fm[0], 1)))
+    # Post-route resources of the three netlists (copies, md5-checked 2026-12-06, of the sibling's
+    # scripts/avaliacao_redes/vivado224/{f23/p4.0, f43v3/slr_p5.85_asl, f63c/p7.05_eto}/impl_utilization.rpt: the runs whose
+    # verified Fmax the throughput uses); each one's DSPs = the --dsp its gate64 records simulated.
+    use = {}
+    for nl, name in (("f23", "Two"), ("f43v3", "Four"), ("f63c", "Six")):
+        rpt = W / "vivado" / f"{nl}_impl_utilization.rpt"
+        assert "xcu200-fsgd2104-2-e" in rpt.read_text()
+        u = use[name] = _util(rpt)
+        g = json.loads((W / "gate64" / nl / "alexnet_3x3_fc_fpga.json").read_text())
+        assert u["dsp"] == int(re.search(r"--dsp (\d+)", g["config"]).group(1)), (nl, u["dsp"])
+        put((f"dsp{name}", i(u["dsp"])))
+        put((f"lut{name}", i(u["lut"] / 1e3)))
+        put((f"ff{name}", i(u["ff"] / 1e3)))
+        put((f"bram{name}", i(u["bram"])))
+        put((f"uram{name}", i(u["uram"])))
+    assert use["Two"]["dsp"] == use["Six"]["dsp"] < use["Four"]["dsp"]  # the text: F(4,3) has more DSPs than the other two
+    put(("dspExtraFour", f(100 * (use["Four"]["dsp"] / use["Two"]["dsp"] - 1), 1)))
     put(("sixBelowTwo", i((D.f63c < D.f23).sum())))
     return out
 
