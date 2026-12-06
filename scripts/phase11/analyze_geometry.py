@@ -15,6 +15,7 @@ HEALTHY_KEY, the same net at a 6x6 map (reference_lines).
     python -m scripts.phase11.analyze_geometry
 """
 import json
+import os
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -143,22 +144,23 @@ def pt_br(text):
 
 
 class _Comma(mticker.Formatter):
-    """Any tick formatter, with a decimal comma: delegates to the one it wraps, then swaps the point."""
+    """Any tick formatter, with a decimal comma: delegates to the one it wraps, then swaps the point (or applies `fn`: the
+    papers' English copies translate their tick labels through it, scripts/papers/english.py)."""
 
-    def __init__(self, inner):
-        self.inner = inner
+    def __init__(self, inner, fn=lambda s: DECIMAL.sub(",", s)):
+        self.inner, self.fn = inner, fn
 
     def set_locs(self, locs):
         self.inner.set_locs(locs)
 
     def __call__(self, x, pos=None):
-        return DECIMAL.sub(",", self.inner(x, pos))
+        return self.fn(self.inner(x, pos))
 
     def format_ticks(self, values):
-        return [DECIMAL.sub(",", s) for s in self.inner.format_ticks(values)]
+        return [self.fn(s) for s in self.inner.format_ticks(values)]
 
     def get_offset(self):
-        return DECIMAL.sub(",", self.inner.get_offset())
+        return self.fn(self.inner.get_offset())
 
 
 def comma_decimals(fig):
@@ -178,10 +180,17 @@ def comma_decimals(fig):
 
 def savefig(fig, name, figs=None):
     figs = figs or FIGS
+    if os.environ.get("FIG_LANG") == "en":  # the papers' English copies, beside these (scripts/papers/english.py)
+        from scripts.papers.english import english
+        figs = english(fig, name, figs)
+        if figs is None:  # not in a paper: no English copy
+            plt.close(fig)
+            return
+    else:
+        comma_decimals(fig)
     figs.mkdir(parents=True, exist_ok=True)
     if getattr(fig, "_suptitle", None):  # ponytail: matplotlib keeps no public handle; a long title must not widen the PNG
         fig._suptitle.set_wrap(True)     # past the drawn size (bbox_inches="tight" would, shrinking the printed figure)
-    comma_decimals(fig)
     fig.savefig(figs / name, dpi=150, bbox_inches="tight")
     plt.close(fig)
     print(f"wrote {figs / name}")

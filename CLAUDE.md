@@ -54,12 +54,14 @@ ml/          core package; notebooks and scripts import everything from here
 models/      architectures by phase: baselines, alexnet_variants, compensation, tinyhybridnet, final_architecture, vit_variants
 configs/     YAML via configs/loader.py:load_config(name); runtime/ (local, pcad), slurm/ (partitions), experiments/ (+ _protocols/ extends-only fragments)
 scripts/     CLI entry points: train.py, cluster.py, train_det_seg.py, profile_hardware.py, aggregate_results.py,
-             build_runs_index.py, build_cross_phase_results.py; per-phase dirs phase6/ phase7/ phase9/ phase11/ phase12/ phase13/ phase14/ phase15/ winograd_fpga/ lab/ pcad/ slurm/ oneoff/
+             build_runs_index.py, build_cross_phase_results.py; per-phase dirs phase6/ phase7/ phase9/ phase11/ phase12/ phase13/ phase14/ phase15/ papers/ winograd_fpga/ lab/ pcad/ slurm/ oneoff/
 tests/       pytest (by file; see Running)
 notebooks/   by phase slug (Phases 1–5, 7–10)
 results/     curated tracked CSV/JSON/figures; figures_generated/phase_*/; results_aggregate/ (regenerated, never hand-edited)
 outputs/     raw per-run artifacts
-presentation/ report/   slides and LaTeX writeups: report/ic_report/ (IC report, Phases 1-10, its figures/ + generators), report/artigo_kernel/ (article, Phases 11-15)
+presentation/ report/   slides and LaTeX writeups: report/ic_report/ (IC report, Phases 1-10, its figures/ + generators), report/artigo_kernel/ (article, Phases 11-15); report/paper_{kernel_cost,recovery,winograd_fpga}/ (the three English IEEE papers split from it, the accelerator group's
+             pattern: numbers only from `python -m scripts.papers.macros --build --paper {kernel,recovery,winograd}`, figures from
+             results/figures_generated_en/ = the phase scripts run with FIG_LANG=en)
 docs/        logs/ (dated, per phase), plans/ (BEST_MODELS, MODELS, PROTOCOL.tex/.pdf, per-phase plans), REFERENCE.md
 ```
 
