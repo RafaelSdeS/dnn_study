@@ -19,11 +19,11 @@ O corte segue a linha do protocolo:
 
 ## Os três artigos, na ordem recomendada
 
-| # | Artigo | Fases | Situação (2026-12-05) |
+| # | Artigo | Fases | Situação (2026-12-06) |
 |---|---|---|---|
 | 1º | Quanto custa restringir o kernel | 11 + 12 | pronto, nenhuma run pendente |
 | 2º | O custo do Winograd empacotado em FPGA: acurácia e throughput por tamanho de tile | 14 | pronto: os braços `su` e `ranked` chegaram em 2026-12-03, nenhuma run pendente |
-| 3º | Como recuperar a perda com kernels pequenos | 13 + `phase_11_families` + 15 | espera as seeds das famílias (`phase_13_families_seed43/44`, 3 de 6 prontas) e as 12 runs de KD da Fase 15 (5 de 12: a KD soft fecha ~3 pp da lacuna do 2×2 nas seeds 42 e 43) |
+| 3º | Como recuperar a perda com kernels pequenos | 13 + `phase_11_families` + 15 | pronto: as seeds das famílias (6 de 6) e as 12 runs de KD da Fase 15 chegaram em 2026-12-06, nenhuma run pendente |
 
 ### 1. Quanto custa restringir o kernel (Fases 11 + 12)
 
@@ -78,12 +78,15 @@ contra 59.3 % do VGG16, com 862 M MACs e 2.5 M params contra 1255 M e 14.8 M.
 - Ordem dos fatores: stride 1 vale +3.0 pp, duas convs por estágio +2.1, 3×3 → 2×2 +1.2, skip +0.4 e conv1 11×11 −0.1.
 - Os ganhos somam só em parte: cada um mantém 37–82 % do ganho isolado.
 - Unidades Fire, duas por estágio, mantêm a acurácia com 1/4 a 1/5 dos params.
-- As famílias de compensação ficam a até 1.5 pp umas das outras na receita única.
-- A distilação (Fase 15) é a alternativa pelo treino.
+- As famílias de compensação ficam a até 1.5 pp umas das outras na receita única. Com 3 seeds, o bypass no Fire ganha pouco, mas
+  ganha: +0.74 pp FP32 / +0.80 INT8, positivo nas 3 (não os +6.6 dos protocolos antigos); a FinalBottleneckResidual (55.93 %, média
+  de 3 seeds, 54 M MACs) segue à frente da FireBypass (55.39 %, 178 M MACs).
+- A distilação (Fase 15) é a alternativa pelo treino: a KD soft de um professor 3×3 fecha 2.76 dos 5.03 pp do 2×2 com FC + BN
+  (2.04 em INT8; o controle 3×3 também ganha +1.84), e a hard não faz nada (−0.15 pp).
 
-**Por que é o último:** é o único com dados pendentes. As seeds 43/44 de FireBypass, Fire e FinalBottleneckResidual decidem o
-bypass e a recomendação de acurácia por parâmetro; as regras estão no PHASE13_LOG "2026-12-02". A KD decide se o treino fecha a
-lacuna do 2×2 com FC; as regras estão no PHASE15_LOG.
+**Por que é o último:** era o único com dados pendentes; desde 2026-12-06 não há mais nenhum. As seeds 43/44 de FireBypass, Fire e
+FinalBottleneckResidual decidiram o bypass e a recomendação de acurácia por parâmetro (PHASE13_LOG "2026-12-06"); a KD decidiu que
+o treino fecha parte da lacuna do 2×2 com FC (PHASE15_LOG "2026-12-06").
 
 **Metodologia que entra aqui:** a MobileNetV2 pré-treinada sob o guard de INT8 (escalas esticadas por picos raros; o clipping por
 percentil resolve) é um caso de quantização de rede compacta.

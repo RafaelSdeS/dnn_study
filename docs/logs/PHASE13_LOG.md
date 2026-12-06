@@ -596,3 +596,25 @@ the runs are in.
   at epoch 76 of 500; its s44 (843333) is pending. Synced (run dir with `qat_alexnet_fire_bypass.pth.gz`, added with
   `git add --sparse`, and `aggregates/phase_13_families_seed44_comparison.csv`, new on the laptop; md5 = PCAD's); runs_index +1;
   `bottleneck_fire` rerun, outputs unchanged (FireBypass is not one of its cells); cross_phase unchanged.
+- 2026-12-06: **6 of 6 in: the bypass helps, by little, and FinalBottleneckResidual stays the pick.** New: Fire s44 (843098,
+  beagle 1080 Ti, 18:14 wall, best FP32 epoch 488 of 500, QAT best 13), FinalBottleneckResidual s43 (843296, tupi2, 9:06, epoch 492,
+  QAT 33) and s44 (843333, tupi3, 4:48, epoch 468, QAT 21); git 5ef85f2 clean; agreement QAT-INT8 0.983 (Fire) / 0.967-0.968 (FBR).
+  Test top-1 FP32 / INT8 (seed 42 = `phase_11_families`):
+
+  | seed | Fire | FireBypass | bypass (FireBypass - Fire) | FinalBottleneckResidual |
+  |---|---|---|---|---|
+  | 42 | 54.57 / 54.44 | 55.19 / 55.27 | +0.62 / +0.83 | 55.83 / 55.63 |
+  | 43 | 54.77 / 54.74 | 55.58 / 55.46 | +0.81 / +0.72 | 55.89 / 55.92 |
+  | 44 | 54.63 / 54.33 | 55.41 / 55.17 | +0.78 / +0.84 | 56.07 / 55.92 |
+  | mean | 54.66 / 54.50 | 55.39 / 55.30 | **+0.74 / +0.80** | **55.93 / 55.82** |
+
+  Rules ("2026-12-02"): the bypass is positive in 3 of 3 with a mean past +0.4, FP32 and INT8 = **the bypass helps**, by ~0.7-0.8
+  pp at the same 0.52 M params / 178 M MACs -- a real gain, but a tenth of the earlier protocols' +6.6 pp, which the write-up keeps
+  calling protocol. No early-best FP32 among the six. FinalBottleneckResidual's 3-seed mean (55.93) is past FireBypass's - 0.4
+  (54.99), in fact +0.54 FP32 / +0.52 INT8 above it at about a third of the MACs (54 vs 178 M) = **the recommendation stands**.
+  Synced (3 run dirs with their `qat_*.pth.gz`, added with `git add --sparse`; `aggregates/phase_13_families_seed43` +1 row,
+  `_seed44` +2 -- PCAD's copies re-round the committed rows in the 15th digit, kept; md5 = PCAD's); runs_index +3; `bottleneck_fire`
+  rerun (Fire s44 is a dot beside `k3x3fire` in figure 01, `all_runs.csv` +1 row, contrasts unchanged); cross_phase unchanged.
+  Article: "O que muda em relação ao trabalho anterior" (3-seed Fire / FireBypass / FBR, the bypass +0.74 pp instead of "dentro da
+  variação"), `tab:blocos` "MobileNetV2 e redes de compensação" 19 (+6), an intro bullet and the seeds limitation; `tab:winograd`
+  stays seed 42 (its caption says so).

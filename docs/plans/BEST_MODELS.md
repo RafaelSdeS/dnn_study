@@ -74,7 +74,9 @@ figures 02, 11, 14 and 16.
    FinalBottleneckFire 54.40, Bottleneck 53.71 / 53.57 (0.38M, 40M MACs); the depthwise / grouped nets come last (TinyHybridNet
    48.36, MobileNetV2 from scratch 47.83, DepthwiseSep 46.53, GroupConv 46.12, FinalDepthwiseFire 45.76). Fire, FireBypass and the
    Fire / Bottleneck hybrids now sit within 1.5 pp of each other, against ~6 pp between Fire and FireBypass / FinalFireResidual
-   in the earlier protocols (finding 12).
+   in the earlier protocols (finding 12). Seeds 43 / 44 of Fire, FireBypass and FinalBottleneckResidual (`phase_13_families_seed43/44`):
+   the bypass is a small real gain, +0.74 pp FP32 / +0.80 INT8 (3 of 3 positive), and FinalBottleneckResidual stays ahead
+   (55.93 / 55.82 vs FireBypass 55.39 / 55.30, Fire 54.66 / 54.50, 3-seed means; PHASE13_LOG "2026-12-06").
 5. **INT8 is robust, and the big "INT8 gains" are not quantization.** 26 of 166 runs reach their best FP32 epoch before 80% of the
    budget (most no-BN FC + Dropout cells, 4 of the 6 pretrained nets, both ResNet-18 seed 43 runs and the 2×2 seed 44); QAT starts there from an un-annealed
    checkpoint and gains up to +6 pp from its extra training. Everywhere else |INT8 − FP32| stays within ~±0.5 pp (the 18
@@ -168,12 +170,11 @@ figures 02, 11, 14 and 16.
 
 ### What is not established yet
 
-- **Out on PCAD (2026-12-05):** Phase 15's 12 distillation runs (PHASE15_LOG "2026-12-05"; 5 of 12 in: soft KD lifts the 2x2 FC +
-  BN cell +4.5 pp and its 3x3 control +1.5-1.7 pp, so the gap closed is +2.90 / +2.97 pp FP32 at seeds 42 / 43 -- the distilled
-  2x2, ~50.2 %, lands 0.3-0.5 pp under the undistilled 3x3; the verdict waits for the s44 3x3 control and the hard runs) and 3 of
-  Phase 13's seeds 43 / 44 of FireBypass, Fire and FinalBottleneckResidual (`phase_13_families_seed43/44`, PHASE13_LOG "2026-12-02":
-  do the bypass's +0.6 pp and the best-accuracy-per-parameter pick below hold at 3 seeds? Seed 43 of FireBypass / Fire is in: +0.81 /
-  +0.72 pp, 2 of 2 positive; FireBypass s44 55.41, Fire s44 still running). Done and synced: Phase 14's `sucal` arm (2026-12-02), `sulearned` / `sushared` and `ranked` / `ranked_f23rest`
+- **Nothing out on PCAD (2026-12-06).** Last in: Phase 15's 12 distillation runs (PHASE15_LOG "2026-12-06": soft KD from the
+  same-seed 3x3 closes part of the 2x2 FC + BN gap, +2.76 pp FP32 / +2.04 INT8 in 3 of 3 seeds, 5.03 -> 2.27 pp; the distilled 2x2,
+  50.25 %, sits 0.44 pp under the undistilled 3x3; hard KD does nothing) and Phase 13's seeds 43 / 44 of FireBypass, Fire and
+  FinalBottleneckResidual (`phase_13_families_seed43/44`, PHASE13_LOG "2026-12-06": the bypass helps by +0.74 pp FP32 / +0.80 INT8,
+  3 of 3 positive; the best-accuracy-per-parameter pick below holds, 55.93 vs FireBypass 55.39 at 3 seeds). Done and synced: Phase 14's `sucal` arm (2026-12-02), `sulearned` / `sushared` and `ranked` / `ranked_f23rest`
   (2026-12-03); Phase 11 FC + BN seeds 43 / 44, Phase 14's calibrated arms `f43c` / `f63c` and all its placement arms (`every2`, `firsthalf`, `lasthalf` and the six-arm wave; PHASE14_LOG "2026-11-30"). Done: the FC-head width control (6 of 6) and the one-machine latency re-evaluation of the
   Phase 11 cells (RTX 4090 / i9-14900KF, synced 2026-11-17; batch 1: GPU latency does not follow MACs, Spearman 0.0 over 82 nets; INT8 on the
   CPU is slower than FP32 in 75 of 82, median 2.9x, but faster batched in 82 of 82). Phase 13 (do two convs per stage, a residual skip, an 11×11
@@ -198,8 +199,8 @@ Dense stride-1 3×3 convs with BatchNorm and a GAP head; to save MACs, put a 2×
 two small convs per stage instead of enlarging kernels; avoid depthwise where Winograd is the target; F(2,3) is the only tile with
 no measured accuracy cost. A 2×2 kernel costs only the MACs it saves (equal-MAC controls), but it is outside the 3-tap F(m,3)
 transforms of the FPGA study. INT8 is not the bottleneck. Best accuracy per parameter under one recipe:
-`AlexNetFinalBottleneckResidual` (0.57M params, 54M MACs, 55.83% FP32 / 55.63% INT8, one seed); the earlier protocols' pick,
-`AlexNetFireBypass`, gives 55.19 / 55.27% at a similar size and ~3× the MACs.
+`AlexNetFinalBottleneckResidual` (0.57M params, 54M MACs, 55.93% FP32 / 55.82% INT8, 3 seeds); the earlier protocols' pick,
+`AlexNetFireBypass`, gives 55.39 / 55.30% (3 seeds) at a similar size and ~3× the MACs.
 
 ---
 

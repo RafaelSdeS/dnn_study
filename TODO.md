@@ -407,8 +407,8 @@ Status: `results/phase_11_geometry_analysis/design_status.csv`; findings: `docs/
 - [ ] (decided by the user 2026-12-03; not started) Split the project into three ~8-10 page papers, reusing `report/ic_report/`
   and the rest of the project where it does not depend on the old protocol (PAPERS_PLAN "O que se aproveita"), in this order: 1. the cost of
   restricting the kernel (Phases 11 + 12, ready); 2. packed Winograd on the FPGA, accuracy and throughput per tile (Phase 14, ready:
-  the su / ranked arms came in 2026-12-03); 3. recovering the loss with small kernels (Phase 13 + families + Phase 15, waits for the family seeds and
-  the KD runs). Rationale, what each takes and what stays out: `docs/plans/PAPERS_PLAN.md`.
+  the su / ranked arms came in 2026-12-03); 3. recovering the loss with small kernels (Phase 13 + families + Phase 15, ready: the family seeds and
+  the 12 KD runs came in 2026-12-06). Rationale, what each takes and what stays out: `docs/plans/PAPERS_PLAN.md`.
 
 ## Phase 10 — Extended Architecture Search (Future)
 
@@ -439,13 +439,14 @@ Open, if wanted (none planned):
 - ✅ (2026-12-03, same entry: ranked - firsthalf -0.96 / -3.57 pp, f23rest -1.30 / -0.42; no net past +2, no seeds 43 / 44, the
   front stops; figures 02 / 04, article) A search over which convs take F(6,3): the half with the least own error
   (`phase_14_winograd_f63_ranked{,_f23rest}_pack`, 4 QATs).
-- ⏳ (2026-12-05: 5 of 12 done -- soft KD, gap closed +2.90 / +2.97 pp FP32 (+2.26 / +2.29 INT8) at seeds 42 / 43, past the rule's
-  0.8; the verdict waits for the s44 3x3 control (842551, in QAT); hard s42 842552 / 842553 running, hard s43 843381 / 843388 pending, hard s44
-  in `~/queue_optional.txt`; `docs/logs/PHASE15_LOG.md` "2026-12-05") Distillation on the 2x2 FC nets, soft and hard,
+- ✅ (2026-12-06: 12 of 12 -- soft KD closes part of the 2x2 gap: gap closed +2.76 pp FP32 / +2.04 INT8 (3-seed means, 3 of 3
+  positive; 5.03 -> 2.27 pp FP32), the distilled 2x2 (50.25 %) 0.44 pp under the undistilled 3x3; hard KD does nothing (-0.15 / -0.44,
+  none resolvable); `scripts.phase15.distillation`, figure `phase_15_distillation/01`, article `sec:controles`;
+  `docs/logs/PHASE15_LOG.md` "2026-12-06") Distillation on the 2x2 FC nets, soft and hard,
   with the 3x3 self-distillation control: `phase_15_kd_{soft,hard}{,_seed43,_seed44}` (12 runs, ~100-150 GPU-h).
-- ⏳ (2026-12-05: 3 of 6 in -- seed 43 FireBypass 55.58 / Fire 54.77 FP32, bypass +0.81 / +0.72 pp, 2 of 2 positive; FireBypass s44
-  55.41, Fire s44 843098 running on beagle (epoch 221 of 500), FinalBottleneckResidual s43 843296 running, s44 843333 pending;
-  rules in PHASE13_LOG "2026-12-02") Seeds 43 / 44 of FireBypass, Fire and FinalBottleneckResidual
+- ✅ (2026-12-06: 6 of 6 -- the bypass helps, by little: FireBypass - Fire +0.62 / +0.81 / +0.78 pp FP32 (mean +0.74, INT8 +0.80),
+  3 of 3 positive; FinalBottleneckResidual 55.93 FP32 (3-seed mean) vs FireBypass 55.39, so the best-accuracy-per-parameter pick
+  holds; PHASE13_LOG "2026-12-06", article) Seeds 43 / 44 of FireBypass, Fire and FinalBottleneckResidual
   (`phase_13_families_seed43/44`, 6 runs, ~40 GPU-h, `--slurm tupi_beagle`, ahead of the KD runs not yet submitted): is the
   bypass's +0.6 pp real, and does the best-accuracy-per-parameter pick hold at 3 seeds?
 - [ ] Lower priority, they change the recipe or have little to do with the kernel question: ghost modules, channel shuffle,

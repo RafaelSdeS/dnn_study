@@ -173,6 +173,12 @@
   \nota{(a) Com os mesmos MACs (mudando o número de canais), 2\by2 e 3\by3 empatam: com GAP, a perda vem da capacidade, não do kernel. Com FC, as duas redes quase decoram o treino, e o 2\by2 perde no teste: generaliza pior. (b) Kernel maior (5\by5) piora.}
 \end{frame}
 
+\begin{frame}{Destilar Recupera a Perda com FC?}
+  \centering
+  \includegraphics[width=0.8\textwidth,trim=0 0 0 49.4,clip]{phase_15_distillation/01_distillation.png}
+  \nota{Uma rede 3\by3 já treinada (o professor) ensina a 2\by2 durante o treino \cite{hinton}. Imitando as probabilidades que o professor dá a cada classe (\textit{soft}), o 2\by2 sobe 4,6 p.p., e a diferença para o 3\by3 cai de 5,0 para 2,3 p.p.; imitando só a classe que ele escolhe (\textit{hard}), nada muda. 3 seeds.}
+\end{frame}
+
 \begin{frame}{O Resto da Rede Pesa Mais que o Kernel}
   \centering
   \includegraphics[width=0.78\textwidth,trim=0 0 0 32.2,clip]{phase_13_hybrids/02_caminho.png}
@@ -199,13 +205,13 @@
 
 \begin{frame}{Conclusões}
   \begin{itemize}\setlength{\itemsep}{0.6em}
-    \item Com cabeça GAP, kernels 2\by2 e 3\by3 custam pouca acurácia e cortam muitos MACs; com FC, o 2\by2 perde mais porque generaliza pior
+    \item Com cabeça GAP, kernels 2\by2 e 3\by3 custam pouca acurácia e cortam muitos MACs; com FC, o 2\by2 perde mais porque generaliza pior, e destilar de uma 3\by3 recupera mais da metade
     \item O que mais pesa é o resto da rede: stride da primeira conv e duas convs por estágio recuperam a perda
     \item Uma rede só com 2\by2 chega a 60,5\,\%, acima da VGG16 (59,3\,\%)
     \item INT8 é de graça; no acelerador, F(2,3) também. Tiles maiores precisam de escalas calibradas
   \end{itemize}
   \bigskip
-  \textbf{Próximos passos:} submeter o artigo; entender por que, na ResNet-18, o F(6,3) custa mais no fim da rede; testar se destilar de uma rede 3\by3 recupera a perda do 2\by2 com FC (treinos em andamento).
+  \textbf{Próximos passos:} submeter o artigo; entender por que, na ResNet-18, o F(6,3) custa mais no fim da rede; entender por que o 2\by2 com FC generaliza pior.
 \end{frame}
 
 \begin{frame}{Referências}
@@ -228,6 +234,7 @@
         \bibitem{wu} WU, H. \textit{et al.} \textit{Integer quantization for deep learning inference: principles and empirical evaluation}. [S. l.]: arXiv, 2020. arXiv:2004.09602.
         \bibitem{barabasz} BARABASZ, B. \textit{et al.} Error analysis and improving the accuracy of Winograd convolution for deep neural networks. \textit{ACM Transactions on Mathematical Software}, v. 46, n. 4, art. 37, 2020.
         \bibitem{schmitz} SCHMITZ, T. H. \textit{et al.} A multi-core Winograd F(2,3) FPGA accelerator with low on-chip memory footprint for VGG16 convolution. In: SBCCI, 2026. \textit{Anais [...]}. 2026.
+        \bibitem{hinton} HINTON, G.; VINYALS, O.; DEAN, J. \textit{Distilling the knowledge in a neural network}. [S. l.]: arXiv, 2015. arXiv:1503.02531.
       \end{thebibliography}
     \end{column}
   \end{columns}

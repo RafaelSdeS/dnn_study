@@ -1,0 +1,5 @@
+kind,precision,mean_gap_closed,same_sign,mean_gain_2x2,mean_gain_3x3,verdict
+hard,fp32,-0.1467,2,-0.1067,0.0400,none resolvable at 3 seeds
+hard,int8,-0.4400,2,-0.2533,0.1867,none resolvable at 3 seeds
+soft,fp32,2.7633,3,4.6000,1.8367,closes part of the 2x2 gap
+soft,int8,2.0433,3,4.5200,2.4767,closes part of the 2x2 gap

@@ -72,3 +72,34 @@ the kernel**; otherwise = none resolvable at 3 seeds. Per kind, on FP32 and on I
   runs_index +4; cross_phase unchanged. No Phase 15 figure or table yet: they come with the 12 runs. Queue: soft s44 3x3 842551
   (QAT epoch 15 of 50 at 08:41) and hard s42 842552 / 842553 (FP32 epochs 120 / 44 of 500) running; hard s43 843381 / 843388
   pending (QOSMaxJobsPerUserLimit); hard s44's 2 lines left in `~/queue_optional.txt`.
+- 2026-12-06: **12 of 12 in. Soft KD closes part of the 2x2 gap; hard KD does nothing.** New: soft s44 3x3 (842551, tupi3, 5:25),
+  hard s42 2x2 / 3x3 (842552 tupi6 5:22 / 842553 tupi5 12:40), hard s43 (843381 tupi6 5:53 / 843388 tupi3 6:53), hard s44 (843396
+  tupi2 11:45 / 843402 tupi5 13:11); all RTX 4090, git 5ef85f2 clean, no early-best FP32 (best epochs 432-499 of 500), agreement
+  QAT-INT8 0.989-0.993. Test top-1 FP32 / INT8 (`results/phase_15_distillation/gap_closed.csv`, from `scripts.phase15.distillation`):
+
+  | kind | seed | 2x2 KD | gain(2x2) | 3x3 KD | gain(3x3) | gap closed |
+  |---|---|---|---|---|---|---|
+  | soft | 42 | 50.26 / 50.50 | +4.58 / +4.83 | 52.43 / 53.19 | +1.68 / +2.57 | +2.90 / +2.26 |
+  | soft | 43 | 50.22 / 50.50 | +4.45 / +4.53 | 52.04 / 52.55 | +1.48 / +2.24 | +2.97 / +2.29 |
+  | soft | 44 | 50.26 / 50.03 | +4.77 / +4.20 | 53.09 / 53.55 | +2.35 / +2.62 | +2.42 / +1.58 |
+  | soft | mean | 50.25 / 50.34 | +4.60 / +4.52 | 52.52 / 53.10 | +1.84 / +2.48 | **+2.76 / +2.04** |
+  | hard | 42 | 45.37 / 45.25 | -0.31 / -0.42 | 50.59 / 50.60 | -0.16 / -0.02 | -0.15 / -0.40 |
+  | hard | 43 | 45.55 / 45.48 | -0.22 / -0.49 | 50.85 / 50.92 | +0.29 / +0.61 | -0.51 / -1.10 |
+  | hard | 44 | 45.70 / 45.98 | +0.21 / +0.15 | 50.73 / 50.90 | -0.01 / -0.03 | +0.22 / +0.18 |
+  | hard | mean | 45.54 / 45.57 | -0.11 / -0.25 | 50.72 / 50.81 | +0.04 / +0.19 | **-0.15 / -0.44** |
+
+  Rule (`verdict.csv`): soft, FP32 and INT8, mean past 0.8 pp with the same sign in 3 of 3 = **distillation closes part of the 2x2
+  gap**: the 3x3 - 2x2 distance falls from 5.03 to 2.27 pp FP32 (4.80 -> 2.75 INT8), and the distilled 2x2 (50.25 %) ends 0.44 pp
+  under the undistilled 3x3 (50.68 %). The 3x3 control gains too (+1.84, self-distillation), so part of the lift is any FC net's,
+  but the 2x2 gains 2.5x more at every seed. Hard, FP32 and INT8: **none resolvable at 3 seeds** (gains of both students within
+  ±0.3 pp FP32; the -1.10 INT8 at s43 comes from the undistilled 3x3's INT8, converted at QAT epoch 8, 50.31), as the design
+  expected: the teacher fits 97.6 % of the training set, so its argmax is nearly the label. The rule's "gains alike in both
+  students" branch is read as both mean gains past the same 0.8 pp (`verdict()`), so a no-effect kind is not called "helps any FC
+  net". Synced (7 run dirs with their `qat_*.pth.gz`, added with `git add --sparse`; `aggregates/phase_15_kd_hard{,_seed43,_seed44}`
+  new on the laptop, `kd_soft_seed44` +1 row -- PCAD's copy re-rounds the committed 2x2 row in the 15th digit, kept; run files md5 =
+  PCAD's); runs_index +7; cross_phase unchanged. New: `scripts/phase15/distillation.py` (table, verdict, figure
+  `results/figures_generated/phase_15_distillation/01_distillation.png`), `tests/test_phase15_distillation.py`. Article: the
+  distillation study in `Desenho dos experimentos` and `tab:blocos` (+12, total 404), the result in `sec:controles`, abstract,
+  intro and conclusion sentences, a limitation (one setting, a label-smoothed teacher, Müller et al. 2019), future work; 4 bib
+  entries (Hinton 2015, Touvron 2021, Furlanello 2018, Müller 2019); PDF 27 -> 28 pp. Slides: a "Destilar Recupera a Perda com
+  FC?" frame with figure 01, conclusions and next steps updated.
