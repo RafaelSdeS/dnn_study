@@ -1,0 +1,358 @@
+% Paper 2 of 3 (docs/plans/PAPERS_PLAN.md, the 2026-12-06 review): what the packed Winograd-FPGA arithmetic costs in accuracy,
+% Phase 14. Written with the accelerator's authors (Schmitz, Pereira, Grellert): the datapath subsection and the throughput
+% numbers carry \TODO marks for their review. Build from report/paper_winograd_fpga/:
+% latexmk -pdf -outdir=<a folder outside the repo> main.tex
+% Every result number is a macro of numbers.tex, written by `python -m scripts.papers.macros --build --paper winograd`; none is
+% typed by hand. Figures: results/figures_generated_en/ (FIG_LANG=en, scripts/papers/english.py), captions carry titles.
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{stfloats}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\raggedbottom
+\newif\ifdraftnums \draftnumstrue
+\newcommand{\TODO}[1]{\ifdraftnums\textcolor{red}{\textbf{[#1]}}\else #1\fi}
+\newcommand{\by}{\ensuremath{\times}}
+\graphicspath{{../../results/figures_generated_en/}}
+\input{numbers}
+
+\begin{document}
+
+\title{What Packed Winograd Costs in Accuracy:\\$F(2,3)$, $F(4,3)$ and $F(6,3)$ Across 16 CNNs}
+
+\author{%
+\IEEEauthorblockN{Rafael Silva de Souza, Thomas Henrique Schmitz, Pedro T. L. Pereira and Mateus Grellert\TODO{order to confirm}}
+\IEEEauthorblockA{\textit{Institute of Informatics (INF)},
+\textit{Federal University of Rio Grande do Sul}, Porto Alegre, Brazil\\
+\{rassouza, thomas.schmitz, ptlpereira, mateus.grellert\}@inf.ufrgs.br}
+}
+
+\maketitle
+\thispagestyle{plain}
+\pagestyle{plain}
+
+\begin{abstract}
+Larger Winograd tiles save more multiplications but widen the transformed operands, and an FPGA engine that packs two
+products into each DSP must shift them back into fixed widths. We measure what this packed fixed-point arithmetic costs in
+accuracy on \nNets\ CNNs trained under one recipe on Tiny ImageNet, each retrained for 50 epochs of quantization-aware
+training (QAT) through a model of the datapath. With shifts set by the worst-case range of the transforms, the median
+change against FP32 is \medTwo\,pp for $F(2,3)$, \medFour\,pp for $F(4,3)$ and \medSix\,pp for $F(6,3)$, where
+\collapseN\ deep networks fall to chance. Probes at the start of QAT trace the collapse to error compounding through chains
+of $F(6,3)$ convolutions: the activation observers grow with the error until the fixed shift of the transformed input
+zeroes almost every tile, leaving QAT no signal to start from. Exact convolutions in between stop it, and so do the shifts
+calibrated for the synthesized circuits, with which the medians are \medFourC\,pp for $F(4,3)$ and \medSixC\,pp for
+$F(6,3)$, and no network collapses. Placement matters too: on ResNet-18, $F(6,3)$ costs \halfGapRes\,pp more in the second
+half of the network than in the first, whose convolutions err less alone and are corrected more by QAT. At 64-px inputs,
+$F(2,3)$ is also the fastest engine on \fastTwo\ of the \nNets\ networks, and $F(6,3)$ on none.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Winograd convolution, fixed-point arithmetic, quantization-aware training, FPGA, DSP packing, CNN accelerator
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Winograd minimal filtering \cite{winograd1980,lavin_gray_2016} computes an $m\by m$ tile of a $3\by3$ convolution with
+$(m+2)^2$ multiplications instead of $9m^2$, a saving that grows with the tile: $2.25\by$ for $F(2,3)$, $4\by$ for $F(4,3)$
+and $5.06\by$ for $F(6,3)$. FPGA accelerators turn that saving into throughput
+\cite{lu_fccm_2017,li_winogen_2024,schmitz_sbcci_2026,schmitz_iscas_2027}. The price is numerical: the transform matrices of
+larger tiles have larger entries, so the transformed values need more bits and the error of the algorithm grows with the
+tile \cite{barabasz_error_2020}. An engine that packs two INT8 products into one DSP48E2 \cite{xilinx_wp486_2016,schmitz_iscas_2027} must
+therefore shift the transformed inputs and weights back into fixed widths, and how much of the signal survives that shift
+decides what the larger tile is worth.
+
+Quantized Winograd has been studied with per-position scales \cite{andri_tapwise_2022}, channel balancing
+\cite{chikin_balancing_2022}, Winograd-aware training \cite{fernandez_winoaware_2020} and low-precision GPU kernels
+\cite{li_lance_2020}, each with its own arithmetic and on a few networks. The accelerator papers of our group report the
+throughput of packed $F(2,3)$, $F(4,3)$ and $F(6,3)$ engines \cite{schmitz_iscas_2027,schmitz_ojcas_2027}, but not what
+their exact arithmetic costs a network once it is retrained for it.
+
+This paper measures that cost. We train \nNets\ CNNs under one recipe, run 50 epochs of QAT through a model of the packed
+datapath for each tile, and report the test accuracy against FP32. Our contributions are: (i) the cost of $F(2,3)$, $F(4,3)$
+and $F(6,3)$ after QAT on \nNets\ networks, with the worst-case shifts and with the shifts calibrated for the synthesized
+circuits; (ii) the mechanism of the $F(6,3)$ collapse, traced with probes at the start of QAT; (iii) the effect of where
+$F(6,3)$ runs in a network, and of how the transformed input is shifted; and (iv) the accuracy of each tile against its time
+per image at 64-px inputs.
+
+\section{Background and Related Work}
+
+\subsection{Winograd minimal filtering}
+
+$F(m,3)$ computes an $m\by m$ output tile $Y$ from an $n\by n$ input tile $d$, with $n=m+2$, and a $3\by3$ filter $g$ as
+\begin{equation}
+Y \;=\; A^{T}\!\left[\,(G\,g\,G^{T}) \odot (B^{T}\!d\,B)\,\right]\!A ,
+\label{eq:wino}
+\end{equation}
+where $\odot$ is the element-wise product and $A$, $B$, $G$ are constant \cite{lavin_gray_2016}. Only the $n^2$ products of
+$U=B^{T}dB$ and $V=GgG^{T}$ need multipliers. The entries of $B$ and $A$ grow with $m$, and with them the range of $U$ and
+the floating-point error of the algorithm \cite{barabasz_error_2020}.
+
+\subsection{Quantized Winograd}
+
+Quantizing in the Winograd domain needs scales that follow the range of each tile position: tap-wise scales recover the
+accuracy of $F(4,3)$ \cite{andri_tapwise_2022}, balancing the channels of inputs and filters narrows their ranges
+\cite{chikin_balancing_2022}, scaling the Winograd-domain filters in integer arithmetic narrows their widths
+\cite{meng_integer_2019}, training through the quantized transforms lets a network adapt to them
+\cite{fernandez_winoaware_2020}, and LANCE runs 8-bit Winograd convolution on GPUs with little loss \cite{li_lance_2020}.
+These methods choose their own scales and widths; none constrains the widths to what a packed DSP can multiply.
+
+\subsection{The packed datapath}
+
+\TODO{Group review: datapath description.} The accelerator \cite{schmitz_iscas_2027} keeps activations and weights in INT8
+and computes $U$ and $V$ exactly. Each position of $U$ is then shifted right by a constant $s_u$ to fit $u_w=9$ bits, and
+each position of $V$ by $s_v$ to fit $v_w=8$ bits, so that one DSP48E2 computes two products per cycle; the products
+accumulate over the input channels, and the inverse transform is followed by a requantization that realigns the
+positions. The shifts are fixed per tile size. The \emph{worst-case} shifts assume the full INT8 input range in every
+tile and the largest growth of the transform; the \emph{calibrated} shifts are the constants of the synthesized $F(4,3)$
+and $F(6,3)$ netlists, set on the activations of real networks.
+
+What the arithmetic of such a datapath costs a network after retraining, why it fails when it does, and whether the tile
+size, the placement of the large tiles or the shift decides it remains open. We train each network once and retrain it for
+each tile with the same schedule, so that the arms of a network differ in the arithmetic alone.
+
+\section{Method}
+
+\subsection{Networks and training}
+
+The \nNets\ networks have $3\by3$ convolutions: eight AlexNet variants (two with a $3\by3$ body under AlexNet's own layout
+or a fully connected classifier, one with two convolutions per stage, and five with Bottleneck or Fire units, with or
+without skips \cite{he_resnet_2016,iandola_squeezenet_2016}), a VGG-style network, VGG-13 and VGG16
+\cite{simonyan_vgg_2015}, ResNet-18 \cite{he_resnet_2016}, RepVGG-A0 \cite{ding_repvgg_2021}, WRN-16-4 and WRN-28-2
+\cite{zagoruyko_wrn_2016}, and GoogLeNet \cite{szegedy_googlenet_2015}. All are trained from scratch on Tiny ImageNet-200
+\cite{le_tiny_2015} ($64\by64$ pixels, 200 classes) under one recipe, whose values a companion study \cite{souza_kernelcost_2026} cites: 500 epochs of
+SGD with momentum 0.9, learning rate 0.01, weight decay $5\by10^{-4}$, batch 128, a cosine schedule, label smoothing 0.1,
+AutoAugment \cite{cubuk_autoaugment_2019}, He initialization \cite{he_delving_2015}, and no early stopping. Accuracy is
+top-1 on the official 10\,000-image validation set, used as test set.
+
+\subsection{QAT through the datapath}
+
+Each network's FP32 weights start one QAT \emph{arm} per arithmetic: 50 epochs, learning rate $10^{-4}$ to $10^{-6}$ on a
+cosine \cite{wu_integer_2020}, with INT8 activations whose observers follow an exponential moving average of each batch's absolute maximum
+\cite{jacob_quant_2018}. In an arm, every stride-1 $3\by3$ convolution runs through a bit-accurate model of the packed
+datapath of Section~II-C, with $F(2,3)$, $F(4,3)$ or $F(6,3)$, and the other layers run in plain INT8; gradients pass straight through its rounding and shifts \cite{bengio_ste_2013}. Five arms per network
+(the three tiles with worst-case shifts, and $F(4,3)$ and $F(6,3)$ with calibrated ones) make 80 arms; the cost of an arm
+is its test accuracy minus that of the network's FP32 weights.
+
+\subsection{Probes at the start of QAT}
+
+To see why an arm fails, we probe ResNet-18, VGG-13 and GoogLeNet before any QAT step on the first 1000 test images, with the
+observers calibrated on 400 training images as the first epoch does. For each Winograd convolution we record the ratio
+of the observer's range to that of the clean FP32 activation at the same point, the share of non-zero transformed input
+values that keep a non-zero code after the shift, and the growth of the relative error across the convolution. Each probe
+is repeated with one change: observers calibrated on the clean activations, observers at the 99.9th percentile, $F(6,3)$
+on every second convolution, or the calibrated shifts; three random draws and two CPU types give the same values.
+
+\subsection{Placement and shift arms}
+
+ResNet-18 (\eligRes\ Winograd convolutions) and VGG-13 (\eligVgg) receive further arms with worst-case shifts and
+$F(6,3)$ on part of the convolutions, the others exact: all but the last stage, one in two, one in three, the first or the
+second half, the last stage only, the first half with $F(2,3)$ elsewhere, and the half with the lowest own error at
+epoch 0, with exact or $F(2,3)$ convolutions elsewhere; and $F(4,3)$ on either half. The two $F(6,3)$ halves are repeated at
+seeds 43 and 44, each from the FP32 network of its seed. Three more arms change only $s_u$ under $F(6,3)$ on every
+convolution: calibrated per convolution and position from the observed range of $U$, learned per convolution from the
+worst case, and learned for the whole network from the circuit's value. Two rules were fixed before these runs: a
+difference between placements counts as an effect above 2\,pp, and the lowest-error half earns more seeds only if it beats
+the first half by more than 2\,pp.
+
+\subsection{Time per image}
+
+\TODO{Group review: throughput model and fmax, to align with \cite{schmitz_iscas_2027}.} The time of each network on each
+engine comes from the cycle counts of the group's bit-exact model of the accelerator \cite{schmitz_iscas_2027} at 64-px
+inputs, at the frequency of the netlist used: \fmaxTwo\,MHz for $F(2,3)$, \fmaxFour\,MHz for $F(4,3)$ and \fmaxSix\,MHz for
+$F(6,3)$. We compare the layers all three engines run.
+
+\section{Experimental Results}
+
+\subsection{The cost of each tile}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.84\textwidth]{phase_14_winograd_numerics/01_winograd_numerics.png}
+\caption{What the packed arithmetic costs each network after QAT: arm minus FP32 test top-1 (one seed per network), one
+panel per tile, each with its own scale. Filled circles: worst-case shifts, their median dashed; hollow circles: the
+circuits' calibrated shifts, their median dotted. The ring marks a network whose best FP32 epoch came early, so that QAT
+also continues its training.}
+\label{fig:cost}
+\end{figure*}
+
+\begin{table}[!t]
+\caption{Arm minus FP32 over the \nNets\ networks (pp): median [minimum, maximum], and time per image relative to
+$F(2,3)$ (median)}
+\label{tab:cost}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Tile & Worst-case shifts & Calibrated shifts & Time \\
+\midrule
+$F(2,3)$ & \medTwo\ [\minTwo, \maxTwo] & -- & 1 \\
+$F(4,3)$ & \medFour\ [\minFour, \maxFour] & \medFourC\ [\minFourC, \maxFourC] & \relFour \\
+$F(6,3)$ & \medSix\ [\minSix, \maxSix] & \medSixC\ [\minSixC, \maxSixC] & \relSix \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With worst-case shifts, $F(2,3)$ is nearly free, $F(4,3)$ costs several points, and $F(6,3)$ breaks most networks
+(Fig.~\ref{fig:cost}, Table~\ref{tab:cost}). The highest values of $F(2,3)$ and $F(4,3)$ belong to the AlexNet with its
+original layout, whose best FP32 epoch came early: there QAT is also extra training. In $F(6,3)$, \collapseN\ deep networks
+(VGG-style, VGG-13, VGG16, ResNet-18, WRN-16-4 and WRN-28-2) end at chance, \collapseLo--\collapseHi\%, RepVGG-A0 at
+\repvggSix\%, the AlexNets between \alexSixLo\ and \alexSixHi\%, and GoogLeNet at \googSix\%.
+
+The calibrated shifts change the picture. With them the median change is \medFourC\,pp for $F(4,3)$ and \medSixC\,pp for
+$F(6,3)$, every network
+does better than with the worst-case shifts at both tile sizes, and none collapses: the worst in $F(6,3)$, WRN-28-2, changes by
+\worstSixC\,pp. ResNet-18, for instance, goes from \sixRes\% to \sixCRes\% in $F(6,3)$, against \fourCRes\% in $F(4,3)$ and
+\fpRes\% in FP32. The larger tile still costs more: $F(4,3)$ stays above $F(6,3)$ on every network ($F(6,3)$ minus
+$F(4,3)$: median \sixMinusFour\,pp), and $F(2,3)$ above calibrated $F(4,3)$ on \twoOverFourC\ of them.
+
+\subsection{Why \texorpdfstring{$F(6,3)$}{F(6,3)} collapses}
+
+At the start of QAT, each $F(6,3)$ convolution of ResNet-18 and VGG-13 grows the relative error it receives by a median
+factor of \growLo--\growHi, and in these networks almost every $F(6,3)$ convolution follows another one. The observers are
+calibrated on the network's own activations, which already carry that error, and end up to \obsRes\ (ResNet-18) and \obsVgg\
+(VGG-13) times the range of the clean signal. An input quantized against so wide a range uses few INT8 levels, its
+transform $U$ is small, and the fixed worst-case shift zeroes it: in the deepest convolutions, at most \uKeptDeep\% of the
+non-zero transformed values survive, and almost nothing reaches the end of the network. GoogLeNet, under the same recipe,
+does not compound: after its first convolutions, every $F(6,3)$ convolution follows an exact $1\by1$ one, which shrinks the
+error it receives to \shrinkOne\ of its value, so its observers stay within \obsGoog\ times the clean range and at least
+\uKeptGoog\% of the transformed values survive. All three networks start QAT at chance, but only GoogLeNet recovers, to
+\googSix\%: without signal, QAT has nothing to start from.
+
+The compounding disappears when the observers are calibrated on clean activations or at the 99.9th percentile, and when
+$F(6,3)$ runs on every second convolution, where each exact convolution shrinks the error to \shrinkLo--\shrinkHi\ of its
+value and the observers stay within \obsEveryTwo\ times the clean range. None of these changes lifts ResNet-18 or VGG-13
+from chance at epoch 0 (at most \zeroMax\%), but after QAT one-in-two $F(6,3)$ reaches \everyTwoRes\% and \everyTwoVgg\%,
+against \sixRes\% and \sixVgg\% with $F(6,3)$ everywhere and \fpRes\% and \fpVgg\% in FP32 (one seed). With the calibrated
+shifts the signal crosses all three networks already at epoch 0: observers stay within \obsCal\ times the clean range, at
+least \uKeptCal\% of the transformed values survive, and the three networks reach \zeroCalRes\%, \zeroCalVgg\% and
+\zeroCalGoog\% on the probe images before any training.
+
+\subsection{Where to place \texorpdfstring{$F(6,3)$}{F(6,3)}}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{phase_14_winograd_numerics/02_f63_placement.png}
+\caption{Where the $F(6,3)$ convolutions sit and what the network reaches after QAT, with worst-case shifts (seed 42; for the
+two halves, the bar is the mean of seeds 42--44 and each tick one seed). Each row shows the Winograd-eligible convolutions
+from input to output (filled: $F(6,3)$; light: $F(2,3)$; hollow: exact) and the test top-1; dashed: FP32 (mean of the
+seeds). Rows go from most to fewest $F(6,3)$ convolutions. ``Lowest own error'' takes the half of the convolutions that err
+least alone at the start of QAT (Fig.~\ref{fig:own}).}
+\label{fig:placement}
+\end{figure*}
+
+Interleaving exact convolutions prevents the collapse, but one-in-two $F(6,3)$ still costs \everyTwoCostRes\ and
+\everyTwoCostVgg\,pp. The same number of $F(6,3)$ convolutions in sequence at the start of the network costs less: the first
+half (\halfRes\ and \halfVgg\ convolutions) reaches \firstRes\% and \firstVgg\% at seed 42, \firstOverEveryRes\ and
+\firstOverEveryVgg\,pp above one in two (Fig.~\ref{fig:placement}). Half the convolutions in $F(6,3)$, in sequence, thus
+neither collapses nor costs more than interleaving them.
+
+Position matters on ResNet-18. With $F(6,3)$ on the second half it reaches \lastMeanRes\% over three seeds, \halfGapRes\,pp
+below the first half (\firstMeanRes\%), and it loses at every seed, by \halfGapLoRes\ to \halfGapHiRes\,pp; the second half
+also varies more across seeds (\lastLoRes--\lastHiRes\%, against \firstLoRes--\firstHiRes\%). On VGG-13 the second half
+reaches \lastMeanVgg\% against \firstMeanVgg\%: it loses at every seed, but by \halfGapVgg\,pp on average
+(\halfGapVggSFortyTwo\ at seed 42), under the 2\,pp fixed beforehand. The cost of the second half does not come from the
+last stage alone: with $F(6,3)$ only there, the networks reach \lastStageRes\% and \lastStageVgg\%, \lastStageOverRes\ and
+\lastStageOverVgg\,pp above the whole second half at seed 42. The number counts too: one in three (\everyThreeNRes\ and
+\everyThreeNVgg\ convolutions) reaches \everyThreeRes\% and \everyThreeVgg\%, \everyThreeOverRes\ and
+\everyThreeOverVgg\,pp above one in two, while all but the last stage leaves ResNet-18 at \notLastRes\% (\notLastNRes\
+convolutions) but VGG-13 at \notLastVgg\% (\notLastNVgg). $F(2,3)$ in place of the exact convolutions of the second half
+barely changes the first-half arms (\firstTwoRestRes\% and \firstTwoRestVgg\%, \firstTwoRestDiffRes\ and
+\firstTwoRestDiffVgg\,pp), and $F(4,3)$ on either half lands between \fourHalfLo\% and \fourHalfHi\%, the second half
+\fourHalfDiffRes\ and \fourHalfDiffVgg\,pp above the first, inside the threshold: for $F(4,3)$ we see no effect of position.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.84\textwidth]{phase_14_winograd_numerics/04_f63_conv_error.png}
+\caption{Own error of each $F(6,3)$ convolution (one minus the cosine similarity with the exact convolution on the same
+input), from input to output, at the start and the end of QAT (first 1000 test images, the two half arms, seed 42). Below,
+the input channels of each convolution and the convolutions two arms put in $F(6,3)$: the first half and the half with the
+lowest own error at the start, with their test top-1 on the right.}
+\label{fig:own}
+\end{figure*}
+
+The late convolutions already err more on their own (Fig.~\ref{fig:own}): the median own error is \ownLastRes\ against
+\ownFirstRes\ in the first half of ResNet-18 and \ownLastVgg\ against \ownFirstVgg\ in VGG-13, and the worst are the
+512-channel convolutions (up to \ownWorstRes\ and \ownWorstVgg). This does not come from the size of the late maps: with
+inputs upsampled to 128\,px, which doubles every map, the summed own error of the late convolutions changes by only
+\bigMapRes\% and \bigMapVgg\%. The number of channels, from 128 to 512 late against 3 to 128 early, remains a suspect we did
+not isolate. QAT also corrects the late convolutions less: it cuts the median own error by \qatFirstRes\% and \qatFirstVgg\%
+in the first halves, against \qatLastRes\% and \qatLastVgg\% in the second. After QAT, the weights of the second-half arms
+would reach \afterLastExactRes\% and \afterLastExactVgg\% run with every convolution exact, instead of \afterLastRes\% and
+\afterLastVgg\%: that is what the error left in the second half costs. In the first half it costs nothing (\afterFirstRes\%
+with $F(6,3)$ against \afterFirstExactRes\% exact, and \afterFirstVgg\% against \afterFirstExactVgg\%). Choosing the convolutions with the
+lowest own error does not help: that half swaps two early convolutions for two late ones and reaches \rankedRes\% and
+\rankedVgg\%, \rankedDiffRes\ and \rankedDiffVgg\,pp from the first half at the same seed (\rankedTwoDiffRes\ and
+\rankedTwoDiffVgg\,pp with $F(2,3)$ elsewhere), short of the 2\,pp it needed. A convolution's error alone does not tell
+which half costs less after QAT.
+
+\subsection{The shift of the transformed input}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.84\textwidth]{phase_14_winograd_numerics/03_f63_scales.png}
+\caption{The shift of $U$ with $F(6,3)$ on every convolution (one seed). Left: test top-1 with each way of choosing how
+many bits $U$ is shifted; dashed: FP32. Right: the shift of each position of the $8\by8$ tile: worst case, the $F(6,3)$
+circuit's, and calibrated per convolution (mean over each network's convolutions).}
+\label{fig:shift}
+\end{figure*}
+
+With $F(6,3)$, the worst-case shift drops each position of $U$ by \suWorstLo\ to \suWorstHi\ bits (\suWorstMean\ on
+average), and the circuit's by fewer (Fig.~\ref{fig:shift}). Calibrating the shift per convolution and position from the
+observed range of $U$ drops \suCalMean\ bits on average and reaches \suCalRes\% and \suCalVgg\%; learning one shift map for
+the network from the circuit's reaches \suSharedRes\% and \suSharedVgg\%, against \sixCRes\% and \sixCVgg\% with the
+circuit's own shifts. These differences, at most \suDiffMax\,pp, are smaller than the seed-to-seed spread of the first-half
+arms (up to \seedSpread\,pp): changing the shift of $U$ does not reduce what $F(6,3)$ still costs with the circuit's
+shifts. The per-convolution shift learned from the worst case never left its start at the QAT learning rate and stays at
+chance (\suLearnedRes\% and \suLearnedVgg\%). Since the arm with the shift of $U$ calibrated per position keeps every other scale at its worst case, it also
+shows that the collapse comes from the shift of $U$ alone.
+
+\subsection{Accuracy against time}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.62\textwidth]{phase_14_winograd_numerics/05_accuracy_vs_time.png}
+\caption{Accuracy cost against time per image for the \nNets\ networks: arm minus FP32 ($F(2,3)$, and $F(4,3)$ and $F(6,3)$
+with calibrated shifts) against the time per image on the layers all three engines run, relative to $F(2,3)$, at 64\,px.
+Grey lines join the three engines of a network; diamonds: medians. Hollow: a network whose shared layers hold under half of
+its operations.}
+\label{fig:time}
+\end{figure*}
+
+At 64-px inputs, $F(2,3)$ is the fastest engine on \fastTwo\ of the \nNets\ networks, $F(4,3)$ on \fastFour\ and $F(6,3)$ on
+none (Fig.~\ref{fig:time}); the median time per image is \relFour\ times that of $F(2,3)$ for $F(4,3)$ and \relSix\ for
+$F(6,3)$. Small maps leave many boundary tiles to the larger ones, and the larger engines run at lower frequency. Since
+$F(6,3)$ also costs more accuracy than $F(2,3)$ on all \sixBelowTwo\ networks, no network gains from it at this input size.
+
+\subsection{Scope of the evidence}
+
+Each network has one seed per arm, except the two $F(6,3)$ halves; the arithmetic is a bit-accurate model of the datapath,
+not the hardware; and the time per image comes from cycle counts at 64\,px, where boundary tiles weigh more than at the
+input sizes the circuits were designed for. Every network has $3\by3$ kernels, so the cost of $F(m,2)$ is not measured.
+
+\section{Conclusion}
+
+The packed arithmetic of a Winograd engine costs little with $F(2,3)$ and grows with the tile. With worst-case shifts,
+$F(6,3)$ breaks deep networks because the error compounds through chains of $F(6,3)$ convolutions until the fixed shift of
+the transformed input zeroes the signal; exact convolutions in between, or shifts calibrated on real activations, prevent
+it, and with the calibrated shifts the median change is \medFourC\,pp for $F(4,3)$ and \medSixC\,pp for $F(6,3)$. Where the large tiles run
+matters as well: early convolutions tolerate $F(6,3)$ better than late ones.
+
+For a designer, the calibration of the shifts is a design decision as important as the tile size, and at small inputs
+$F(2,3)$ is both the most accurate and, on most networks, the fastest of the three engines.
+
+\section*{Acknowledgment}
+R.~S.~de Souza: CNPq Fellow -- Brazil. Experiments used the PCAD infrastructure (\url{http://pcad.inf.ufrgs.br}).
+\TODO{Group: the other authors' funding.}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
