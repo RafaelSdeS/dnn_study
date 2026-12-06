@@ -1,0 +1,391 @@
+% refs.bib -- paper 3 (recovery). Entries shared with the accelerator group's papers are copied from
+% ~/Documents/Winograd-FPGA/docs/ISCAS_2026___Thomas___Multifilter_Winograd/refs.bib (same keys); the rest are the bibitems of
+% report/artigo_kernel/artigo_kernel.tex converted as they were. New entries carry the source they were checked against.
+
+@inproceedings{lavin_gray_2016,
+  author    = {Andrew Lavin and Scott Gray},
+  title     = {Fast Algorithms for Convolutional Neural Networks},
+  booktitle = {Proc. IEEE Conf. on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {4013--4021},
+  year      = {2016}
+}
+
+@article{barabasz_error_2020,
+  author  = {Barbara Barabasz and Andrew Anderson and Kirk M. Soodhalter and David Gregg},
+  title   = {Error Analysis and Improving the Accuracy of {Winograd} Convolution for Deep Neural Networks},
+  journal = {ACM Transactions on Mathematical Software},
+  volume  = {46},
+  number  = {4},
+  pages   = {Art. 37},
+  year    = {2020}
+}
+
+@inproceedings{lu_fccm_2017,
+  author    = {Liqiang Lu and Yun Liang and Qingcheng Xiao and Shengen Yan},
+  title     = {Evaluating Fast Algorithms for Convolutional Neural Networks on {FPGA}s},
+  booktitle = {Proc. IEEE 25th Annual Int. Symp. on Field-Programmable Custom
+               Computing Machines (FCCM)},
+  pages     = {101--108},
+  year      = {2017}
+}
+
+@inproceedings{li_winogen_2024,
+  author    = {Mingjun Li and Pengjia Li and Shuo Yin and Shixin Chen and
+               Beichen Li and Chong Tong and Jianlei Yang and Tinghuan Chen and
+               Bei Yu},
+  title     = {{WinoGen}: A Highly Configurable {Winograd} Convolution {IP}
+               Generator for Efficient {CNN} Acceleration on {FPGA}},
+  booktitle = {Proc. 61st ACM/IEEE Design Automation Conference (DAC)},
+  year      = {2024},
+  doi       = {10.1145/3649329.3657392}
+}
+
+@inproceedings{schmitz_sbcci_2026,
+  author    = {Thomas Henrique Schmitz and Lorenzo Picinin and
+               Pedro T. L. Pereira and Mateus Grellert},
+  title     = {A Multi-Core {Winograd} {F(2,3)} {FPGA} Accelerator with Low
+               On-Chip Memory Footprint for {VGG16} Convolution},
+  booktitle = {Proc. 39th Symp. on Integrated Circuits and Systems Design (SBCCI)},
+  year      = {2026}
+}
+
+@inproceedings{krizhevsky_imagenet_2012,
+  author    = {Alex Krizhevsky and Ilya Sutskever and Geoffrey E. Hinton},
+  title     = {{ImageNet} Classification with Deep Convolutional Neural Networks},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  pages     = {1097--1105},
+  year      = {2012}
+}
+
+@inproceedings{simonyan_vgg_2015,
+  author    = {Karen Simonyan and Andrew Zisserman},
+  title     = {Very Deep Convolutional Networks for Large-Scale Image Recognition},
+  booktitle = {Proc. Int. Conf. on Learning Representations (ICLR)},
+  year      = {2015}
+}
+
+@inproceedings{liu_convnext_2022,
+  author    = {Zhuang Liu and Hanzi Mao and Chao-Yuan Wu and Christoph Feichtenhofer and Trevor Darrell and Saining Xie},
+  title     = {A {ConvNet} for the 2020s},
+  booktitle = {Proc. IEEE/CVF Conf. on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2022}
+}
+
+@inproceedings{ding_replknet_2022,
+  author    = {Xiaohan Ding and Xiangyu Zhang and Yizhuang Zhou and Jungong Han and Guiguang Ding and Jian Sun},
+  title     = {Scaling Up Your Kernels to 31x31: Revisiting Large Kernel Design in {CNNs}},
+  booktitle = {Proc. IEEE/CVF Conf. on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2022}
+}
+
+@inproceedings{bello_revisiting_2021,
+  author    = {Irwan Bello and others},
+  title     = {Revisiting {ResNets}: Improved Training and Scaling Strategies},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2021}
+}
+
+@misc{wightman_resnet_2021,
+  author       = {Ross Wightman and Hugo Touvron and Herv{\'e} J{\'e}gou},
+  title        = {{ResNet} Strikes Back: An Improved Training Procedure in timm},
+  howpublished = {arXiv:2110.00476},
+  year         = {2021}
+}
+
+@techreport{souza_relatorio_2026,
+  author      = {Rafael Silva de Souza and Mateus Grellert},
+  title       = {Restri{\c{c}}{\~a}o do tamanho de kernel em {CNNs} para acelera{\c{c}}{\~a}o {Winograd} (in Portuguese)},
+  institution = {Institute of Informatics, Federal University of Rio Grande do Sul},
+  type        = {Research report},
+  year        = {2026}
+}
+
+@inproceedings{he_resnet_2016,
+  author    = {Kaiming He and Xiangyu Zhang and Shaoqing Ren and Jian Sun},
+  title     = {Deep Residual Learning for Image Recognition},
+  booktitle = {Proc. IEEE Conf. on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2016}
+}
+
+% checked 2026-12-06: CVF open access / IEEE Xplore 8578572
+@inproceedings{sandler_mobilenetv2_2018,
+  author    = {Mark Sandler and Andrew Howard and Menglong Zhu and Andrey Zhmoginov and Liang-Chieh Chen},
+  title     = {{MobileNetV2}: Inverted Residuals and Linear Bottlenecks},
+  booktitle = {Proc. IEEE/CVF Conf. on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {4510--4520},
+  year      = {2018}
+}
+
+@inproceedings{wu_evenkernel_2019,
+  author    = {Shuang Wu and Guanrui Wang and Pei Tang and Feng Chen and Luping Shi},
+  title     = {Convolution with Even-Sized Kernels and Symmetric Padding},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2019}
+}
+
+@inproceedings{he_bag_2019,
+  author    = {Tong He and Zhi Zhang and Hang Zhang and Zhongyue Zhang and Junyuan Xie and Mu Li},
+  title     = {Bag of Tricks for Image Classification with Convolutional Neural Networks},
+  booktitle = {Proc. IEEE/CVF Conf. on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2019}
+}
+
+@inproceedings{radosavovic_designspaces_2019,
+  author    = {Ilija Radosavovic and Justin Johnson and Saining Xie and Wan-Yen Lo and Piotr Doll{\'a}r},
+  title     = {On Network Design Spaces for Visual Recognition},
+  booktitle = {Proc. IEEE/CVF Int. Conf. on Computer Vision (ICCV)},
+  year      = {2019}
+}
+
+@inproceedings{bouthillier_variance_2021,
+  author    = {Xavier Bouthillier and others},
+  title     = {Accounting for Variance in Machine Learning Benchmarks},
+  booktitle = {Proc. Machine Learning and Systems (MLSys)},
+  year      = {2021}
+}
+
+@techreport{le_tiny_2015,
+  author      = {Ya Le and Xuan Yang},
+  title       = {Tiny {ImageNet} Visual Recognition Challenge},
+  institution = {Stanford University},
+  type        = {CS231N Report},
+  year        = {2015}
+}
+
+@misc{chrabaszcz_downsampled_2017,
+  author       = {Patryk Chrabaszcz and Ilya Loshchilov and Frank Hutter},
+  title        = {A Downsampled Variant of {ImageNet} as an Alternative to the {CIFAR} Datasets},
+  howpublished = {arXiv:1707.08819},
+  year         = {2017}
+}
+
+@article{cawley_overfitting_2010,
+  author  = {Gavin C. Cawley and Nicola L. C. Talbot},
+  title   = {On Over-fitting in Model Selection and Subsequent Selection Bias in Performance Evaluation},
+  journal = {Journal of Machine Learning Research},
+  volume  = {11},
+  year    = {2010}
+}
+
+@techreport{krizhevsky_cifar_2009,
+  author      = {Alex Krizhevsky},
+  title       = {Learning Multiple Layers of Features from Tiny Images},
+  institution = {University of Toronto},
+  year        = {2009}
+}
+
+@misc{goyal_largebatch_2017,
+  author       = {Priya Goyal and others},
+  title        = {Accurate, Large Minibatch {SGD}: Training {ImageNet} in 1 Hour},
+  howpublished = {arXiv:1706.02677},
+  year         = {2017}
+}
+
+@inproceedings{szegedy_inception_2016,
+  author    = {Christian Szegedy and Vincent Vanhoucke and Sergey Ioffe and Jonathon Shlens and Zbigniew Wojna},
+  title     = {Rethinking the {Inception} Architecture for Computer Vision},
+  booktitle = {Proc. IEEE Conf. on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2016}
+}
+
+@inproceedings{li_budgeted_2020,
+  author    = {Mengtian Li and Ersin Yumer and Deva Ramanan},
+  title     = {Budgeted Training: Rethinking Deep Neural Network Training Under Resource Constraints},
+  booktitle = {Proc. Int. Conf. on Learning Representations (ICLR)},
+  year      = {2020}
+}
+
+@inproceedings{cubuk_autoaugment_2019,
+  author    = {Ekin D. Cubuk and Barret Zoph and Dandelion Man{\'e} and Vijay Vasudevan and Quoc V. Le},
+  title     = {{AutoAugment}: Learning Augmentation Strategies from Data},
+  booktitle = {Proc. IEEE/CVF Conf. on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {113--123},
+  year      = {2019}
+}
+
+@inproceedings{he_delving_2015,
+  author    = {Kaiming He and Xiangyu Zhang and Shaoqing Ren and Jian Sun},
+  title     = {Delving Deep into Rectifiers: Surpassing Human-Level Performance on {ImageNet} Classification},
+  booktitle = {Proc. IEEE Int. Conf. on Computer Vision (ICCV)},
+  year      = {2015}
+}
+
+@inproceedings{micikevicius_mixed_2018,
+  author    = {Paulius Micikevicius and others},
+  title     = {Mixed Precision Training},
+  booktitle = {Proc. Int. Conf. on Learning Representations (ICLR)},
+  year      = {2018}
+}
+
+@inproceedings{jacob_quant_2018,
+  author    = {Benoit Jacob and others},
+  title     = {Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference},
+  booktitle = {Proc. IEEE Conf. on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2018}
+}
+
+@misc{wu_integer_2020,
+  author       = {Hao Wu and Patrick Judd and Xiaojie Zhang and Mikhail Isaev and Paulius Micikevicius},
+  title        = {Integer Quantization for Deep Learning Inference: Principles and Empirical Evaluation},
+  howpublished = {arXiv:2004.09602},
+  year         = {2020}
+}
+
+@misc{nagel_whitepaper_2021,
+  author       = {Markus Nagel and Marios Fournarakis and Rana Ali Amjad and Yelysei Bondarenko and Mart van Baalen and Tijmen Blankevoort},
+  title        = {A White Paper on Neural Network Quantization},
+  howpublished = {arXiv:2106.08295},
+  year         = {2021}
+}
+
+@inproceedings{li_finetune_2020,
+  author    = {Hao Li and others},
+  title     = {Rethinking the Hyperparameters for Fine-Tuning},
+  booktitle = {Proc. Int. Conf. on Learning Representations (ICLR)},
+  year      = {2020}
+}
+
+@book{efron_bootstrap_1993,
+  author    = {Bradley Efron and Robert J. Tibshirani},
+  title     = {An Introduction to the Bootstrap},
+  publisher = {Chapman \& Hall},
+  year      = {1993}
+}
+
+@article{kendall_tau_1938,
+  author  = {M. G. Kendall},
+  title   = {A New Measure of Rank Correlation},
+  journal = {Biometrika},
+  volume  = {30},
+  number  = {1--2},
+  pages   = {81--93},
+  year    = {1938}
+}
+
+% ---- paper 3 (report/paper_recovery): from the long article's bibliography, plus three checked 2026-12-06
+@misc{iandola_squeezenet_2016,
+  author = {F. N. Iandola and S. Han and M. W. Moskewicz and K. Ashraf and W. J. Dally and K. Keutzer},
+  title = {{SqueezeNet}: {AlexNet}-level accuracy with 50x fewer parameters and $<$0.5{MB} model size},
+  howpublished = {arXiv:1602.07360},
+  year = {2016}
+}
+
+@misc{howard_mobilenets_2017,
+  author = {A. G. Howard and M. Zhu and B. Chen and D. Kalenichenko and W. Wang and T. Weyand and M. Andreetto and H. Adam},
+  title = {{MobileNets}: Efficient convolutional neural networks for mobile vision applications},
+  howpublished = {arXiv:1704.04861},
+  year = {2017},
+  comment = {checked 2026-12-06: arXiv abstract page}
+}
+
+@inproceedings{yu_dilated_2016,
+  author = {F. Yu and V. Koltun},
+  title = {Multi-scale context aggregation by dilated convolutions},
+  booktitle = {Proc. Int. Conf. Learning Representations (ICLR)},
+  year = {2016},
+  comment = {checked 2026-12-06: arXiv:1511.07122, ICLR 2016 conference paper}
+}
+
+@misc{hinton_distilling_2015,
+  author = {G. Hinton and O. Vinyals and J. Dean},
+  title = {Distilling the knowledge in a neural network},
+  howpublished = {arXiv:1503.02531},
+  year = {2015}
+}
+
+@inproceedings{touvron_deit_2021,
+  author = {H. Touvron and M. Cord and M. Douze and F. Massa and A. Sablayrolles and H. J{\'e}gou},
+  title = {Training data-efficient image transformers \& distillation through attention},
+  booktitle = {Proc. Int. Conf. Machine Learning (ICML)},
+  year = {2021}
+}
+
+@inproceedings{furlanello_born_2018,
+  author = {T. Furlanello and Z. C. Lipton and M. Tschannen and L. Itti and A. Anandkumar},
+  title = {Born-again neural networks},
+  booktitle = {Proc. Int. Conf. Machine Learning (ICML)},
+  year = {2018}
+}
+
+@inproceedings{muller_labelsmoothing_2019,
+  author = {R. M{\"u}ller and S. Kornblith and G. E. Hinton},
+  title = {When does label smoothing help?},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year = {2019}
+}
+
+@inproceedings{tian_crd_2020,
+  author = {Y. Tian and D. Krishnan and P. Isola},
+  title = {Contrastive representation distillation},
+  booktitle = {Proc. Int. Conf. Learning Representations (ICLR)},
+  year = {2020},
+  comment = {checked 2026-12-06: arXiv:1910.10699, ICLR 2020 poster page}
+}
+
+% ---- added 2026-12-06 by the reference review
+
+@book{winograd1980,
+  author    = {Shmuel Winograd},
+  title     = {Arithmetic Complexity of Computations},
+  publisher = {SIAM},
+  year      = {1980}
+}
+
+@unpublished{schmitz_iscas_2027,
+  author = {T. H. Schmitz and P. T. L. Pereira and R. S. de Souza and M. Grellert},
+  title  = {A sustained-throughput {Winograd} {CNN} accelerator with an on-chip activation hierarchy},
+  note   = {Submitted to the IEEE Int. Symp. Circuits and Systems (ISCAS), under review},
+  year   = {2026},
+  comment = {title and author order from ~/Documents/Winograd-FPGA/docs/ISCAS_2026___Thomas___Multifilter_Winograd/main.tex}
+}
+
+@inproceedings{lin_nin_2014,
+  author    = {Min Lin and Qiang Chen and Shuicheng Yan},
+  title     = {Network In Network},
+  booktitle = {Proc. Int. Conf. on Learning Representations (ICLR)},
+  year      = {2014}
+}
+
+@inproceedings{ioffe_bn_2015,
+  author    = {Sergey Ioffe and Christian Szegedy},
+  title     = {Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift},
+  booktitle = {Proc. Int. Conf. on Machine Learning (ICML)},
+  pages     = {448--456},
+  year      = {2015}
+}
+
+@inproceedings{zeiler_visualizing_2014,
+  author    = {Matthew D. Zeiler and Rob Fergus},
+  title     = {Visualizing and Understanding Convolutional Networks},
+  booktitle = {Proc. European Conf. on Computer Vision (ECCV)},
+  pages     = {818--833},
+  year      = {2014}
+}
+
+% checked 2026-12-06: arXiv:1606.02228, DOI 10.1016/j.cviu.2017.05.007
+@article{mishkin_systematic_2017,
+  author  = {Dmytro Mishkin and Nikolay Sergievskiy and Jiri Matas},
+  title   = {Systematic Evaluation of Convolution Neural Network Advances on the {ImageNet}},
+  journal = {Computer Vision and Image Understanding},
+  volume  = {161},
+  pages   = {11--19},
+  year    = {2017}
+}
+
+% checked 2026-12-06: PMLR 202 (proceedings.mlr.press/v202/huang23o)
+@inproceedings{huang_largekernel_2023,
+  author    = {Tianjin Huang and Lu Yin and Zhenyu Zhang and Li Shen and Meng Fang and Mykola Pechenizkiy and Zhangyang Wang and Shiwei Liu},
+  title     = {Are Large Kernels Better Teachers than Transformers for {ConvNets}?},
+  booktitle = {Proc. Int. Conf. on Machine Learning (ICML)},
+  pages     = {14023--14038},
+  year      = {2023}
+}
+
+% ---- the companion papers (2026-12-06 text review)
+
+@unpublished{souza_kernelcost_2026,
+  author = {Rafael Silva de Souza and Mateus Grellert},
+  title  = {What Small Convolution Kernels Cost: A Single-Recipe Study for {Winograd} Accelerators},
+  note   = {Manuscript in preparation},
+  year   = {2026}
+}

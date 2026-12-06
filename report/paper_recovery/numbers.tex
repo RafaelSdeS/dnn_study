@@ -1,0 +1,176 @@
+% Do not edit by hand: `python -m scripts.papers.macros --build --paper recovery` @ 02fff19
+% (results/*.csv and the runs' summaries; scripts/papers/macros.py says which number comes from where)
+\newcommand{\bandAlex}{0.8}
+\newcommand{\bandMean}{0.46}
+\newcommand{\pathStart}{35.47}
+\newcommand{\pathKernelCost}{0.50}
+\newcommand{\pathKernelMacs}{69}
+\newcommand{\stemTwoFP}{55.93}
+\newcommand{\stemTwoINT}{56.11}
+\newcommand{\stemTwoMacs}{98}
+\newcommand{\stemThreeFP}{54.14}
+\newcommand{\stemThreeMacs}{189}
+\newcommand{\baseTwoFP}{52.58}
+\newcommand{\baseThreeFP}{53.81}
+\newcommand{\baseThreeMacs}{167}
+\newcommand{\baseOrigFP}{53.08}
+\newcommand{\baseOrigMacs}{240}
+\newcommand{\stemShareTwo}{98.4}
+\newcommand{\stemShareStem}{75.2}
+\newcommand{\stemFcTwo}{45.65}
+\newcommand{\stemFcStem}{49.88}
+\newcommand{\stemFcThree}{50.68}
+\newcommand{\factorRows}{conv1 stride $2\rightarrow1$ & $+$3.03 & $+$3.40 & 12/12 & $+$1.43 to $+$4.16 \\
+5 convs $\rightarrow$ two per stage & $+$2.12 & $+$2.21 & 8/8 & $+$0.87 to $+$4.86 \\
+Body $3\times3\rightarrow2\times2$ & $+$1.23 & $+$1.50 & 9/12 & $-$1.28 to $+$1.82 \\
+Two per stage $\rightarrow$ + skip & $+$0.41 & $+$0.16 & 6/8 & $-$0.53 to $+$0.63 \\
+conv1 $\rightarrow11\times11$ & $-$0.12 & $-$0.19 & 4/12 & $-$1.08 to $+$3.25 \\}
+\newcommand{\strideMacs}{300}
+\newcommand{\stackMacsLo}{129}
+\newcommand{\stackMacsHi}{169}
+\newcommand{\kerFiveLo}{$-$1.28}
+\newcommand{\kerFiveHi}{$+$1.09}
+\newcommand{\kerTwoN}{8}
+\newcommand{\kerTwoLo}{$+$0.47}
+\newcommand{\kerTwoHi}{$+$1.82}
+\newcommand{\kerTwoMed}{$+$1.4}
+\newcommand{\kerTwoOver}{6}
+\newcommand{\kerMacs}{53}
+\newcommand{\stemFivePos}{3}
+\newcommand{\stemFiveN}{4}
+\newcommand{\stemTwoMed}{$-$0.20}
+\newcommand{\cellsOne}{15}
+\newcommand{\addThreeBase}{53.50}
+\newcommand{\addThreeStack}{$+$2.37}
+\newcommand{\addThreeStride}{$+$4.16}
+\newcommand{\addThreeSum}{60.03}
+\newcommand{\addThreeMeas}{58.53}
+\newcommand{\addTwoBase}{52.39}
+\newcommand{\addTwoStack}{$+$4.86}
+\newcommand{\addTwoStride}{$+$3.99}
+\newcommand{\addTwoSum}{61.24}
+\newcommand{\addTwoMeas}{60.35}
+\newcommand{\seedPlainLo}{$+$1.68}
+\newcommand{\seedPlainHi}{$+$1.82}
+\newcommand{\seedSkipList}{$+$1.59, $+$1.48, $-$0.18}
+\newcommand{\threeSkipBest}{60.10}
+\newcommand{\skipThreeMean}{$+$0.68}
+\newcommand{\skipThreeLo}{$+$0.05}
+\newcommand{\skipThreeHi}{$+$1.37}
+\newcommand{\skipTwoMean}{$-$0.12}
+\newcommand{\bestPlainFP}{60.47}
+\newcommand{\bestPlainINT}{60.63}
+\newcommand{\bestPlainWorst}{60.35}
+\newcommand{\bestSkipFP}{60.35}
+\newcommand{\bestSkipINT}{60.34}
+\newcommand{\bestSkipWorst}{59.92}
+\newcommand{\bestStemFP}{60.53}
+\newcommand{\bestStemINT}{60.75}
+\newcommand{\bestStemWorst}{60.48}
+\newcommand{\bestPlainParams}{2.33}
+\newcommand{\bestPlainMacs}{803}
+\newcommand{\vggFP}{59.27}
+\newcommand{\vggINT}{59.45}
+\newcommand{\vggBestSeed}{59.37}
+\newcommand{\vggParams}{14.82}
+\newcommand{\vggMacs}{1255}
+\newcommand{\paramsRatio}{6.3}
+\newcommand{\macsShare}{64}
+\newcommand{\plainThreeFP}{58.70}
+\newcommand{\skipThreeFP}{59.39}
+\newcommand{\bestShare}{99.6}
+\newcommand{\oneLossLo}{1.68}
+\newcommand{\oneLossHi}{3.56}
+\newcommand{\oneParamsLo}{70}
+\newcommand{\oneParamsHi}{83}
+\newcommand{\oneMacsLo}{66}
+\newcommand{\oneMacsHi}{77}
+\newcommand{\oneBotThree}{1.41}
+\newcommand{\oneBotTwo}{0.95}
+\newcommand{\twoFireThree}{1.27}
+\newcommand{\twoFireTwo}{1.54}
+\newcommand{\fireTwoSeeds}{$-$0.24, $-$0.68, $-$1.06}
+\newcommand{\fireTwoFP}{59.81}
+\newcommand{\fireTwoPlainFP}{60.47}
+\newcommand{\fireTwoDiff}{$-$0.66}
+\newcommand{\fireTwoINT}{59.57}
+\newcommand{\fireTwoPlainINT}{60.63}
+\newcommand{\fireTwoDiffINT}{$-$1.06}
+\newcommand{\fireTwoCost}{26}
+\newcommand{\fireTwoShare}{59.7}
+\newcommand{\fireThreeSeeds}{$+$1.67, $+$0.31, $+$0.62}
+\newcommand{\fireThreeFP}{59.57}
+\newcommand{\fireThreePlainFP}{58.70}
+\newcommand{\fireThreeDiff}{$+$0.87}
+\newcommand{\fireThreeINT}{59.42}
+\newcommand{\fireThreePlainINT}{58.61}
+\newcommand{\fireThreeDiffINT}{$+$0.81}
+\newcommand{\fireThreeCost}{20}
+\newcommand{\fireThreeShare}{76.9}
+\newcommand{\botTwoThree}{$+$0.40}
+\newcommand{\botTwoTwo}{$-$1.78}
+\newcommand{\unitsOne}{5}
+\newcommand{\unitsN}{8}
+\newcommand{\botShareLo}{40}
+\newcommand{\botShareHi}{64}
+\newcommand{\fireThreeWinoM}{283}
+\newcommand{\fireThreeOneM}{81}
+\newcommand{\plainThreeWinoM}{1800}
+\newcommand{\fireThreeWinoRatio}{6.4}
+\newcommand{\famRows}{TinyMobileNetV2 & 57.96 & 58.00 & 1.51 & 969 & 0.4 \\
+SmallKernel + BN & 57.20 & 57.17 & 1.60 & 461 & 99.7 \\
+Residual (FC) & 55.96 & 56.00 & 60.67 & 521 & 86.1 \\
+Bottleneck + skip$^\dagger$ & 55.93 & 55.82 & 0.57 & 54 & 28.3 \\
+Fire + bypass$^\dagger$ & 55.39 & 55.30 & 0.52 & 178 & 79.7 \\
+Fire + skip & 54.96 & 54.85 & 0.70 & 55 & 55.5 \\
+Factorized (FC) & 54.85 & 54.88 & 57.07 & 246 & 0.0 \\
+Fire$^\dagger$ & 54.66 & 54.50 & 0.52 & 178 & 79.7 \\
+VGG-style & 54.53 & 54.49 & 2.41 & 231 & 99.5 \\
+Bottleneck stem + Fire & 54.40 & 54.17 & 0.51 & 47 & 53.6 \\
+Bottleneck & 53.71 & 53.57 & 0.39 & 40 & 38.8 \\
+Dilated & 51.86 & 51.93 & 2.30 & 167 & 42.3 \\
+TinyHybridNet & 48.36 & 48.45 & 0.18 & 92 & 3.9 \\
+MobileNetV2 & 47.83 & 47.88 & 2.48 & 26 & 0.0 \\
+Dilated (FC) & 47.45 & 47.57 & 57.61 & 223 & 31.8 \\
+Depthwise separable & 46.53 & 46.66 & 0.31 & 20 & 0.0 \\
+Grouped (FC) & 46.12 & 46.52 & 55.92 & 99 & 0.0 \\
+Depthwise stem + Fire & 45.76 & 45.56 & 0.47 & 30 & 66.7 \\}
+\newcommand{\famN}{18}
+\newcommand{\fireFP}{54.66}
+\newcommand{\bypassFP}{55.39}
+\newcommand{\bypassLo}{$+$0.62}
+\newcommand{\bypassHi}{$+$0.81}
+\newcommand{\bypassMean}{$+$0.74}
+\newcommand{\bypassMeanINT}{$+$0.80}
+\newcommand{\fbrFP}{55.93}
+\newcommand{\fbrMacs}{54}
+\newcommand{\fbrShare}{28.3}
+\newcommand{\bypassMacs}{178}
+\newcommand{\cheapLo}{53.71}
+\newcommand{\cheapHi}{55.93}
+\newcommand{\tmnFP}{57.96}
+\newcommand{\tmnMacs}{969}
+\newcommand{\tmnShare}{0.4}
+\newcommand{\skbFP}{57.20}
+\newcommand{\skbShare}{99.7}
+\newcommand{\dwLo}{45.76}
+\newcommand{\dwHi}{47.83}
+\newcommand{\kdBaseTwo}{45.65}
+\newcommand{\kdBaseThree}{50.68}
+\newcommand{\kdGap}{5.04}
+\newcommand{\kdGapINT}{4.80}
+\newcommand{\kdSoftTwo}{50.25}
+\newcommand{\kdSoftThree}{52.52}
+\newcommand{\kdSoftGainTwo}{4.60}
+\newcommand{\kdSoftGainThree}{1.84}
+\newcommand{\kdSoftClosed}{2.76}
+\newcommand{\kdSoftClosedINT}{2.04}
+\newcommand{\kdSoftLo}{2.42}
+\newcommand{\kdSoftHi}{2.97}
+\newcommand{\kdGapAfter}{2.27}
+\newcommand{\kdGapAfterINT}{2.75}
+\newcommand{\kdUnder}{0.44}
+\newcommand{\kdHardClosed}{$-$0.15}
+\newcommand{\kdHardLo}{$-$0.51}
+\newcommand{\kdHardHi}{$+$0.22}
+\newcommand{\teacherTrain}{97.6}
