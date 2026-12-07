@@ -692,3 +692,28 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   `09_accuracy_vs_time_per_net.png` (one row per net: time over F(2,3)'s on the left, arm - FP32 on the right; 05 stacked F(2,3)'s
   16 points at x = 1 and crossed 16 lines). scripts/papers/english.py: the decimal-comma rule turned "F(2,3)" into "F(2.3)" in
   every English figure that writes F(m,r); fixed (`(?<!F\(\d)`), test added.
+- 2026-12-07 (papers): paper 2's datapath subsection checked against the sibling's bit-exact model (`qat_wino.py`), its RTL
+  (`winocnn-fpga/.../wino_pe_pack_f{23,43,63}.v`, the PE `wino_pack_core_f*` instantiates) and the group's ISCAS text; paper fixed
+  (25c8acb, d0fb95d), its `\TODO` for the group's review kept. What the code does:
+  - **The worst-case arms' `sv` is not worst case.** Without `hw_params` (the f23 / f43 / f63 arms, and `sucal` / `sulearned`),
+    `su` is the analytic worst case (`su_from_bt`, equal to the worst-case netlists' `SU_FLAT`), but `sv` is recomputed at every
+    forward from the layer's own V (largest |V| per position over its filters and input channels), and the align base
+    `a = min(su + sv, PS)` with it. Only f43c / f63c (`hw_params: f43v3` / `f63c`) take `su`, `sv` and `ALIGN_BASE` from the
+    netlist. So the worst-case arms bound the worst-case netlist's accuracy from above (that netlist, PTQ on VGG16: 0.13 /
+    0.17 % top-1, sibling `review/RESULTADOS_ISCAS_26-10.md`). **Correction to the 2026-12-04 bullet:** `sucal` ran with this
+    per-layer `sv`, not an analytic one; its conclusion stands (`f63` and `sucal` differ in `su` alone).
+  - Order: `M * 2^(su + sv - a)` per position **before** `Y = A^T M A`; then the bias, a round-half-up shift by `ps - a` and
+    saturation to INT8 (floor 0 with ReLU). The F(6,3) `A^T` applies its fractions as truncating shifts (`out_transform_f63`).
+  - Packing: `A = (v_f' << S) + v_f`, built in fabric into the 27-bit A port, `u` on B, `S = u_w + v_w + ceil(log2 K) = 18`,
+    `A_W = S + v_w + 1 = 27`; the P register accumulates K = 2 input channels before the two fields drain to fabric
+    accumulators. No `(A+D)` pre-adder.
+  - V is computed on chip per filter pass, with one round-half-up at `ROUND_BITS = 8` between the two products (none in F(2,3)).
+  - The calibrated constants (f43v3, f63c) were chosen on torchvision's ImageNet VGG16 (INT8, 224 px): largest |U| per position
+    over 500 ImageNetV2 images, largest |V| over all its filters, a margin in bits set on a 1000-image validation split, shared by
+    every layer (sibling `review/packing/LAUDO_ESCALA_PACKING.md`); not on this phase's Tiny ImageNet nets.
+  - In every `qat_wino` arm the layers outside the eligible convs (stride-2 and 1x1 convs, the classifier) and the BatchNorm after
+    each Winograd conv stay FP32 (`ml/winograd_bridge.py:keep_winograd`, `scripts/train.py`): an arm's cost is that of the
+    Winograd convs alone.
+  - The probes' draws and CPU types (2026-11-24) change values (AVX2 vs AVX-only floats) but no conclusion: the paper says so now.
+  Not changed: the long article (`report/artigo_kernel/`) still says the per-position `su` arm "mantém as outras escalas de pior
+  caso".

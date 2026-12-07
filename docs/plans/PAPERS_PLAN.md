@@ -388,13 +388,26 @@ Accuracy: F(2,3), F(4,3) and F(6,3) Across 16 CNNs*.
 - `pytest tests/test_artigo_trim.py` (o `artigo_kernel` intacto) e o teste novo das figuras em inglês, cada arquivo
   separadamente.
 
-### Estado (2026-12-06, fim do dia): os três rascunhos prontos, nada commitado
+### Estado (2026-12-07): os três rascunhos no GitHub e conferidos
 
 | Artigo | Pasta | Páginas | Macros | Pendências |
 |---|---|---|---|---|
-| 1. custo do kernel | `report/paper_kernel_cost/` | 9 | 130 | revisão do usuário |
-| 3. recuperar a perda | `report/paper_recovery/` | 7 | 153 | revisão do usuário |
-| 2. Winograd empacotado | `report/paper_winograd_fpga/` | 6 | 143 | 4 `\TODO` para o grupo: ordem dos autores; a descrição do datapath (II-C); o modelo de vazão e o fmax (o F(4,3) a 170,9 MHz no netlist calibrado contra 223,9 MHz no ISCAS); o fomento dos outros autores. Confirmar também o título e o estado do OJCAS no `refs.bib` |
+| 1. custo do kernel | `report/paper_kernel_cost/` | 9 | 135 | nenhuma |
+| 3. recuperar a perda | `report/paper_recovery/` | 8 | 153 | nenhuma |
+| 2. Winograd empacotado | `report/paper_winograd_fpga/` | 7 | 159 | 4 `\TODO` para o grupo: ordem dos autores; o aval da descrição do datapath (II-C, já conferida contra o código em 2026-12-07); o modelo de vazão e o fmax (o F(4,3) a 170,9 MHz no netlist calibrado contra 223,9 MHz no ISCAS); o fomento dos outros autores. Confirmar também o título e o estado do OJCAS no `refs.bib` |
+
+- Em aberto para o usuário: o e-mail dos autores (os artigos e o ISCAS do grupo usam `rassouza@`, o artigo longo usa
+  `rafael.souza@inf.ufrgs.br`).
+- Conferência de 2026-12-07: as macros dos três, refeitas a partir dos dados, saíram iguais às do repositório; os três
+  compilam sem aviso; as afirmações escritas à mão foram conferidas contra as configs, o código e os logs. Corrigido (25c8acb,
+  d0fb95d): no artigo 2, a subseção do datapath (as escalas de pior caso só valem para `s_u`, `s_v` segue o V de cada camada;
+  o realinhamento vem antes da transformada inversa; o DSP faz `A·B`, sem pré-somador; as escalas calibradas vêm de uma VGG16
+  do ImageNet), as camadas fora do Winograd (e o BN) em FP32, e não em INT8, e os sorteios das sondas, que mudam valores mas
+  nenhuma conclusão; no artigo 3, a TinyHybridNet entra no grupo das redes depthwise (45,76 a 48,36 %), que fica no fim da
+  tabela junto com as redes agrupada e dilatada com FC (`assert` no `macros.py`); no artigo 1, os canais fixos exceto nos
+  controles de largura. Detalhes do datapath: PHASE14_LOG "2026-12-07".
+- Na Hestia, os logs de treino da Fase 11 estão na estrutura antiga (`outputs/pcad/phase_11_*/`), e `--build --paper kernel` /
+  `recovery` para por não achá-los em `outputs/*/phase_11/phase_11_*/`; o laptop e o PCAD têm a estrutura nova.
 
 - Cada PDF está na pasta do artigo (`paper_*.pdf`); compilar com `latexmk -pdf -outdir=<fora do repo> main.tex`.
 - `python -m scripts.papers.macros` roda o auto-teste dos três; os `assert` do script guardam cada afirmação do texto que

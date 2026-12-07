@@ -304,6 +304,12 @@ scripts/                  # CLI entry points (used instead of notebooks for PCAD
     distillation.py            # gap_closed.csv (per kind and seed: gains of the 2x2 student and the 3x3 control, gap closed = their difference)
                                #   and verdict.csv (the log's rule) -> results/phase_15_distillation/; 01_distillation.png ->
                                #   results/figures_generated/phase_15_distillation/; reads phase_15_* and phase_11_kernel_head_bn{,_seed43,_seed44}
+  papers/                  # the three English papers, report/paper_*/ (2026-12-06, docs/plans/PAPERS_PLAN.md)
+    macros.py                  # `python -m scripts.papers.macros` (self-test of the three) / `--build --paper {kernel,recovery,winograd}`
+                               #   -> report/paper_*/numbers.tex: every result number of a paper, from results/*.csv and the run summaries;
+                               #   its asserts guard each claim of the text that rests on a number. The training accuracies read the
+                               #   Phase 11 FP32 logs at outputs/*/phase_11/phase_11_*/<m>/logs/ (the grouped layout)
+    english.py                 # FIG_LANG=en: the phase scripts' figures a paper uses, in English -> results/figures_generated_en/
   oneoff/                  # Retired one-shot fixups, kept for provenance (`python -m scripts.oneoff.<name>`)
     backfill_model_size.py / backfill_best_epoch_eval.py / dilated_gap_local.py
   pcad/                    # PCAD submission wrappers
