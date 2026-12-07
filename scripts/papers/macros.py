@@ -654,7 +654,9 @@ def recovery():
     put(("tmnShare", f(agg.loc[top, "share"], 1)))
     put(("skbFP", f(agg.loc["alexnet_small_kernel_with_bn", "fp32"])))
     put(("skbShare", f(agg.loc["alexnet_small_kernel_with_bn", "share"], 1)))
-    dw = agg.loc[["alexnet_depthwisesep", "mobilenetv2_scratch", "alexnet_final_depthwise_fire"]]
+    dw = agg.loc[["alexnet_depthwisesep", "mobilenetv2_scratch", "alexnet_final_depthwise_fire", "tinyhybridnet"]]
+    # the text: they sit at the bottom of the table with the grouped and dilated FC networks, and nothing else
+    assert set(agg.fp32.nsmallest(len(dw) + 2).index) == set(dw.index) | {"alexnet_groupconv", "alexnet_dilated_fc"}
     put(("dwLo", f(dw.fp32.min())))
     put(("dwHi", f(dw.fp32.max())))
 

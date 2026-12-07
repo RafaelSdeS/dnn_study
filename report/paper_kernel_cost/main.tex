@@ -165,7 +165,7 @@ QAT & 50 epochs, rate $10^{-4}\!\to\!10^{-6}$ (cosine), BatchNorm live, EMA obse
 
 \subsection{Networks}
 AlexNet is the main network: it has the largest kernels among the classical designs and is simple enough to change one factor
-without touching the rest. Its channels are always 64, 192, 384, 256 and 256. At $64\times64$ the original geometry---first-layer
+without touching the rest. Its channels are 64, 192, 384, 256 and 256 except in the width controls below. At $64\times64$ the original geometry---first-layer
 stride 4 and three $3\times3$ max-pools---leaves a $1\times1$ map before the classifier; the \emph{64-px layout} halves the stride
 and uses two $2\times2$ max-pools, leaving $8\times8$. The kernel sets are \mbox{11-5-3-3-3} (the original), all $3\times3$, all $2\times2$,
 all $5\times5$, and the \emph{alternating} 3-2-3-2-3. Odd kernels are padded to keep the map size, and every stride-1 $2\times2$

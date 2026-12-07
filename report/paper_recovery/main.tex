@@ -385,7 +385,7 @@ protocols \cite{souza_relatorio_2026}. The Fire and Bottleneck networks without 
 its MACs (\fbrMacs M against \bypassMacs M), but only \fbrShare\% of its MACs are Winograd-eligible. The most accurate
 family network, TinyMobileNetV2 (\tmnFP\%), spends \tmnMacs M MACs, \tmnShare\% of them eligible, while SmallKernel with
 BN, a narrow all-$3\by3$ network with skips, reaches \skbFP\% with \skbShare\% eligible; the other networks built on depthwise
-convolutions are the least accurate under this recipe (\dwLo--\dwHi\%). None reaches the all-$2\by2$ network of
+convolutions sit at the bottom of the table under this recipe (\dwLo--\dwHi\%), with the grouped and dilated FC networks. None reaches the all-$2\by2$ network of
 Section~\ref{sec:best}. Under a common recipe, most of the differences among compensation networks shrink, and the
 networks that save the most MACs save them in convolutions a Winograd engine does not run.
 
