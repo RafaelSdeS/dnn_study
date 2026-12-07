@@ -45,7 +45,7 @@
 Larger Winograd tiles save more multiplications but widen the transformed operands, and an FPGA engine that packs two
 products into each DSP must shift them back into fixed widths. We measure what this packed fixed-point arithmetic costs in
 accuracy on \nNets\ CNNs trained under one recipe on Tiny ImageNet, each retrained for 50 epochs of quantization-aware
-training (QAT) through a model of the datapath. With shifts set by the worst-case range of the transforms, the median
+training (QAT) through a model of the datapath. With the shift of the transformed input set by its worst-case range, the median
 change against FP32 is \medTwo\,pp for $F(2,3)$, \medFour\,pp for $F(4,3)$ and \medSix\,pp for $F(6,3)$, where
 \collapseN\ deep networks fall to chance. Probes at the start of QAT trace the collapse to error compounding through chains
 of $F(6,3)$ convolutions: the activation observers grow with the error until the fixed shift of the transformed input
@@ -116,31 +116,41 @@ These methods choose their own scales and widths; none constrains the widths to 
   shiftbox/.style={box, fill=red!12, draw=red!60!black}]
 \node[box] (d) {input tile $d$\\INT8, $(m{+}2)\times(m{+}2)$};
 \node[box, right=of d] (U) {$U = B^{T} d\, B$\\exact};
-\node[shiftbox, right=of U] (su) {$\gg s_u$ per position\\$u$: $u_w = 9$ bits};
-\node[box, right=of su, minimum height=17mm] (dsp) {DSP48E2\\$(A{+}D)\cdot B$:\\$u\,v_f$ and $u\,v_{f'}$\\in one cycle};
-\node[box, right=of dsp] (acc) {$M \mathrel{+}= u \odot v$\\over $C_{in}$};
-\node[box, right=of acc] (Y) {$Y = A^{T} M A$};
-\node[box, right=of Y] (rq) {requantize,\\realign positions,\\INT8 out};
-\node[box, above=of U] (V) {$V = G\, g\, G^{T}$\\exact, once per layer};
+\node[shiftbox, right=of U] (su) {$\gg s_u$ per position,\\round, saturate\\$u$: $u_w = 9$ bits};
+\node[box, right=of su, minimum height=17mm] (dsp) {DSP48E2, $A\cdot B$\\$A = (v_{f'} \ll S) + v_f$\\$B = u$: two products\\in one cycle};
+\node[box, right=of dsp] (acc) {$M \mathrel{+}= u \odot v$\\over $C_{in}$: 2 in the DSP,\\the rest in fabric};
+\node[box, right=of acc] (al) {realign:\\$\ll (s_u{+}s_v{-}a)$\\per position};
+\node[box, right=of al] (Y) {$Y = A^{T} M A$};
+\node[box, right=of Y] (rq) {bias, $\gg$ shift,\\saturate (ReLU),\\INT8 out};
+\node[box, above=of U] (V) {$V = G\, g\, G^{T}$\\on chip, per filter pass};
 \node[box, left=of V] (g) {weights $g$\\INT8, $3\times3$};
-\node[shiftbox, right=of V] (sv) {$\gg s_v$ per position\\$v$: $v_w = 8$ bits};
+\node[shiftbox, right=of V] (sv) {$\gg s_v$ per position,\\round, saturate\\$v$: $v_w = 8$ bits};
 \draw[->] (d) -- (U); \draw[->] (U) -- (su); \draw[->] (su) -- (su -| dsp.west);
 \draw[->] (g) -- (V); \draw[->] (V) -- (sv); \draw[->] (sv) -| (dsp);
-\draw[->] (dsp) -- (acc); \draw[->] (acc) -- (Y); \draw[->] (Y) -- (rq);
+\draw[->] (dsp) -- (acc); \draw[->] (acc) -- (al); \draw[->] (al) -- (Y); \draw[->] (Y) -- (rq);
 \end{tikzpicture}}
-\caption{The packed arithmetic of the accelerator~\cite{schmitz_iscas_2027}, per tile. The transforms are exact; the two shifts
-(shaded) bring each position of $U$ to 9 bits and of $V$ to 8 bits, so that one DSP48E2 computes two products in one cycle,
-one per output filter. The worst-case and calibrated variants differ only in the values of $s_u$ and $s_v$.}
+\caption{The packed arithmetic of the accelerator~\cite{schmitz_iscas_2027}, per tile. The two shifts (shaded) round and
+saturate each position of $U$ to 9 bits and of $V$ to 8 bits, so that the values of $V$ of two output filters, $S=18$ bits
+apart in one 27-bit port, share one DSP48E2 and one cycle. Before the inverse transform each position is shifted back, less
+a part $a$ common to all positions that the final shift absorbs. In the worst-case arms $s_v$ follows each layer's $V$; in
+the calibrated arms $s_u$, $s_v$ and $a$ are the netlist's constants.}
 \label{fig:datapath}
 \end{figure*}
 
-\TODO{Group review: datapath description.} The accelerator \cite{schmitz_iscas_2027} keeps activations and weights in INT8
-and computes $U$ and $V$ exactly (Fig.~\ref{fig:datapath}). Each position of $U$ is then shifted right by a constant $s_u$ to fit $u_w=9$ bits, and
-each position of $V$ by $s_v$ to fit $v_w=8$ bits, so that one DSP48E2 computes two products per cycle; the products
-accumulate over the input channels, and the inverse transform is followed by a requantization that realigns the
-positions. The shifts are fixed per tile size. The \emph{worst-case} shifts assume the full INT8 input range in every
-tile and the largest growth of the transform; the \emph{calibrated} shifts are the constants of the synthesized $F(4,3)$
-and $F(6,3)$ netlists, set on the activations of real networks.
+\TODO{Group review: datapath description.} The accelerator \cite{schmitz_iscas_2027} keeps activations and weights in INT8,
+one scale per tensor, and requantizes by powers of two (Fig.~\ref{fig:datapath}). It computes $U$ exactly and $V$ on chip
+with one rounding at 8 fraction bits (none in $F(2,3)$). Each position of $U$ is shifted right by $s_u$, rounded and
+saturated to $u_w=9$ bits, and each position of $V$ by $s_v$ to $v_w=8$ bits, so that the values of $V$ of two output
+filters fit, $S=18$ bits apart, in the 27-bit port of one DSP48E2 and multiply the same $u$ in one cycle; the DSP
+accumulates two input channels before its two fields drain to accumulators in the fabric. Before the inverse transform,
+each position of $M$ is shifted back left by $s_u+s_v-a$, where $a$, common to all positions, is left to the final shift;
+the inverse transform of $F(6,3)$ applies its power-of-two fractions as truncating shifts. The bias, a rounded
+power-of-two shift and saturation to INT8 (to $[0,127]$ with ReLU) follow. In the \emph{worst-case} arms, $s_u$ is the
+netlists' own bound for the full INT8 input range and the largest growth of the transform, and $s_v$ follows each
+layer's $V$ (its largest $|V|$ at each position), recomputed at every step; since the netlists fix $s_v$ at its worst
+case too, these arms bound their accuracy from above. In the \emph{calibrated} arms, $s_u$, $s_v$ and $a$ are the
+constants of the synthesized $F(4,3)$ and $F(6,3)$ netlists, chosen on an ImageNet VGG16 from the largest $|U|$ per
+position on 500 images and the largest $|V|$ over its filters, with a margin in bits set on a validation split.
 
 What the arithmetic of such a datapath costs a network after retraining, why it fails when it does, and whether the tile
 size, the placement of the large tiles or the shift decides it remains open. We train each network once and retrain it for
