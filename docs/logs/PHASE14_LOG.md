@@ -715,5 +715,6 @@ split. The user asked for everything on one recipe, so this phase reruns them on
     each Winograd conv stay FP32 (`ml/winograd_bridge.py:keep_winograd`, `scripts/train.py`): an arm's cost is that of the
     Winograd convs alone.
   - The probes' draws and CPU types (2026-11-24) change values (AVX2 vs AVX-only floats) but no conclusion: the paper says so now.
-  Not changed: the long article (`report/artigo_kernel/`) still says the per-position `su` arm "mantém as outras escalas de pior
-  caso".
+  The long article (`report/artigo_kernel/`) got the same fixes the same day: methods (what the worst-case arms do with V, where
+  the calibrated scales come from, the other layers and BN in FP32), the `sucal` sentence ("mantém as outras escalas como nos
+  braços de pior caso") and the hardware limitation; still 28 pp.

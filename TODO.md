@@ -409,8 +409,7 @@ Status: `results/phase_11_geometry_analysis/design_status.csv`; findings: `docs/
   text fixed in 25c8acb / d0fb95d; PAPERS_PLAN "Estado (2026-12-07)", PHASE14_LOG "2026-12-07"). Left, not ours: paper 2's
   four `\TODO` for the accelerator group (author order, their OK on the datapath subsection, the throughput model and fmax,
   their funding). Open for the user: the authors' email (the papers and the group's ISCAS paper write `rassouza@`, the long
-  article `rafael.souza@inf.ufrgs.br`); the long article's sentence that the per-position `su` arm "mantém as outras escalas
-  de pior caso" (its `sv` follows each layer's V, PHASE14_LOG "2026-12-07"), not changed.
+  article `rafael.souza@inf.ufrgs.br`). The long article got the same fixes on 2026-12-07 (PHASE14_LOG "2026-12-07").
   (decided by the user 2026-12-03) Split the project into three ~8-10 page papers, reusing `report/ic_report/`
   and the rest of the project where it does not depend on the old protocol (PAPERS_PLAN "O que se aproveita"), in this order: 1. the cost of
   restricting the kernel (Phases 11 + 12, ready); 2. packed Winograd on the FPGA, accuracy and throughput per tile (Phase 14, ready:
