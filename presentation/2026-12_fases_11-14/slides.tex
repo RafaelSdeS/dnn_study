@@ -111,7 +111,7 @@
     \item \textbf{Dados:} Tiny ImageNet~\cite{tiny}: 100 mil imagens 64\by64, 200 classes; top-1 em 10 mil imagens de teste. CIFAR-100 para testar robustez
     \item \textbf{Um fator por vez:} pares de redes iguais exceto num fator (kernel, cabeça, stride\ldots)
     \item \textbf{Mesma receita para todas:} SGD (gradiente descendente estocástico) com momentum, sem parada antecipada
-    \item \textbf{Ruído:} o mesmo treino com 3 sementes varia $\pm$0,8 p.p.; diferença menor é empate. 386 treinos ao todo
+    \item \textbf{Ruído:} o mesmo treino com 3 sementes varia $\pm$0,8 p.p.; diferença menor é empate. 404 treinos ao todo
   \end{itemize}
   \medskip
   \centering
@@ -146,7 +146,7 @@
   \raggedright
   \begin{itemize}\setlength{\itemsep}{0.35em}
     \item Tiles maiores economizam mais (F(4,3): 4\by; F(6,3): 5,1\by), mas as transformadas amplificam o erro numérico~\cite{barabasz}
-    \item Simulamos a aritmética de ponto fixo do acelerador Winograd em FPGA do grupo~\cite{schmitz} durante o QAT, em 16 redes
+    \item Simulamos a aritmética de ponto fixo do acelerador Winograd em FPGA do grupo~\cite{schmitz} durante o QAT, só nas convs 3\by3 de stride 1 (o resto fica em FP32), em 16 redes
   \end{itemize}
 \end{frame}
 
@@ -175,8 +175,8 @@
 
 \begin{frame}{Destilar Recupera a Perda com FC?}
   \centering
-  \includegraphics[width=0.8\textwidth,trim=0 0 0 49.4,clip]{phase_15_distillation/01_distillation.png}
-  \nota{Uma rede 3\by3 já treinada (o professor) ensina a 2\by2 durante o treino \cite{hinton}. Imitando as probabilidades que o professor dá a cada classe (\textit{soft}), o 2\by2 sobe 4,6 p.p., e a diferença para o 3\by3 cai de 5,0 para 2,3 p.p.; imitando só a classe que ele escolhe (\textit{hard}), nada muda. 3 seeds.}
+  \includegraphics[width=0.74\textwidth,trim=0 0 0 49.4,clip]{phase_15_distillation/01_distillation.png}
+  \nota{Uma rede 3\by3 já treinada (o professor) ensina a 2\by2 durante o treino \cite{hinton}. Imitando as probabilidades que o professor dá a cada classe (\textit{soft}), o 2\by2 sobe 4,6 p.p.\ e fica só 0,4 abaixo da 3\by3 sem destilação; destilada também, a 3\by3 sobe 1,8, e a diferença entre as duas cai de 5,0 para 2,3 p.p.; imitando só a classe que ele escolhe (\textit{hard}), nada muda. 3 seeds.}
 \end{frame}
 
 \begin{frame}{O Resto da Rede Pesa Mais que o Kernel}
@@ -194,13 +194,13 @@
 \begin{frame}{Winograd no Acelerador}
   \centering
   \includegraphics[height=0.6\textheight]{phase_14_winograd_numerics/01_winograd_numerics.png}
-  \nota{Cada linha é uma rede. Círculos vazados: escalas do ponto fixo calibradas. Sem calibrar, o F(6,3) leva redes profundas ao acaso; calibrar só o deslocamento da entrada transformada já evita isso.}
+  \nota{Cada linha é uma rede. Círculos vazados: escalas calibradas pelo grupo numa VGG16 da ImageNet. Com o deslocamento de pior caso na entrada transformada, o F(6,3) leva redes profundas ao acaso; calibrar só esse deslocamento já evita isso.}
 \end{frame}
 
 \begin{frame}{Onde Ficam as Convs F(6,3)?}
   \centering
   \includegraphics[width=0.81\textwidth,height=0.57\textheight,keepaspectratio]{phase_14_winograd_numerics/02_f63_placement.png}
-  \nota{Sem calibrar, F(6,3) em todas leva ao acaso. Em parte das convs, pesam quantas e onde (ResNet-18: a 2ª metade custa mais). Escolher as convs pelo menor erro de cada uma sozinha não ajuda.}
+  \nota{Com as escalas de pior caso, F(6,3) em todas leva ao acaso. Em parte das convs, pesam quantas e onde (ResNet-18: a 2ª metade custa mais). Escolher as convs pelo menor erro de cada uma sozinha não ajuda.}
 \end{frame}
 
 \begin{frame}{Conclusões}
@@ -211,7 +211,7 @@
     \item INT8 é de graça; no acelerador, F(2,3) também. Tiles maiores precisam de escalas calibradas
   \end{itemize}
   \bigskip
-  \textbf{Próximos passos:} submeter o artigo; entender por que, na ResNet-18, o F(6,3) custa mais no fim da rede; entender por que o 2\by2 com FC generaliza pior.
+  \textbf{Próximos passos:} submeter os três artigos; medir se o número de canais explica por que as convs do fim da ResNet-18 erram mais em F(6,3); entender por que o 2\by2 com FC generaliza pior.
 \end{frame}
 
 \begin{frame}{Referências}
