@@ -412,8 +412,17 @@ Accuracy: F(2,3), F(4,3) and F(6,3) Across 16 CNNs*.
 - Cada PDF está na pasta do artigo (`paper_*.pdf`); compilar com `latexmk -pdf -outdir=<fora do repo> main.tex`.
 - `python -m scripts.papers.macros` roda o auto-teste dos três; os `assert` do script guardam cada afirmação do texto que
   depende de um número (sinais, "em todas as seeds", "dentro da faixa", "nenhuma rede colapsa").
-- Mudanças de valor em relação ao `artigo_kernel` (valores mais precisos, não erros): a diferença FC 2×2 / 3×3 é 5,04 p.p.
-  (média das médias; o artigo longo tem 5,03); a redução do erro próprio pelo QAT sai como mediana por convolução (38 / 54 %
+- Revisão de 2026-12-08: as diferenças e razões saem das médias de acurácia arredondadas às 2 casas impressas
+  (`macros.acc`), para que toda conta feita com os números da página feche: 5,04 → 5,03 (FC 2×2 / 3×3, artigos 1 e 3, igual
+  ao artigo longo), 6,57 → 6,56, 1,91 → 1,90, 0,44 → 0,43, INT8 depois do KD 2,75 → 2,76, bypass +0,74 → +0,73, 6,3× → 6,4×
+  menos parâmetros; o ganho máximo do ajuste fino (14,85, empate decidido por ruído de float) ficou 14,9. Texto: artigo 1, a
+  MobileNetV2 com corte no percentil 99,99 não é mais dita "dentro do ruído" (+1,1 p.p. passa da faixa INT8 de ±0,85, e ela
+  não tem seeds) e Wu et al. passa a ser "2,5 p.p. numa ResNet-50 de meia largura"; artigo 2, os números depois do QAT da
+  seção do erro próprio são das 1000 primeiras imagens de teste, e a conclusão sobre a posição vale para a ResNet-18 (a
+  VGG-13 fica abaixo dos 2 p.p.); artigo 3, as quatro células com 3 seeds são as de conv1 11×11. Slides: o anel do INT8 (a
+  melhor época veio cedo, não "ainda melhorava"), o 2×2 com FC 45,6 % (não 45,7), e o ruído (0,8 p.p. é o limite de uma
+  diferença entre dois treinos).
+- Mudanças de valor em relação ao `artigo_kernel` (valores mais precisos, não erros): a redução do erro próprio pelo QAT sai como mediana por convolução (38 / 54 %
   no início, 26 / 41 % no fim), no lugar de "metade" e "um quarto"; o observador da ResNet-18 em F(6,3) chega a 61× (sorteio
   s0; 51× na medida sem seed do artigo longo).
 - Ficou de fora do artigo 2: a regra "duas vezes ou mais" entre as metades depois do QAT (o artigo longo dá 2,6× / 1,8×,

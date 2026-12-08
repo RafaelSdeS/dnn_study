@@ -178,8 +178,8 @@ convolution of its width, ten in all, as in Table~\ref{tab:best}; or two per sta
 run at seed 42, six of them shared with the companion study. A \emph{matched pair} is two cells that differ in one factor,
 and each factor is summarized by the median of B$-$A over its pairs. The three best cells, the two $3\by3$ cells they are
 compared with, and VGG16 with $3\by3$ kernels, GAP and BN as reference \cite{simonyan_vgg_2015} also run at seeds 43 and
-44, as do the four cells with a large or a plain first layer on the five-convolution body at stride 2, with GAP and with an
-FC classifier with Dropout.
+44, as do the four cells with an $11\by11$ first layer on the five-convolution $3\by3$ and $2\by2$ bodies at stride 2, with GAP
+and with an FC classifier with Dropout.
 
 \subsection{Units, families and distillation}
 

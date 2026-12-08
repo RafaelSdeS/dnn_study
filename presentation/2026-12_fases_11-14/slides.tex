@@ -1,5 +1,5 @@
 % Apresentação de progresso, 15/12/2026 (adiada de 02/12): metodologia e resultados do estudo de kernels (artigo report/artigo_kernel/).
-% Público: conhece redes neurais e hardware, não as arquiteturas específicas. 15 páginas (as da de julho mais as figuras pedidas).
+% Público: conhece redes neurais e hardware, não as arquiteturas específicas. 16 páginas (as da de julho mais as figuras pedidas).
 % Números: report/artigo_kernel/artigo_kernel.tex e results/phase_13_*/all_runs.csv.
 % Figuras lidas direto de results/figures_generated/ (sem cópias); trims iguais aos do artigo.
 % Build: latexmk -pdf slides.tex
@@ -111,7 +111,7 @@
     \item \textbf{Dados:} Tiny ImageNet~\cite{tiny}: 100 mil imagens 64\by64, 200 classes; top-1 em 10 mil imagens de teste. CIFAR-100 para testar robustez
     \item \textbf{Um fator por vez:} pares de redes iguais exceto num fator (kernel, cabeça, stride\ldots)
     \item \textbf{Mesma receita para todas:} SGD (gradiente descendente estocástico) com momentum, sem parada antecipada
-    \item \textbf{Ruído:} o mesmo treino com 3 sementes varia $\pm$0,8 p.p.; diferença menor é empate. 404 treinos ao todo
+    \item \textbf{Ruído:} medido com 3 sementes; entre dois treinos, diferença menor que 0,8 p.p. é empate. 404 treinos ao todo
   \end{itemize}
   \medskip
   \centering
@@ -157,7 +157,7 @@
     11-5-3-3-3 (AlexNet) & 53,1\,\% & 52,2\,\% & 240M \\
     \rowcolor{linha}
     3\by3 & 53,8\,\% & 50,7\,\% & 167M \\
-    2\by2 & 52,6\,\% & 45,7\,\% & 75M \\
+    2\by2 & 52,6\,\% & 45,6\,\% & 75M \\
   \end{tabular}
   \end{center}
   \begin{itemize}\setlength{\itemsep}{0.3em}
@@ -188,7 +188,7 @@
 \begin{frame}{INT8 Não Muda a Acurácia}
   \centering
   \includegraphics[width=0.92\textwidth,trim=0 0 0 36,clip]{phase_11_kernel_size_comparison/16_quantization_robustness.png}
-  \nota{Cada ponto é uma rede. Sem anel, todas ficam perto de zero (mediana $+$0,04 p.p.\ em 140 treinos), seja qual for o kernel. Com anel: a rede ainda melhorava no fim do FP32, e o QAT funcionou como treino extra.}
+  \nota{Cada ponto é uma rede. Sem anel, todas ficam perto de zero (mediana $+$0,04 p.p.\ em 140 treinos), seja qual for o kernel. Com anel: a melhor época do FP32 veio cedo, com a taxa de aprendizado ainda alta, e o QAT funcionou como treino extra.}
 \end{frame}
 
 \begin{frame}{Winograd no Acelerador}

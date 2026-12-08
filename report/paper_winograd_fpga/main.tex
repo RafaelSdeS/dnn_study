@@ -353,9 +353,9 @@ The late convolutions already err more on their own (Fig.~\ref{fig:own}): the me
 inputs upsampled to 128\,px, which doubles every map, the summed own error of the late convolutions changes by only
 \bigMapRes\% and \bigMapVgg\%. The number of channels, from 128 to 512 late against 3 to 128 early, remains a suspect we did
 not isolate. QAT also corrects the late convolutions less: it cuts the median own error by \qatFirstRes\% and \qatFirstVgg\%
-in the first halves, against \qatLastRes\% and \qatLastVgg\% in the second. After QAT, the weights of the second-half arms
-would reach \afterLastExactRes\% and \afterLastExactVgg\% run with every convolution exact, instead of \afterLastRes\% and
-\afterLastVgg\%: that is what the error left in the second half costs. In the first half it costs nothing (\afterFirstRes\%
+in the first halves, against \qatLastRes\% and \qatLastVgg\% in the second. After QAT, on the first 1000 test images, the
+second-half arms' weights would reach \afterLastExactRes\% and \afterLastExactVgg\% with every convolution exact, instead of \afterLastRes\% and
+\afterLastVgg\%: the cost of the error left in the second half. In the first half it costs nothing (\afterFirstRes\%
 with $F(6,3)$ against \afterFirstExactRes\% exact, and \afterFirstVgg\% against \afterFirstExactVgg\%). Choosing the convolutions with the
 lowest own error does not help: that half swaps two early convolutions for two late ones and reaches \rankedRes\% and
 \rankedVgg\%, \rankedDiffRes\ and \rankedDiffVgg\,pp from the first half at the same seed (\rankedTwoDiffRes\ and
@@ -413,7 +413,7 @@ The packed arithmetic of a Winograd engine costs little with $F(2,3)$ and grows 
 $F(6,3)$ breaks deep networks because the error compounds through chains of $F(6,3)$ convolutions until the fixed shift of
 the transformed input zeroes the signal; exact convolutions in between, or shifts calibrated on real activations, prevent
 it, and with the calibrated shifts the median change is \medFourC\,pp for $F(4,3)$ and \medSixC\,pp for $F(6,3)$. Where the large tiles run
-matters as well: early convolutions tolerate $F(6,3)$ better than late ones.
+matters as well: in ResNet-18, early convolutions tolerate $F(6,3)$ better than late ones.
 
 For a designer, the calibration of the shifts is a design decision as important as the tile size, and at small inputs
 $F(2,3)$ is both the most accurate and, on most networks, the fastest of the three engines.

@@ -109,8 +109,8 @@ large kernels by stacks of $3\times3$~\cite{simonyan_vgg_2015}, ResNet kept a $7
 blocks~\cite{he_resnet_2016}, and MobileNets moved the spatial work to depthwise
 convolutions~\cite{howard_mobilenets_2017,sandler_mobilenetv2_2018}, the route by which ConvNeXt and RepLKNet later brought back $7\times7$ to
 $31\times31$ kernels~\cite{liu_convnext_2022,ding_replknet_2022}. Even-sized kernels have no center, and padding them on one side
-shifts the feature map by half a pixel per layer; symmetric padding removes the shift and recovers about 2.5\% on
-ImageNet~\cite{wu_evenkernel_2019}, an effect of the same order as the ones we measure.
+shifts the feature map by half a pixel per layer; symmetric padding removes the shift and lowers the ImageNet top-1 error of a
+half-width ResNet-50 by about 2.5\,pp~\cite{wu_evenkernel_2019}, an effect of the same order as the ones we measure.
 
 \subsection{Comparing architectures}
 A training recipe can account for more of an accuracy gap than the architecture it is credited
@@ -364,7 +364,7 @@ conversion is not at fault. The cause is the activation scales: in the inverted-
 rare peaks stretch each tensor's scale until the typical activation spans a handful of INT8 steps, so a one-step disagreement
 between the rounding of QAT and that of INT8 weighs more and grows along the network. Taking each activation range from the
 99.99th percentile instead of the maximum~\cite{wu_integer_2020}, with weights, recipe and seed unchanged, lets the three runs pass the guard
-(\clipAgreeLo{} to \clipAgreeHi) with an INT8 \clipGainLo{} to \clipGainHi{}\,pp above the original runs, within seed noise, while
+(\clipAgreeLo{} to \clipAgreeHi) with an INT8 \clipGainLo{} to \clipGainHi{}\,pp above the original runs, while
 the network trained from scratch stays put (\clipScratch\%).
 
 \subsection{The cost recurs under other conditions}

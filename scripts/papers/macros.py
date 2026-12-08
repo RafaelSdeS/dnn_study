@@ -41,6 +41,12 @@ def i(x):
     return f"{round(x):d}"
 
 
+def acc(x):
+    """An accuracy mean at the 2 decimals the papers print it with: a difference taken from these is the difference of the
+    printed values, so a reader who subtracts two numbers on the page gets the one the text gives (2026-12-08)."""
+    return round(x, 2)
+
+
 def _summary(path):
     return json.loads(next((ROOT / "outputs").glob(path)).read_text())
 
@@ -125,7 +131,7 @@ def kernel():
     def m(key, col="fp32"):
         v = A[A.key == key][col]
         assert len(v), key
-        return v.mean()
+        return acc(v.mean()) if col in ("fp32", "int8") else v.mean()
 
     def k(kern, head="gap", bn="bn", tail=""):
         return f"alexnet_k{kern}_stride2_2pool2x2_map8_{head}_{bn}{tail}"
@@ -428,7 +434,7 @@ def recovery():
     def m(df, key, col="fp32", n=None):
         v = df[df.key == key][col]
         assert len(v) and (n is None or len(v) == n), (key, len(v))
-        return v.mean()
+        return acc(v.mean()) if col in ("fp32", "int8") else v.mean()
 
     def h(kern, body="", stride=2, head="gap"):  # a cell of the 64-px AlexNet with BN
         return f"alexnet_k{kern}{body}_stride{stride}_2pool2x2_map{8 if stride == 2 else 16}_{head}_bn"
@@ -556,7 +562,7 @@ def recovery():
     put(("vggBestSeed", f(vbest)))
     put(("vggParams", f(m(H, vgg, "params_m"))))
     put(("vggMacs", i(m(H, vgg, "macs_eff_m"))))
-    put(("paramsRatio", f(m(H, vgg, "params_m") / m(H, best["Plain"], "params_m"), 1)))
+    put(("paramsRatio", f(acc(m(H, vgg, "params_m")) / acc(m(H, best["Plain"], "params_m")), 1)))  # of the printed values
     put(("macsShare", i(100 * m(H, best["Plain"], "macs_eff_m") / m(H, vgg, "macs_eff_m"))))
     put(("plainThreeFP", f(m(H, h("3x3", "stacked", 1), n=3))))
     put(("skipThreeFP", f(m(H, h("3x3", "residual", 1), n=3))))
@@ -616,6 +622,7 @@ def recovery():
     assert set(fam.key) == set(FAMILIES)
     agg = fam.groupby("key").agg(fp32=("fp32", "mean"), int8=("int8", "mean"), n=("seed", "nunique"),
                                  params=("params_m", "first"), macs=("macs_eff_m", "first"))
+    agg[["fp32", "int8"]] = agg[["fp32", "int8"]].map(acc)
     agg["share"] = [_share(_layers("families", k_), agg.loc[k_, "macs"]) for k_ in agg.index]
     agg = agg.sort_values("fp32", ascending=False)
 
@@ -629,14 +636,13 @@ def recovery():
     put(("famN", i(len(agg))))
     sd = fam.pivot_table(index="seed", columns="key", values="fp32")
     byp = (sd["alexnet_fire_bypass"] - sd["alexnet_fire"]).dropna()
-    sdi = fam.pivot_table(index="seed", columns="key", values="int8")
     assert len(byp) == 3 and (byp > 0).all() and byp.mean() > band3
     put(("fireFP", f(agg.loc["alexnet_fire", "fp32"])))
     put(("bypassFP", f(agg.loc["alexnet_fire_bypass", "fp32"])))
     put(("bypassLo", s(byp.min())))
     put(("bypassHi", s(byp.max())))
-    put(("bypassMean", s(byp.mean())))
-    put(("bypassMeanINT", s((sdi["alexnet_fire_bypass"] - sdi["alexnet_fire"]).mean())))
+    put(("bypassMean", s(agg.loc["alexnet_fire_bypass", "fp32"] - agg.loc["alexnet_fire", "fp32"])))  # the table's means
+    put(("bypassMeanINT", s(agg.loc["alexnet_fire_bypass", "int8"] - agg.loc["alexnet_fire", "int8"])))
     fbr = agg.loc["alexnet_final_bottleneck_residual"]
     assert fbr.fp32 > agg.loc["alexnet_fire_bypass", "fp32"] + band3
     put(("fbrFP", f(fbr.fp32)))
@@ -665,21 +671,26 @@ def recovery():
     hs = KD.loc["hard"].drop("mean").fp32_gap_closed.astype(float)
     ss = KD.loc["soft"].drop("mean").fp32_gap_closed.astype(float)
     assert (ss > 0.8).all() and soft.fp32_gap_closed > 0.8 and soft.int8_gap_closed > 0.8 and abs(hard.fp32_gap_closed) < 0.8
-    put(("kdBaseTwo", f(soft.fp32_base_2x2)))
-    put(("kdBaseThree", f(soft.fp32_base_3x3)))
-    put(("kdGap", f(soft.fp32_base_3x3 - soft.fp32_base_2x2)))
-    put(("kdGapINT", f(soft.int8_base_3x3 - soft.int8_base_2x2)))
-    put(("kdSoftTwo", f(soft.fp32_kd_2x2)))
-    put(("kdSoftThree", f(soft.fp32_kd_3x3)))
-    put(("kdSoftGainTwo", f(soft.fp32_gain_2x2)))
-    put(("kdSoftGainThree", f(soft.fp32_gain_3x3)))
-    put(("kdSoftClosed", f(soft.fp32_gap_closed)))
-    put(("kdSoftClosedINT", f(soft.int8_gap_closed)))
+    # every number below from the four 3-seed means at their printed 2 decimals, so gap - gap after = gap closed on the page
+    a = {f"{p}_{w}_{n}": acc(float(soft[f"{p}_{w}_{n}"])) for p in ("fp32", "int8") for w in ("base", "kd") for n in ("2x2", "3x3")}
+    gain = {(p, n): a[f"{p}_kd_{n}"] - a[f"{p}_base_{n}"] for p in ("fp32", "int8") for n in ("2x2", "3x3")}
+    closed = {p: gain[(p, "2x2")] - gain[(p, "3x3")] for p in ("fp32", "int8")}
+    assert all(abs(closed[p] - soft[f"{p}_gap_closed"]) < 0.0101 for p in closed)  # = the per-seed mean, to the rounding
+    put(("kdBaseTwo", f(a["fp32_base_2x2"])))
+    put(("kdBaseThree", f(a["fp32_base_3x3"])))
+    put(("kdGap", f(a["fp32_base_3x3"] - a["fp32_base_2x2"])))
+    put(("kdGapINT", f(a["int8_base_3x3"] - a["int8_base_2x2"])))
+    put(("kdSoftTwo", f(a["fp32_kd_2x2"])))
+    put(("kdSoftThree", f(a["fp32_kd_3x3"])))
+    put(("kdSoftGainTwo", f(gain[("fp32", "2x2")])))
+    put(("kdSoftGainThree", f(gain[("fp32", "3x3")])))
+    put(("kdSoftClosed", f(closed["fp32"])))
+    put(("kdSoftClosedINT", f(closed["int8"])))
     put(("kdSoftLo", f(ss.min())))
     put(("kdSoftHi", f(ss.max())))
-    put(("kdGapAfter", f(soft.fp32_kd_3x3 - soft.fp32_kd_2x2)))
-    put(("kdGapAfterINT", f(soft.int8_kd_3x3 - soft.int8_kd_2x2)))
-    put(("kdUnder", f(soft.fp32_base_3x3 - soft.fp32_kd_2x2)))
+    put(("kdGapAfter", f(a["fp32_kd_3x3"] - a["fp32_kd_2x2"])))
+    put(("kdGapAfterINT", f(a["int8_kd_3x3"] - a["int8_kd_2x2"])))
+    put(("kdUnder", f(a["fp32_base_3x3"] - a["fp32_kd_2x2"])))
     put(("kdHardClosed", s(hard.fp32_gap_closed)))
     put(("kdHardLo", s(hs.min())))
     put(("kdHardHi", s(hs.max())))
