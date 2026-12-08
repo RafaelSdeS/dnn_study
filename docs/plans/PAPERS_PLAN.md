@@ -406,12 +406,15 @@ Accuracy: F(2,3), F(4,3) and F(6,3) Across 16 CNNs*.
   nenhuma conclusão; no artigo 3, a TinyHybridNet entra no grupo das redes depthwise (45,76 a 48,36 %), que fica no fim da
   tabela junto com as redes agrupada e dilatada com FC (`assert` no `macros.py`); no artigo 1, os canais fixos exceto nos
   controles de largura. Detalhes do datapath: PHASE14_LOG "2026-12-07".
-- Na Hestia, os logs de treino da Fase 11 estão na estrutura antiga (`outputs/pcad/phase_11_*/`), e `--build --paper kernel` /
-  `recovery` para por não achá-los em `outputs/*/phase_11/phase_11_*/`; o laptop e o PCAD têm a estrutura nova.
+- 2026-12-08: os logs de treino da Fase 11 da Hestia passaram para a estrutura nova (`outputs/pcad/phase_11/phase_11_*/`, como no
+  laptop e no PCAD), e `--build` roda nas três máquinas.
 
 - Cada PDF está na pasta do artigo (`paper_*.pdf`); compilar com `latexmk -pdf -outdir=<fora do repo> main.tex`.
-- `python -m scripts.papers.macros` roda o auto-teste dos três; os `assert` do script guardam cada afirmação do texto que
-  depende de um número (sinais, "em todas as seeds", "dentro da faixa", "nenhuma rede colapsa").
+- `python -m scripts.papers.macros` roda o auto-teste; `--check` refaz tudo e falha se algum `numbers.tex` difere do que os
+  dados dão agora (rodar antes de cada commit); os `assert` do script guardam cada afirmação do texto que depende de um número
+  (sinais, "em todas as seeds", "empatam", "dentro da faixa", "nenhuma rede colapsa"; os que faltavam entraram em 2026-12-08).
+- Os slides de 15/12 (`presentation/2026-12_fases_11-14/`) leem as macros dos artigos, com vírgula (`--paper slides`; o total
+  de 404 treinos é contado em `results/runs_index.csv`); só as definições ficam digitadas.
 - Revisão de 2026-12-08: as diferenças e razões saem das médias de acurácia arredondadas às 2 casas impressas
   (`macros.acc`), para que toda conta feita com os números da página feche: 5,04 → 5,03 (FC 2×2 / 3×3, artigos 1 e 3, igual
   ao artigo longo), 6,57 → 6,56, 1,91 → 1,90, 0,44 → 0,43, INT8 depois do KD 2,75 → 2,76, bypass +0,74 → +0,73, 6,3× → 6,4×

@@ -1,6 +1,7 @@
 % Apresentação de progresso, 15/12/2026 (adiada de 02/12): metodologia e resultados do estudo de kernels (artigo report/artigo_kernel/).
 % Público: conhece redes neurais e hardware, não as arquiteturas específicas. 16 páginas (as da de julho mais as figuras pedidas).
-% Números: report/artigo_kernel/artigo_kernel.tex e results/phase_13_*/all_runs.csv.
+% Números: os resultados vêm de numbers.tex (`python -m scripts.papers.macros --build --paper slides`: as macros dos três
+% artigos, com vírgula); ficam digitadas só as definições (multiplicações do Winograd, épocas, tamanhos do Tiny ImageNet).
 % Figuras lidas direto de results/figures_generated/ (sem cópias); trims iguais aos do artigo.
 % Build: latexmk -pdf slides.tex
 \documentclass[t,aspectratio=169,12pt,xcolor=table]{beamer}
@@ -35,6 +36,7 @@
 \newcommand{\cab}{\rowcolor{ardosia}}          % cabeçalho de tabela em ardósia
 \newcommand{\bc}[1]{\textcolor{white}{\textbf{#1}}}
 \newcommand{\nota}[1]{\par\vspace{0.4em}{\small\itshape #1}}
+\input{numbers}
 
 \title{Restrição do Tamanho de Kernel em CNNs e Sua Eficiência}
 \subtitle{Apresentação de progresso}
@@ -111,7 +113,7 @@
     \item \textbf{Dados:} Tiny ImageNet~\cite{tiny}: 100 mil imagens 64\by64, 200 classes; top-1 em 10 mil imagens de teste. CIFAR-100 para testar robustez
     \item \textbf{Um fator por vez:} pares de redes iguais exceto num fator (kernel, cabeça, stride\ldots)
     \item \textbf{Mesma receita para todas:} SGD (gradiente descendente estocástico) com momentum, sem parada antecipada
-    \item \textbf{Ruído:} medido com 3 sementes; entre dois treinos, diferença menor que 0,8 p.p. é empate. 404 treinos ao todo
+    \item \textbf{Ruído:} medido com 3 sementes; entre dois treinos, diferença menor que \bandAlex\ p.p. é empate. \nRunsAll\ treinos ao todo
   \end{itemize}
   \medskip
   \centering
@@ -146,7 +148,7 @@
   \raggedright
   \begin{itemize}\setlength{\itemsep}{0.35em}
     \item Tiles maiores economizam mais (F(4,3): 4\by; F(6,3): 5,1\by), mas as transformadas amplificam o erro numérico~\cite{barabasz}
-    \item Simulamos a aritmética de ponto fixo do acelerador Winograd em FPGA do grupo~\cite{schmitz} durante o QAT, só nas convs 3\by3 de stride 1 (o resto fica em FP32), em 16 redes
+    \item Simulamos a aritmética de ponto fixo do acelerador Winograd em FPGA do grupo~\cite{schmitz} durante o QAT, só nas convs 3\by3 de stride 1 (o resto fica em FP32), em \nNets\ redes
   \end{itemize}
 \end{frame}
 
@@ -154,16 +156,16 @@
   \begin{center}\small
   \begin{tabular}{lccc}
     \cab \bc{Kernels} & \bc{Top-1 com GAP} & \bc{Top-1 com FC} & \bc{MACs das convs} \\
-    11-5-3-3-3 (AlexNet) & 53,1\,\% & 52,2\,\% & 240M \\
+    11-5-3-3-3 (AlexNet) & \baseOrigFP\,\% & \fcOrig\,\% & \baseOrigMacs M \\
     \rowcolor{linha}
-    3\by3 & 53,8\,\% & 50,7\,\% & 167M \\
-    2\by2 & 52,6\,\% & 45,6\,\% & 75M \\
+    3\by3 & \baseThreeFP\,\% & \fcThree\,\% & \baseThreeMacs M \\
+    2\by2 & \baseTwoFP\,\% & \fcTwo\,\% & \gapTwoMacs M \\
   \end{tabular}
   \end{center}
   \begin{itemize}\setlength{\itemsep}{0.3em}
-    \item \textbf{GAP:} 2\by2 perde só 0,5 p.p.\ com 69\,\% menos MACs
-    \item \textbf{FC:} 2\by2 perde 6,6 p.p.
-    \item VGG16 e ResNet-18 com GAP: 3\by3 $\rightarrow$ 2\by2 custa 1,0--2,4 p.p.
+    \item \textbf{GAP:} 2\by2 perde só \gapTwoBelowOrig\ p.p.\ com \gapTwoMacsCut\,\% menos MACs
+    \item \textbf{FC:} 2\by2 perde \fcGapTwoOrig\ p.p.
+    \item VGG16 e ResNet-18 com GAP: 3\by3 $\rightarrow$ 2\by2 custa \gapCostLo--\gapCostHi\ p.p.
   \end{itemize}
 \end{frame}
 
@@ -176,19 +178,19 @@
 \begin{frame}{Destilar Recupera a Perda com FC?}
   \centering
   \includegraphics[width=0.74\textwidth,trim=0 0 0 49.4,clip]{phase_15_distillation/01_distillation.png}
-  \nota{Uma rede 3\by3 já treinada (o professor) ensina a 2\by2 durante o treino \cite{hinton}. Imitando as probabilidades que o professor dá a cada classe (\textit{soft}), o 2\by2 sobe 4,6 p.p.\ e fica só 0,4 abaixo da 3\by3 sem destilação; destilada também, a 3\by3 sobe 1,8, e a diferença entre as duas cai de 5,0 para 2,3 p.p.; imitando só a classe que ele escolhe (\textit{hard}), nada muda. 3 seeds.}
+  \nota{Uma rede 3\by3 já treinada (o professor) ensina a 2\by2 durante o treino \cite{hinton}. Imitando as probabilidades que o professor dá a cada classe (\textit{soft}), o 2\by2 sobe \kdSoftGainTwo\ p.p.\ e fica só \kdUnder\ abaixo da 3\by3 sem destilação; destilada também, a 3\by3 sobe \kdSoftGainThree, e a diferença entre as duas cai de \kdGap\ para \kdGapAfter\ p.p.; imitando só a classe que ele escolhe (\textit{hard}), nada muda. 3 seeds.}
 \end{frame}
 
 \begin{frame}{O Resto da Rede Pesa Mais que o Kernel}
   \centering
   \includegraphics[width=0.78\textwidth,trim=0 0 0 32.2,clip]{phase_13_hybrids/02_caminho.png}
-  \nota{Um fator por vez a partir da AlexNet (layout 64 px = strides e poolings ajustados a imagens 64\by64). A melhor rede usa só kernels 2\by2 e supera a VGG16 com 1/6 dos parâmetros (2,3M vs.\ 14,8M).}
+  \nota{Um fator por vez a partir da AlexNet (layout 64 px = strides e poolings ajustados a imagens 64\by64). A melhor rede usa só kernels 2\by2 e supera a VGG16 com \paramsRatio\by\ menos parâmetros (\bestPlainParams M vs.\ \vggParams M).}
 \end{frame}
 
 \begin{frame}{INT8 Não Muda a Acurácia}
   \centering
   \includegraphics[width=0.92\textwidth,trim=0 0 0 36,clip]{phase_11_kernel_size_comparison/16_quantization_robustness.png}
-  \nota{Cada ponto é uma rede. Sem anel, todas ficam perto de zero (mediana $+$0,04 p.p.\ em 140 treinos), seja qual for o kernel. Com anel: a melhor época do FP32 veio cedo, com a taxa de aprendizado ainda alta, e o QAT funcionou como treino extra.}
+  \nota{Cada ponto é uma rede. Sem anel, todas ficam perto de zero (mediana \intMedian\ p.p.\ em \nUnflagged\ treinos), seja qual for o kernel. Com anel: a melhor época do FP32 veio cedo, com a taxa de aprendizado ainda alta, e o QAT funcionou como treino extra.}
 \end{frame}
 
 \begin{frame}{Winograd no Acelerador}
@@ -207,7 +209,7 @@
   \begin{itemize}\setlength{\itemsep}{0.6em}
     \item Com cabeça GAP, kernels 2\by2 e 3\by3 custam pouca acurácia e cortam muitos MACs; com FC, o 2\by2 perde mais porque generaliza pior, e destilar de uma 3\by3 recupera mais da metade
     \item O que mais pesa é o resto da rede: stride da primeira conv e duas convs por estágio recuperam a perda
-    \item Uma rede só com 2\by2 chega a 60,5\,\%, acima da VGG16 (59,3\,\%)
+    \item Uma rede só com 2\by2 chega a \bestPlainFP\,\%, acima da VGG16 (\vggFP\,\%)
     \item INT8 é de graça; no acelerador, F(2,3) também. Tiles maiores precisam de escalas calibradas
   \end{itemize}
   \bigskip

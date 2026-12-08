@@ -60,7 +60,7 @@ notebooks/   by phase slug (Phases 1–5, 7–10)
 results/     curated tracked CSV/JSON/figures; figures_generated/phase_*/; results_aggregate/ (regenerated, never hand-edited)
 outputs/     raw per-run artifacts
 presentation/ report/   slides and LaTeX writeups: report/ic_report/ (IC report, Phases 1-10, its figures/ + generators), report/artigo_kernel/ (article, Phases 11-15); report/paper_{kernel_cost,recovery,winograd_fpga}/ (the three English IEEE papers split from it, the accelerator group's
-             pattern: numbers only from `python -m scripts.papers.macros --build --paper {kernel,recovery,winograd}`, figures from
+             pattern: numbers only from `python -m scripts.papers.macros --build` (the three papers and the 2026-12-15 slides; `--check` before a commit), figures from
              results/figures_generated_en/ = the phase scripts run with FIG_LANG=en)
 docs/        logs/ (dated, per phase), plans/ (BEST_MODELS, MODELS, PROTOCOL.tex/.pdf, per-phase plans), REFERENCE.md
 ```

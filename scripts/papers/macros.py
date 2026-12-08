@@ -1,16 +1,21 @@
 """LaTeX number macros of the three papers (docs/plans/PAPERS_PLAN.md, 2026-12-06), in the accelerator group's pattern
 (~/Documents/Winograd-FPGA/scripts/avaliacao_redes/macros_iscas.py): no result number in a paper is typed by hand; each is a
 \\newcommand computed here from the tracked results tables (results/*.csv) and, where no table holds it, from the runs' own
-summaries under outputs/. A paper's main.tex does \\input{numbers}.
+summaries under outputs/. A paper's main.tex does \\input{numbers}. The 2026-12-15 talk's slides take the papers' own macros
+(slides(), 2026-12-08), so a number on a slide is the one in the paper.
 
     python -m scripts.papers.macros                          # self-test: every macro a paper uses is defined, names are valid
     python -m scripts.papers.macros --build --paper kernel   # writes report/paper_kernel_cost/numbers.tex
+    python -m scripts.papers.macros --check                  # fails if a numbers.tex differs from what the data give now
 """
 import argparse
+import difflib
 import json
 import math
 import re
 import subprocess
+import sys
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -20,7 +25,14 @@ from scipy.stats import kendalltau
 ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "results"
 PAPERS = {"kernel": "paper_kernel_cost", "recovery": "paper_recovery", "winograd": "paper_winograd_fpga"}
+SLIDES = ROOT / "presentation" / "2026-12_fases_11-14"
+TEX = {p: ROOT / "report" / d / "main.tex" for p, d in PAPERS.items()} | {"slides": SLIDES / "slides.tex"}
 NAME = re.compile(r"^[A-Za-z]+$")
+
+
+def _names(tex):
+    """The \\commands a .tex file uses."""
+    return set(re.findall(r"\\([A-Za-z]+)", tex.read_text()))
 
 
 def f(x, d=2):
@@ -119,6 +131,7 @@ def _train(A, key):
     return sum(accs) / len(accs)
 
 
+@cache
 def kernel():
     """Paper 1: Phases 11 + 12 (results/phase_11_geometry_analysis, results/phase_12_robustness)."""
     from scripts.phase11.analyze_geometry import noise_bands
@@ -200,6 +213,9 @@ def kernel():
     put(("fcGapTwoOrig", f(fc["11-5-3"] - fc["2x2"])))
     put(("noBnTwo", f(m(k("2x2", "fcdrop", "nobn")))))
     put(("noBnOrig", f(m(k("11-5-3", "fcdrop", "nobn")))))
+    put(("fcOrig", f(fc["11-5-3"])))  # the slides' kernel table
+    assert fc["11-5-3"] > fc["3x3"] > fc["alt3-2"] > fc["2x2"]  # "with FC ... the order follows the kernel size"
+    assert m(k("2x2", "fcdrop", "nobn")) < m(k("11-5-3", "fcdrop", "nobn"))  # "without BN it also trails"
     label = {"5x5": "5\\by5", "11-5-3": "11-5-3-3-3", "3x3": "3\\by3", "alt3-2": "Alternating 3-2", "2x2": "2\\by2"}
     def b(v, col):  # the highest FP32 of a column in bold (\best, the papers' preamble)
         return f"\\best{{{f(v)}}}" if v == max(col.values()) else f(v)
@@ -215,7 +231,12 @@ def kernel():
     put(("bandAlex", f(alex, 1)))
     put(("bandResNet", f(bands[("resnet18", True)]["fp32"], 1)))
     put(("bandMean", f(alex / math.sqrt(3))))
-    assert min(g["3x3"] - g["11-5-3"], g["alt3-2"] - g["3x3"], g["3x3"] - g["2x2"], g["11-5-3"] - g["2x2"]) > alex / math.sqrt(3)
+    band3 = alex / math.sqrt(3)
+    assert min(g["3x3"] - g["11-5-3"], g["alt3-2"] - g["3x3"], g["3x3"] - g["2x2"], g["11-5-3"] - g["2x2"]) > band3
+    assert abs(med("Kernel 3×3 → alternado 3-2").fp32_median) < alex  # "the alternating 3-2 ties 3x3"
+    assert min(stride.fp32_median, bn.fp32_median, med("Dropout 0 → 0,5 (só classificador FC)").fp32_median,
+               med("Pré-treino ImageNet").fp32_median) > max(
+        abs(med(c).fp32_median) for c in ("Kernel 11-5-3-3-3 → 3×3", "Kernel 3×3 → 2×2"))  # "each is larger than the kernel steps"
 
     # VGG16 / ResNet-18
     v = lambda kk, head="gap": m(f"vgg16_k{kk}_stride1_5pool2x2_map2_{head}_bn")  # noqa: E731
@@ -225,6 +246,7 @@ def kernel():
     put(("vggFcdTwo", f(v("2x2", "fcdrop"))))
     put(("vggFcdThree", f(v("3x3", "fcdrop"))))
     put(("vggFcCost", f(v("3x3", "fc") - v("2x2", "fc"))))
+    assert abs(v("2x2", "fcdrop") - v("3x3", "fcdrop")) < band3 and v("3x3", "fc") > v("2x2", "fc")  # FC + Dropout tie; FC alone: 2x2 below
     res = lambda kk: m(f"resnet18_k{kk}_stride2_1pool3x3_map2_gap_bn")  # noqa: E731
     put(("resTwo", f(res("2x2"))))
     put(("resThree", f(res("3x3"))))
@@ -232,6 +254,7 @@ def kernel():
     gap_costs = (g["3x3"] - g["2x2"], v("3x3") - v("2x2"), res("3x3") - res("2x2"))
     put(("gapCostLo", f(min(gap_costs), 1)))
     put(("gapCostHi", f(max(gap_costs), 1)))
+    assert min(gap_costs) > 0
     blocks = {b: v("3x3") - m(f"vgg16_kblocks{'-'.join('2' if j == b else '3' for j in range(1, 6))}_stride1_5pool2x2_map2_gap_bn")
               for b in range(1, 6)}
     assert all(abs(blocks[b]) <= alex / math.sqrt(3) for b in (1, 2, 3, 5)) and blocks[4] > alex / math.sqrt(3)
@@ -248,6 +271,7 @@ def kernel():
     put(("ctrlParamsThree", f(m(k("3x3"), "params_m"))))
     put(("ctrlParamsNarrow", f(m(k("3x3", tail="_w67"), "params_m"))))
     put(("ctrlParamsTwo", f(m(k("2x2"), "params_m"))))
+    assert abs(m(k("2x2", tail="_w150")) - g["3x3"]) < band3 and abs(g["2x2"] - m(k("3x3", tail="_w67"))) < band3  # GAP: they tie
     fw, fn = m(k("2x2", "fcdrop", tail="_w150")), m(k("3x3", "fcdrop", tail="_w67"))
     put(("fcWideTwo", f(fw)))
     put(("fcThree", f(fc["3x3"])))
@@ -255,6 +279,10 @@ def kernel():
     put(("fcTwo", f(fc["2x2"])))
     put(("fcCtrlHi", f(fc["3x3"] - fw)))
     put(("fcCtrlLo", f(fn - fc["2x2"])))
+    assert fw < fc["3x3"] and fn > fc["2x2"] and fw - fc["2x2"] < (fc["3x3"] - fc["2x2"]) / 2  # "recovers less than half"
+    for col in ("params_m", "macs_eff_m"):  # widened 2x2: more of both than the 3x3; narrowed 3x3: fewer than the 2x2
+        assert m(k("2x2", "fcdrop", tail="_w150"), col) > m(k("3x3", "fcdrop"), col)
+        assert m(k("3x3", "fcdrop", tail="_w67"), col) < m(k("2x2", "fcdrop"), col)
     put(("fcWideParams", i(m(k("2x2", "fcdrop", tail="_w150"), "params_m"))))
     put(("fcThreeParams", i(m(k("3x3", "fcdrop"), "params_m"))))
     put(("fcHeadParams", i(m(k("3x3", "fcdrop"), "params_m") - m(k("3x3"), "params_m"))))
@@ -266,15 +294,20 @@ def kernel():
     put(("trainGapThree", f(train(k("3x3")), 1)))
     put(("trainGapWide", f(train(k("2x2", tail="_w150")), 1)))
     put(("trainGapNarrow", f(train(k("3x3", tail="_w67")), 1)))
+    assert train(k("2x2", tail="_w150")) > train(k("2x2")) and train(k("3x3", tail="_w67")) < train(k("3x3"))  # follows capacity
+    assert min(tf) > 95 and train(k("2x2", "fcdrop", tail="_w150")) > max(tf)  # FC: both nearly memorize, the widened most
     put(("noDropTrainTwo", f(train(k("2x2", "fc", "nobn")), 1)))
     put(("noDropTrainThree", f(train(k("3x3", "fc", "nobn")), 1)))
     put(("noDropCost", f(m(k("3x3", "fc", "nobn")) - m(k("2x2", "fc", "nobn")), 1)))
     one = lambda kk, head: m(f"alexnet_k{kk}_stride4_3pool3x3_map1_{head}_nobn")  # noqa: E731
     put(("oneMapFc", f(one("3x3", "fcdrop") - one("2x2", "fcdrop"), 1)))
     put(("oneMapGap", f(one("2x2", "gap") - one("3x3", "gap"), 1)))
+    assert min(m(k("3x3", "fc", "nobn")) - m(k("2x2", "fc", "nobn")), one("3x3", "fcdrop") - one("2x2", "fcdrop"),
+               one("2x2", "gap") - one("3x3", "gap")) > 0  # the probes: 2x2 "still loses", "loses" with FC, "gains" with GAP
     put(("fiveMacsRatio", f(m(k("5x5"), "macs_eff_m") / m(k("3x3"), "macs_eff_m"), 1)))
     put(("fiveCost", f(g["3x3"] - g["5x5"])))
     put(("fiveGap", f(g["5x5"])))
+    assert g["3x3"] - g["5x5"] > band3  # 5x5 "lands below"
 
     # D. INT8 (the flag: best FP32 epoch before 80 % of training)
     dq = A.int8 - A.fp32
@@ -300,6 +333,9 @@ def kernel():
     put(("mnvScratchAgree", f(_agree("pcad/phase_11/phase_11_families/mobilenetv2_scratch/results/mobilenetv2_scratch_summary.json"))))
     put(("mnvScratchFP", f(m("mobilenetv2_scratch"))))
     put(("mnvScratchINT", f(m("mobilenetv2_scratch", "int8"))))
+    assert r("finetune_pretrained_lr1e4", "mobilenetv2") - r("finetune_pretrained_lr1e4", "mobilenetv2", "int8") > -both.min()
+    assert _agree("pcad/phase_11/phase_11_families/mobilenetv2_scratch/results/mobilenetv2_scratch_summary.json") >= 0.90
+    assert abs(m("mobilenetv2_scratch", "int8") - m("mobilenetv2_scratch")) < alex  # from scratch it "keeps its accuracy"
     clip = {"families": m("mobilenetv2", "int8"), "finetune_lr1e3": r("finetune_pretrained_lr1e3", "mobilenetv2", "int8"),
             "finetune_lr1e4": r("finetune_pretrained_lr1e4", "mobilenetv2", "int8")}
     ag = [_agree(f"pcad/phase_12_qat_clip_p9999_{e}/mobilenetv2/results/mobilenetv2_summary.json") for e in clip]
@@ -310,6 +346,7 @@ def kernel():
     put(("clipGainLo", f(min(gain), 1)))
     put(("clipGainHi", f(max(gain), 1)))
     put(("clipScratch", f(r("qat_clip_p9999_families", "mobilenetv2_scratch", "int8"))))
+    assert min(gain) > 0 and abs(r("qat_clip_p9999_families", "mobilenetv2_scratch", "int8") - m("mobilenetv2_scratch", "int8")) < alex
 
     # E. robustness (Phase 12): 3x3 -> 2x2 in every scenario of its figure 04
     lr = {e: {kk: r(e, k(kk)) for kk in ("11-5-3", "3x3", "2x2")} for e in ("lr_half", "lr_double")}
@@ -321,10 +358,12 @@ def kernel():
                                                          res("3x3") - res("2x2")]
     put(("robCostLo", f(min(costs), 1)))
     put(("robCostHi", f(max(costs), 1)))
+    assert min(costs) > 0  # "costs ... in every scenario"
     lc = [lr[e]["3x3"] - lr[e]["2x2"] for e in lr]
     put(("lrCostLo", f(min(lc))))
     put(("lrCostHi", f(max(lc))))
     assert all(abs(lr[e]["3x3"] - lr[e]["11-5-3"]) <= alex for e in lr)
+    assert min(g["3x3"] - g["11-5-3"], ca("3x3") - ca("11-5-3")) > -alex  # AlexNet: original -> 3x3 "ties or helps slightly"
     up_ = [lr["lr_double"][kk] - g[kk] for kk in ("11-5-3", "3x3", "2x2")]
     assert min(up_) > 0
     put(("lrUpLo", f(min(up_), 1)))
@@ -415,6 +454,7 @@ FAMILIES = {"alexnet_small_kernel_with_bn": "SmallKernel + BN", "tinymobilenetv2
             "alexnet_groupconv": "Grouped (FC)", "alexnet_final_depthwise_fire": "Depthwise stem + Fire"}
 
 
+@cache
 def recovery():
     """Paper 3: the large first conv (Phase 11's large_stem), Phase 13 (the 24 hybrids, Bottleneck / Fire units), the
     compensation families (Phase 11, seeds 43 / 44 in Phase 13) and Phase 15 (distillation)."""
@@ -469,6 +509,7 @@ def recovery():
     put(("baseOrigFP", f(m(H, h("11-5-3"), n=3))))
     put(("baseOrigMacs", i(m(H, h("11-5-3"), "macs_eff_m"))))
     assert m(H, st2) > max(m(H, h("3x3")), m(H, h("11-5-3"))) + band3
+    assert m(H, st3) - m(H, h("3x3")) < m(H, st2) - m(H, h("2x2"))  # "on a 3x3 body it gains less"
     put(("stemShareTwo", f(_share(_layers("kernel_head_bn", h("2x2")), m(H, h("2x2"), "macs_eff_m")), 1)))
     put(("stemShareStem", f(_share(_layers("large_stem", st2), m(H, st2, "macs_eff_m")), 1)))
     fc2, fc11 = m(A, h("2x2", head="fcdrop"), n=3), m(A, h("11-2", head="fcdrop"), n=3)
@@ -506,12 +547,13 @@ def recovery():
     put(("kerTwoOver", i((two.d_fp32 > alex).sum())))
     put(("kerMacs", i(-kc.macs_change_pct.median())))
     skip = fac("corpo: 2 por estágio → + atalho residual")
-    assert skip.d_fp32.abs().max() < alex
+    assert skip.d_fp32.abs().max() < alex and (skip.d_fp32 > 0).any() and (skip.d_fp32 < 0).any()  # inside the band, "changes sign"
     sc = fac("conv1: kernel do corpo → 11×11")
     sfive, stwo = sc[~sc.A.str.contains(two_body)], sc[sc.A.str.contains(two_body)]
     put(("stemFivePos", i((sfive.d_fp32 > 0).sum())))
     put(("stemFiveN", i(len(sfive))))
     put(("stemTwoMed", s(stwo.d_fp32.median())))
+    assert stwo.d_fp32.max() < alex < sfive.d_fp32.max()  # "helps only the five-convolution body"
     grid = set(C.A) | set(C.B)
     assert len(grid) == 24
     put(("cellsOne", i(sum(H[H.key == key].seed.nunique() == 1 for key in grid))))
@@ -566,6 +608,7 @@ def recovery():
     put(("macsShare", i(100 * m(H, best["Plain"], "macs_eff_m") / m(H, vgg, "macs_eff_m"))))
     put(("plainThreeFP", f(m(H, h("3x3", "stacked", 1), n=3))))
     put(("skipThreeFP", f(m(H, h("3x3", "residual", 1), n=3))))
+    assert m(H, vgg) - m(H, h("3x3", "stacked", 1)) > band3 and abs(m(H, h("3x3", "residual", 1)) - m(H, vgg)) < band3  # below / ties VGG16
     put(("bestShare", f(m(B, best["Plain"], "winograd_pct"), 1)))
 
     # D. Bottleneck and Fire units on the stride-1 body without skip
@@ -601,6 +644,9 @@ def recovery():
     bot = lambda kk: twos[(twos.factor == "conv → Bottleneck") & (twos.kernel == kk)].d_fp32.iloc[0]  # noqa: E731
     put(("botTwoThree", s(bot("3x3"))))
     put(("botTwoTwo", s(bot("2x2"))))
+    assert abs(bot("3x3")) < alex < -bot("2x2")  # "+0.40 (3x3, a tie)"
+    assert abs(m(B, u("2x2", "fire")) - m(B, u("3x3", "fire"))) < band3 < abs(
+        m(B, h("2x2", "stacked", 1)) - m(B, h("3x3", "stacked", 1)))  # with Fire the kernels "end together", the plain bodies apart
     units = B[B.key.str.contains("bottleneck|fire")]
     put(("unitsOne", i(sum(units.groupby("key").seed.nunique() == 1))))
     put(("unitsN", i(units.key.nunique())))
@@ -645,6 +691,9 @@ def recovery():
     put(("bypassMeanINT", s(agg.loc["alexnet_fire_bypass", "int8"] - agg.loc["alexnet_fire", "int8"])))
     fbr = agg.loc["alexnet_final_bottleneck_residual"]
     assert fbr.fp32 > agg.loc["alexnet_fire_bypass", "fp32"] + band3
+    ahead = (sd["alexnet_final_bottleneck_residual"] - sd["alexnet_fire_bypass"]).dropna()
+    assert len(ahead) == 3 and (ahead > 0).all()  # "stays ahead of Fire with bypass at three seeds"
+    assert 0.25 < fbr.macs / agg.loc["alexnet_fire_bypass", "macs"] < 0.4  # "with a third of its MACs"
     put(("fbrFP", f(fbr.fp32)))
     put(("fbrMacs", i(fbr.macs)))
     put(("fbrShare", f(fbr.share, 1)))
@@ -698,6 +747,7 @@ def recovery():
     return out
 
 
+@cache
 def winograd():
     """Paper 2: Phase 14, the packed Winograd-FPGA numerics on the one recipe (results/phase_14_winograd_numerics)."""
     from scripts.phase14.winograd_numerics import GATE64_NAMES
@@ -734,6 +784,9 @@ def winograd():
     t63 = top.f63
     deep = t63[t63 < 1]
     put(("collapseN", i(len(deep))))
+    assert set(deep.index) == {"vgg_style_fpga", "vgg13_fpga", "vgg16_k3x3_stride1_5pool2x2_map2_fcdrop_bn", "resnet18_fpga",
+                               "wrn_16_4_fpga", "wrn_28_2_fpga"}  # the six the text names
+    assert min(top.f43c.min(), top.f63c.min()) > 5  # calibrated: "no network collapses" (the rule: under 5 % = collapsed)
     put(("collapseLo", f(deep.min(), 1)))
     put(("collapseHi", f(deep.max(), 1)))
     put(("repvggSix", f(t63["repvgg_a0_fpga"], 1)))
@@ -761,6 +814,7 @@ def winograd():
     put(("shrinkLo", f(min(ge))))
     put(("shrinkHi", f(max(ge))))
     put(("shrinkOne", f(q(G, "default", "gain_exact1x1"))))
+    assert max(q(n, "default", "top1") for n in (R, V, G)) < 1  # "all three networks start QAT at chance"
     put(("obsEveryTwo", f(max(q(R, "every2", "max_absmax_ratio"), q(V, "every2", "max_absmax_ratio")), 1)))
     zero = [q(n, m_, "top1") for n in (R, V) for m_ in ("clean", "every2", "p999")]
     put(("zeroMax", f(max(zero), 1)))
@@ -804,12 +858,17 @@ def winograd():
         put((f"rankedTwoDiff{name}", s(arm(net, "f63_ranked_f23rest") - arm(net, "f63_firsthalf_f23rest"), 1)))
         assert arm(net, "f63_ranked") < arm(net, "f63_firsthalf") + 2  # the ranked arm's rule: +2 pp to earn seeds
         put((f"fourHalfDiff{name}", s(arm(net, "f43_lasthalf") - arm(net, "f43_firsthalf"), 1)))
+        assert arm(net, "f63_firsthalf") > max(arm(net, "f63_every2"), 5)  # "neither collapses nor costs more than interleaving"
+        assert min(arm(net, "f63_laststage") - arm(net, "f63_lasthalf"), arm(net, "f63_every3") - arm(net, "f63_every2")) > 0
+        assert max(abs(arm(net, "f63_firsthalf_f23rest") - arm(net, "f63_firsthalf")),
+                   abs(arm(net, "f43_lasthalf") - arm(net, "f43_firsthalf"))) < 2  # "barely changes"; "inside the threshold"
         fs, ls_ = seeds(net, "f63_firsthalf"), seeds(net, "f63_lasthalf")
         assert (ls_ < fs).all()
         put((f"firstMean{name}", f(fs.mean())))
         put((f"lastMean{name}", f(ls_.mean())))
         put((f"halfGap{name}", f(fs.mean() - ls_.mean(), 1)))
         if net == R:  # the seed spread only where the halves differ
+            assert ls_.max() - ls_.min() > fs.max() - fs.min()  # "the second half also varies more across seeds"
             put((f"halfGapLo{name}", f((fs - ls_).min(), 1)))
             put((f"halfGapHi{name}", f((fs - ls_).max(), 1)))
             put((f"lastLo{name}", f(ls_.min())))
@@ -846,6 +905,8 @@ def winograd():
         put((f"afterFirst{name}", f(fqn["f63"]["top1"], 1)))
         put((f"afterFirstExact{name}", f(fqn["exact_top1"], 1)))
         assert lqn["exact_top1"] > lqn["f63"]["top1"]
+        assert fqn["f63"]["top1"] > fqn["exact_top1"] - 1  # in the first half the error left "costs nothing"
+        assert np.median([1 - lq[c] / le[c] for c in le]) < np.median([1 - fq[c] / fe[c] for c in fe])  # QAT corrects late less
 
     # E. the U shift: worst case, the circuit's, per-conv calibrated, learned
     wc = [S.loc[(n, "f63_sulearned")] for n in (R, V)]  # sulearned never left its worst-case start
@@ -901,11 +962,28 @@ def winograd():
         put((f"uram{name}", i(u["uram"])))
     assert use["Two"]["dsp"] == use["Six"]["dsp"] < use["Four"]["dsp"]  # the text: F(4,3) has more DSPs than the other two
     put(("dspExtraFour", f(100 * (use["Four"]["dsp"] / use["Two"]["dsp"] - 1), 1)))
+    assert (D.f63c < D.f23).all()  # "on all 16 networks"
     put(("sixBelowTwo", i((D.f63c < D.f23).sum())))
     return out
 
 
-BUILDERS = {"kernel": kernel, "recovery": recovery, "winograd": winograd}
+def slides():
+    """The 2026-12-15 talk (presentation/2026-12_fases_11-14/): the papers' own macros as they print them, with a decimal
+    comma; nothing is recomputed. Plus the total of runs (the long article's tab:blocos): the current (experiment, model)
+    pairs of Phases 11-15 in results/runs_index.csv."""
+    used = _names(TEX["slides"])
+    have = {}
+    for paper in PAPERS:
+        for n, v in BUILDERS[paper]():
+            if n in used:
+                assert have.setdefault(n, v) == v, n  # a name two papers share must be the same number in both
+    r = pd.read_csv(RES / "runs_index.csv")
+    r = r[r.superseded.isna() & r.phase.isin([f"phase_{k}" for k in range(11, 16)])]
+    have["nRunsAll"] = i(len(r[["experiment", "model"]].drop_duplicates()))
+    return [(n, re.sub(r"(\d)\.(\d)", r"\1,\2", v)) for n, v in sorted(have.items())]
+
+
+BUILDERS = {"kernel": kernel, "recovery": recovery, "winograd": winograd, "slides": slides}
 
 
 def render(paper, pairs):
@@ -917,28 +995,38 @@ def render(paper, pairs):
 
 
 def check(paper, pairs):
-    """Valid, unique names, each one used by the paper (LaTeX itself refuses a macro the paper uses and numbers.tex lacks)."""
+    """Valid, unique names, each one used by the paper or the slides (LaTeX itself refuses a macro the .tex uses and
+    numbers.tex lacks)."""
     names = [n for n, _ in pairs]
     assert all(NAME.match(n) and not n.startswith("end") for n in names), [n for n in names if not NAME.match(n) or n.startswith("end")]  # \newcommand refuses \end...
     assert len(names) == len(set(names)), {n for n in names if names.count(n) > 1}
-    tex = ROOT / "report" / PAPERS[paper] / "main.tex"
-    used = set(re.findall(r"\\([A-Za-z]+)", tex.read_text()))
+    used = _names(TEX[paper]) | _names(TEX["slides"])
     assert not set(names) - used, f"{paper}: built but never used: {sorted(set(names) - used)}"
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--build", action="store_true")
+    ap.add_argument("--check", action="store_true", help="fail if a numbers.tex differs from what the data give now")
     ap.add_argument("--paper", choices=sorted(BUILDERS))
     a = ap.parse_args()
+    stale = []
     for paper in [a.paper] if a.paper else sorted(BUILDERS):
         pairs = BUILDERS[paper]()
         check(paper, pairs)
+        out = TEX[paper].with_name("numbers.tex")
         if a.build:
-            (ROOT / "report" / PAPERS[paper] / "numbers.tex").write_text(render(paper, pairs))
-            print(f"wrote report/{PAPERS[paper]}/numbers.tex ({len(pairs)} macros)")
+            out.write_text(render(paper, pairs))
+            print(f"wrote {out.relative_to(ROOT)} ({len(pairs)} macros)")
+        elif a.check:  # the first line carries the commit the file was built at
+            diff = list(difflib.unified_diff(out.read_text().splitlines()[1:], render(paper, pairs).splitlines()[1:],
+                                             str(out.relative_to(ROOT)), "the data now", lineterm="", n=0))
+            print("\n".join(diff) if diff else f"{paper}: {len(pairs)} macros, numbers.tex up to date")
+            stale += [paper] if diff else []
         else:
             print(f"{paper}: {len(pairs)} macros OK")
+    if stale:
+        sys.exit(f"stale numbers.tex: {', '.join(stale)} -- rebuild with --build")
 
 
 if __name__ == "__main__":

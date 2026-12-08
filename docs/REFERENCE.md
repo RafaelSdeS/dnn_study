@@ -305,8 +305,10 @@ scripts/                  # CLI entry points (used instead of notebooks for PCAD
                                #   and verdict.csv (the log's rule) -> results/phase_15_distillation/; 01_distillation.png ->
                                #   results/figures_generated/phase_15_distillation/; reads phase_15_* and phase_11_kernel_head_bn{,_seed43,_seed44}
   papers/                  # the three English papers, report/paper_*/ (2026-12-06, docs/plans/PAPERS_PLAN.md)
-    macros.py                  # `python -m scripts.papers.macros` (self-test of the three) / `--build --paper {kernel,recovery,winograd}`
+    macros.py                  # `python -m scripts.papers.macros` (self-test) / `--build [--paper {kernel,recovery,winograd,slides}]` / `--check`
                                #   -> report/paper_*/numbers.tex: every result number of a paper, from results/*.csv and the run summaries;
+                               #   slides: the papers' own macros with a decimal comma -> presentation/2026-12_fases_11-14/numbers.tex;
+                               #   --check fails when a numbers.tex differs from what the data give now (run it before a commit);
                                #   its asserts guard each claim of the text that rests on a number. The training accuracies read the
                                #   Phase 11 FP32 logs at outputs/*/phase_11/phase_11_*/<m>/logs/ (the grouped layout)
     english.py                 # FIG_LANG=en: the phase scripts' figures a paper uses, in English -> results/figures_generated_en/
