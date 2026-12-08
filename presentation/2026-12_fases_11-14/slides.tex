@@ -1,5 +1,5 @@
 % Apresentação de progresso, 15/12/2026 (adiada de 02/12): metodologia e resultados do estudo de kernels (artigo report/artigo_kernel/).
-% Público: conhece redes neurais e hardware, não as arquiteturas específicas. 16 páginas (as da de julho mais as figuras pedidas).
+% Público: conhece redes neurais e hardware, não as arquiteturas específicas. 17 páginas (as da de julho mais as figuras pedidas).
 % Números: os resultados vêm de numbers.tex (`python -m scripts.papers.macros --build --paper slides`: as macros dos três
 % artigos, com vírgula); ficam digitadas só as definições (multiplicações do Winograd, épocas, tamanhos do Tiny ImageNet).
 % Figuras lidas direto de results/figures_generated/ (sem cópias); trims iguais aos do artigo.
@@ -26,7 +26,8 @@
 \setbeamertemplate{navigation symbols}{}
 \setbeamertemplate{itemize item}{\textbullet}
 \setbeamertemplate{bibliography item}{[\theenumiv]}
-\setbeamertemplate{footline}{\hfill\insertframenumber\hspace{1.2em}\vspace{0.8em}}
+\newcommand{\pergunta}{}                    % a pergunta que o slide responde, no rodapé (\renewcommand entre frames)
+\setbeamertemplate{footline}{\hspace{1.2em}\smash{\small\itshape\pergunta}\hfill\smash{\large\bfseries\insertframenumber}\hspace{1.2em}\vspace{0.8em}}
 \setbeamertemplate{frametitle}{\vspace{0.6em}\insertframetitle\vspace{0.2em}}
 
 \graphicspath{{../../results/figures_generated/}}
@@ -61,7 +62,12 @@
     \item Kernels grandes (5\by5, 11\by11) ficam de fora do acelerador
   \end{itemize}
   \bigskip
-  \textbf{Pergunta:} se todos os kernels forem 3\by3 ou 2\by2, quanto se perde de acurácia? Dá para recuperar mudando o resto da rede? O resultado sobrevive a INT8 e à aritmética do acelerador?
+  \textbf{Se todos os kernels forem 3\by3 ou 2\by2:}
+  \begin{itemize}\setlength{\itemsep}{0.2em}
+    \item[\textbf{1.}] Quanto se perde de acurácia?
+    \item[\textbf{2.}] Dá para recuperar mudando o resto da rede?
+    \item[\textbf{3.}] Sobrevive ao hardware: INT8 e a aritmética do acelerador?
+  \end{itemize}
 \end{frame}
 
 \begin{frame}{O Que Varia Numa CNN}
@@ -128,7 +134,58 @@
   \end{tikzpicture}
 \end{frame}
 
-\begin{frame}{Metodologia: Convolução Winograd}
+\renewcommand{\pergunta}{1 · Quanto se perde?}
+\begin{frame}{O Custo do Kernel Depende da Cabeça}
+  \noindent{\small AlexNet adaptada a 64\by64 (com BN, média de 3 seeds): mesmas 5 convs e mesmos canais; só os kernels mudam.}
+  \begin{center}\small\setlength{\tabcolsep}{7pt}
+  \begin{tabular}{lccc}
+    \cab \bc{Kernels das 5 convs} & \bc{Top-1 com GAP} & \bc{Top-1 com FC} & \bc{MACs das convs} \\
+    11-5-3-3-3 (original) & \baseOrigFP\,\% & \fcOrig\,\% & \baseOrigMacs M \\
+    \rowcolor{linha}
+    todas 3\by3 & \baseThreeFP\,\% & \fcThree\,\% & \baseThreeMacs M \\
+    todas 2\by2 & \baseTwoFP\,\% & \fcTwo\,\% & \gapTwoMacs M \\
+  \end{tabular}
+  \end{center}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item \textbf{GAP:} 2\by2 perde só \gapTwoBelowOrig\ p.p.\ com \gapTwoMacsCut\,\% menos MACs
+    \item \textbf{FC:} 2\by2 perde \fcGapTwoOrig\ p.p.
+    \item VGG16 e ResNet-18 com GAP: 3\by3 $\rightarrow$ 2\by2 custa \gapCostLo--\gapCostHi\ p.p.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Com GAP, a Perda Vem da Capacidade}
+  \centering
+  \includegraphics[width=0.92\textwidth,trim=0 0 0 36,clip]{phase_11_kernel_size_comparison/26_kernel_controls.png}
+  \nota{Mesmos MACs: 2\by2 e 3\by3 empatam. Com FC não: o 2\by2 generaliza pior.}
+\end{frame}
+
+\renewcommand{\pergunta}{2 · Dá para recuperar?}
+\begin{frame}{Com FC, Destilar Fecha Mais da Metade}
+  \centering
+  \includegraphics[width=0.88\textwidth,trim=0 0 0 49.4,clip]{phase_15_distillation/01_distillation.png}
+  \nota{Professor: a 3\by3 já treinada~\cite{hinton}. \textit{Soft}: o aluno imita as probabilidades do professor; \textit{hard}: só a classe que ele escolhe.}
+\end{frame}
+
+\begin{frame}{O Resto da Rede Pesa Mais que o Kernel}
+  \centering
+  \includegraphics[height=0.69\textheight,trim=0 0 0 49,clip]{phase_11_kernel_size_comparison/11_factorial_matched_pairs.png}
+  \nota{Cada ponto: duas redes iguais exceto no fator (seed 42).}
+\end{frame}
+
+\begin{frame}{Somando Tudo, 2\by2 Supera a VGG16}
+  \centering
+  \includegraphics[width=0.85\textwidth,trim=0 0 0 32.2,clip]{phase_13_hybrids/02_caminho.png}
+  \nota{Layout 64 px: strides e poolings ajustados a 64\by64. A última rede tem \paramsRatio\by\ menos parâmetros que a VGG16.}
+\end{frame}
+
+\renewcommand{\pergunta}{3 · Sobrevive ao hardware?}
+\begin{frame}{INT8 Não Muda a Acurácia}
+  \centering
+  \includegraphics[width=\textwidth,trim=0 0 0 36,clip]{phase_11_kernel_size_comparison/16_quantization_robustness.png}
+  \nota{Cada ponto é uma rede; com anel, o QAT funcionou como treino extra.}
+\end{frame}
+
+\begin{frame}{Como o Acelerador Calcula}
   \centering
   \begin{tikzpicture}[>=latex, font=\footnotesize]
     \filldraw[fill=white, draw=ardosia] (0,0) rectangle (1.6,1.6);
@@ -152,68 +209,26 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{O Custo do Kernel Depende da Cabeça}
-  \begin{center}\small
-  \begin{tabular}{lccc}
-    \cab \bc{Kernels} & \bc{Top-1 com GAP} & \bc{Top-1 com FC} & \bc{MACs das convs} \\
-    11-5-3-3-3 (AlexNet) & \baseOrigFP\,\% & \fcOrig\,\% & \baseOrigMacs M \\
-    \rowcolor{linha}
-    3\by3 & \baseThreeFP\,\% & \fcThree\,\% & \baseThreeMacs M \\
-    2\by2 & \baseTwoFP\,\% & \fcTwo\,\% & \gapTwoMacs M \\
-  \end{tabular}
-  \end{center}
-  \begin{itemize}\setlength{\itemsep}{0.3em}
-    \item \textbf{GAP:} 2\by2 perde só \gapTwoBelowOrig\ p.p.\ com \gapTwoMacsCut\,\% menos MACs
-    \item \textbf{FC:} 2\by2 perde \fcGapTwoOrig\ p.p.
-    \item VGG16 e ResNet-18 com GAP: 3\by3 $\rightarrow$ 2\by2 custa \gapCostLo--\gapCostHi\ p.p.
-  \end{itemize}
-\end{frame}
 
-\begin{frame}{Kernel ou Capacidade?}
+\begin{frame}{Só Tiles Maiores Precisam de Calibração}
   \centering
-  \includegraphics[width=0.8\textwidth,trim=0 0 0 36,clip]{phase_11_kernel_size_comparison/26_kernel_controls.png}
-  \nota{(a) Com os mesmos MACs (mudando o número de canais), 2\by2 e 3\by3 empatam: com GAP, a perda vem da capacidade, não do kernel. Com FC, as duas redes quase decoram o treino, e o 2\by2 perde no teste: generaliza pior. (b) Kernel maior (5\by5) piora.}
-\end{frame}
-
-\begin{frame}{Destilar Recupera a Perda com FC?}
-  \centering
-  \includegraphics[width=0.74\textwidth,trim=0 0 0 49.4,clip]{phase_15_distillation/01_distillation.png}
-  \nota{Uma rede 3\by3 já treinada (o professor) ensina a 2\by2 durante o treino \cite{hinton}. Imitando as probabilidades que o professor dá a cada classe (\textit{soft}), o 2\by2 sobe \kdSoftGainTwo\ p.p.\ e fica só \kdUnder\ abaixo da 3\by3 sem destilação; destilada também, a 3\by3 sobe \kdSoftGainThree, e a diferença entre as duas cai de \kdGap\ para \kdGapAfter\ p.p.; imitando só a classe que ele escolhe (\textit{hard}), nada muda. 3 seeds.}
-\end{frame}
-
-\begin{frame}{O Resto da Rede Pesa Mais que o Kernel}
-  \centering
-  \includegraphics[width=0.78\textwidth,trim=0 0 0 32.2,clip]{phase_13_hybrids/02_caminho.png}
-  \nota{Um fator por vez a partir da AlexNet (layout 64 px = strides e poolings ajustados a imagens 64\by64). A melhor rede usa só kernels 2\by2 e supera a VGG16 com \paramsRatio\by\ menos parâmetros (\bestPlainParams M vs.\ \vggParams M).}
-\end{frame}
-
-\begin{frame}{INT8 Não Muda a Acurácia}
-  \centering
-  \includegraphics[width=0.92\textwidth,trim=0 0 0 36,clip]{phase_11_kernel_size_comparison/16_quantization_robustness.png}
-  \nota{Cada ponto é uma rede. Sem anel, todas ficam perto de zero (mediana \intMedian\ p.p.\ em \nUnflagged\ treinos), seja qual for o kernel. Com anel: a melhor época do FP32 veio cedo, com a taxa de aprendizado ainda alta, e o QAT funcionou como treino extra.}
-\end{frame}
-
-\begin{frame}{Winograd no Acelerador}
-  \centering
-  \includegraphics[height=0.6\textheight]{phase_14_winograd_numerics/01_winograd_numerics.png}
-  \nota{Cada linha é uma rede. Círculos vazados: escalas calibradas pelo grupo numa VGG16 da ImageNet. Com o deslocamento de pior caso na entrada transformada, o F(6,3) leva redes profundas ao acaso; calibrar só esse deslocamento já evita isso.}
+  \includegraphics[height=0.66\textheight]{phase_14_winograd_numerics/01_winograd_numerics.png}
+  \nota{Círculos vazados: escalas calibradas pelo grupo.}
 \end{frame}
 
 \begin{frame}{Onde Ficam as Convs F(6,3)?}
   \centering
-  \includegraphics[width=0.81\textwidth,height=0.57\textheight,keepaspectratio]{phase_14_winograd_numerics/02_f63_placement.png}
-  \nota{Com as escalas de pior caso, F(6,3) em todas leva ao acaso. Em parte das convs, pesam quantas e onde (ResNet-18: a 2ª metade custa mais). Escolher as convs pelo menor erro de cada uma sozinha não ajuda.}
+  \includegraphics[width=0.92\textwidth,height=0.63\textheight,keepaspectratio]{phase_14_winograd_numerics/02_f63_placement.png}
+  \nota{Escalas de pior caso. Escolher pelo menor erro de cada conv sozinha não ajuda.}
 \end{frame}
 
+\renewcommand{\pergunta}{}
 \begin{frame}{Conclusões}
   \begin{itemize}\setlength{\itemsep}{0.6em}
-    \item Com cabeça GAP, kernels 2\by2 e 3\by3 custam pouca acurácia e cortam muitos MACs; com FC, o 2\by2 perde mais porque generaliza pior, e destilar de uma 3\by3 recupera mais da metade
-    \item O que mais pesa é o resto da rede: stride da primeira conv e duas convs por estágio recuperam a perda
-    \item Uma rede só com 2\by2 chega a \bestPlainFP\,\%, acima da VGG16 (\vggFP\,\%)
-    \item INT8 é de graça; no acelerador, F(2,3) também. Tiles maiores precisam de escalas calibradas
+    \item[\textbf{1.}] \textbf{Quanto se perde?} Com GAP, pouco: o 2\by2 perde \gapTwoBelowOrig\ p.p.\ com \gapTwoMacsCut\,\% menos MACs. Com FC, \fcGapTwoOrig\ p.p.: o 2\by2 generaliza pior
+    \item[\textbf{2.}] \textbf{Dá para recuperar?} Sim: o resto da rede pesa mais que o kernel, e uma rede só com 2\by2 chega a \bestPlainFP\,\%, acima da VGG16 (\vggFP\,\%). Com FC, destilar de uma 3\by3 recupera mais da metade
+    \item[\textbf{3.}] \textbf{Sobrevive ao hardware?} INT8 é de graça; no acelerador, F(2,3) também. Tiles maiores precisam de escalas calibradas
   \end{itemize}
-  \bigskip
-  \textbf{Próximos passos:} submeter os três artigos; medir se o número de canais explica por que as convs do fim da ResNet-18 erram mais em F(6,3); entender por que o 2\by2 com FC generaliza pior.
 \end{frame}
 
 \begin{frame}{Referências}
