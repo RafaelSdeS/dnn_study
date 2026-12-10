@@ -2,7 +2,10 @@
 % Público: conhece redes neurais e hardware, não as arquiteturas específicas. 17 páginas (as da de julho mais as figuras pedidas).
 % Números: os resultados vêm de numbers.tex (`python -m scripts.papers.macros --build --paper slides`: as macros dos três
 % artigos, com vírgula); ficam digitadas só as definições (multiplicações do Winograd, épocas, tamanhos do Tiny ImageNet).
-% Figuras lidas direto de results/figures_generated/ (sem cópias); trims iguais aos do artigo.
+% Projetada numa tela grande: nenhum texto abaixo de 9 pt fora as referências. Figuras: as cópias de
+% results/figures_generated_slides/ (FIG_MEDIUM=slides nos scripts das fases, scripts/slides.py), desenhadas no tamanho em
+% que saem no slide e incluídas no tamanho natural (1 pt da figura = 1 pt do slide); sem suptitle, sem trim. Os resultados
+% de 16 redes (Winograd) e de 16 contrastes (fatores) não cabem legíveis numa figura: viram tabelas de medianas.
 % Build: latexmk -pdf slides.tex
 \documentclass[t,aspectratio=169,12pt,xcolor=table]{beamer}
 \usepackage{booktabs}
@@ -30,7 +33,7 @@
 \setbeamertemplate{footline}{\hspace{1.2em}\smash{\small\itshape\pergunta}\hfill\smash{\large\bfseries\insertframenumber}\hspace{1.2em}\vspace{0.8em}}
 \setbeamertemplate{frametitle}{\vspace{0.6em}\insertframetitle\vspace{0.2em}}
 
-\graphicspath{{../../results/figures_generated/}}
+\graphicspath{{../../results/figures_generated_slides/}}
 \renewcommand{\arraystretch}{1.45}
 \setlength{\tabcolsep}{8pt}
 \newcommand{\by}{\texttimes}
@@ -77,7 +80,7 @@
                     minimum height=1.1cm, text width=2.1cm, font=\small},
       fator/.style={align=center, text width=2.3cm, font=\footnotesize\itshape}]
     \node[bloco] (in) {Imagem\\64\by64};
-    \node[bloco, right=of in] (c1) {primeira conv};
+    \node[bloco, right=of in] (c1) {Primeira conv};
     \node[bloco, right=of c1] (st) {Estágios\\(convs + pool)};
     \node[bloco, right=of st] (hd) {Cabeça};
     \node[bloco, right=of hd] (out) {200 classes};
@@ -148,40 +151,58 @@
   \end{center}
   \begin{itemize}\setlength{\itemsep}{0.3em}
     \item \textbf{GAP:} 2\by2 perde só \gapTwoBelowOrig\ p.p.\ com \gapTwoMacsCut\,\% menos MACs
-    \item \textbf{FC:} 2\by2 perde \fcGapTwoOrig\ p.p.
+    \item \textbf{FC:} 2\by2 perde \fcGapTwoOrig\ p.p., mesmo com MACs iguais: generaliza pior
     \item VGG16 e ResNet-18 com GAP: 3\by3 $\rightarrow$ 2\by2 custa \gapCostLo--\gapCostHi\ p.p.
   \end{itemize}
 \end{frame}
 
 \begin{frame}{Com GAP, a Perda Vem da Capacidade}
   \centering
-  \includegraphics[width=0.92\textwidth,trim=0 0 0 36,clip]{phase_11_kernel_size_comparison/26_kernel_controls.png}
-  \nota{Mesmos MACs: 2\by2 e 3\by3 empatam. Com FC não: o 2\by2 generaliza pior.}
+  \includegraphics{phase_11_kernel_size_comparison/26_kernel_controls.png}
+  \nota{Com os mesmos MACs (mais ou menos canais), 2\by2 e 3\by3 empatam.}
 \end{frame}
 
 \renewcommand{\pergunta}{2 · Dá para recuperar?}
 \begin{frame}{Com FC, Destilar Fecha Mais da Metade}
   \centering
-  \includegraphics[width=0.88\textwidth,trim=0 0 0 49.4,clip]{phase_15_distillation/01_distillation.png}
+  \includegraphics{phase_15_distillation/01_distillation.png}
   \nota{Professor: a 3\by3 já treinada~\cite{hinton}. \textit{Soft}: o aluno imita as probabilidades do professor; \textit{hard}: só a classe que ele escolhe.}
 \end{frame}
 
 \begin{frame}{O Resto da Rede Pesa Mais que o Kernel}
   \centering
-  \includegraphics[height=0.69\textheight,trim=0 0 0 49,clip]{phase_11_kernel_size_comparison/11_factorial_matched_pairs.png}
-  \nota{Cada ponto: duas redes iguais exceto no fator (seed 42).}
+  \begin{tabular}[t]{lc}
+    \cab \bc{Resto da rede: A $\rightarrow$ B} & \bc{p.p.} \\
+    Stride da conv1 4 $\rightarrow$ 2 & \medStride \\
+    \rowcolor{linha}
+    BN não $\rightarrow$ sim & \medBN \\
+    Dropout 0 $\rightarrow$ 0,5 (FC) & \medDropout \\
+    \rowcolor{linha}
+    Pré-treino ImageNet & \medPretrain \\
+  \end{tabular}\hfill
+  \begin{tabular}[t]{lc}
+    \cab \bc{Kernel: A $\rightarrow$ B} & \bc{p.p.} \\
+    11-5-3-3-3 $\rightarrow$ 3\by3 & \medOrigThree \\
+    \rowcolor{linha}
+    3\by3 $\rightarrow$ 2\by2 & \medThreeTwo \\
+    11-5-3-3-3 $\rightarrow$ 2\by2 & \medOrigTwo \\
+    \rowcolor{linha}
+    3\by3 $\rightarrow$ alternado 3-2 & \medAlt \\
+  \end{tabular}
+  \par\bigskip
+  \nota{Mediana de top-1 FP32 (B $-$ A) entre pares de redes iguais exceto no fator (seed 42).}
 \end{frame}
 
 \begin{frame}{Somando Tudo, 2\by2 Supera a VGG16}
   \centering
-  \includegraphics[width=0.85\textwidth,trim=0 0 0 32.2,clip]{phase_13_hybrids/02_caminho.png}
+  \includegraphics{phase_13_hybrids/02_caminho.png}
   \nota{Layout 64 px: strides e poolings ajustados a 64\by64. A última rede tem \paramsRatio\by\ menos parâmetros que a VGG16.}
 \end{frame}
 
 \renewcommand{\pergunta}{3 · Sobrevive ao hardware?}
 \begin{frame}{INT8 Não Muda a Acurácia}
   \centering
-  \includegraphics[width=\textwidth,trim=0 0 0 36,clip]{phase_11_kernel_size_comparison/16_quantization_robustness.png}
+  \includegraphics{phase_11_kernel_size_comparison/16_quantization_robustness.png}
   \nota{Cada ponto é uma rede; com anel, o QAT funcionou como treino extra.}
 \end{frame}
 
@@ -211,14 +232,21 @@
 
 
 \begin{frame}{Só Tiles Maiores Precisam de Calibração}
-  \centering
-  \includegraphics[height=0.66\textheight]{phase_14_winograd_numerics/01_winograd_numerics.png}
-  \nota{Círculos vazados: escalas calibradas pelo grupo.}
+  \begin{center}
+  \begin{tabular}{lccc}
+    \cab & \bc{F(2,3)} & \bc{F(4,3)} & \bc{F(6,3)} \\
+    Multiplicações a menos & 2,25\by & 4\by & 5,1\by \\
+    \rowcolor{linha}
+    Escalas de pior caso & \medTwo & \medFour & \medSix \\
+    Escalas calibradas & --- & \medFourC & \medSixC \\
+  \end{tabular}
+  \end{center}
+  \nota{Top-1 no acelerador simulado $-$ FP32 (p.p.): mediana de \nNets\ redes. Escalas calibradas pelo grupo numa VGG16 da ImageNet.}
 \end{frame}
 
 \begin{frame}{Onde Ficam as Convs F(6,3)?}
   \centering
-  \includegraphics[width=0.92\textwidth,height=0.63\textheight,keepaspectratio]{phase_14_winograd_numerics/02_f63_placement.png}
+  \includegraphics{phase_14_winograd_numerics/02_f63_placement.png}
   \nota{Escalas de pior caso. Escolher pelo menor erro de cada conv sozinha não ajuda.}
 \end{frame}
 

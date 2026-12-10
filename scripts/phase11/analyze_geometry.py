@@ -180,6 +180,7 @@ def comma_decimals(fig):
 
 def savefig(fig, name, figs=None):
     figs = figs or FIGS
+    dpi, pad = 150, 0.1
     if os.environ.get("FIG_LANG") == "en":  # the papers' English copies, beside these (scripts/papers/english.py)
         from scripts.papers.english import english
         figs = english(fig, name, figs)
@@ -188,10 +189,16 @@ def savefig(fig, name, figs=None):
             return
     else:
         comma_decimals(fig)
+    if os.environ.get("FIG_MEDIUM") == "slides":  # the talk's big-screen copies (scripts/slides.py)
+        from scripts.slides import DPI, PAD, slides
+        figs, dpi, pad = slides(fig, name, figs), DPI, PAD
+        if figs is None:  # not on a slide: no copy
+            plt.close(fig)
+            return
     figs.mkdir(parents=True, exist_ok=True)
     if getattr(fig, "_suptitle", None):  # ponytail: matplotlib keeps no public handle; a long title must not widen the PNG
         fig._suptitle.set_wrap(True)     # past the drawn size (bbox_inches="tight" would, shrinking the printed figure)
-    fig.savefig(figs / name, dpi=150, bbox_inches="tight")
+    fig.savefig(figs / name, dpi=dpi, bbox_inches="tight", pad_inches=pad)
     plt.close(fig)
     print(f"wrote {figs / name}")
 
