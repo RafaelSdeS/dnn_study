@@ -383,9 +383,23 @@ def test_controls_and_cifar_cells_are_what_their_names_say():
     m = MODEL_REGISTRY[base.format("k5x5")]["ctor"]()
     assert [c.kernel_size[0] for c in m.features if isinstance(c, torch.nn.Conv2d)] == [5] * 5
     cifar = [n for n, f in CELL_FACTORS.items() if f["input_size"] == 32]
-    assert len(cifar) == 7, cifar  # 4 AlexNet kernel sets + VGG16 3x3 / 2x2 / alternating
+    assert len(cifar) == 11, cifar  # 4 AlexNet kernel sets x GAP / FC + Dropout + VGG16 3x3 / 2x2 / alternating
     for name in cifar:
         assert MODEL_REGISTRY[name]["ctor"]().eval()(torch.randn(1, 3, 32, 32)).shape == (1, 100), name
+
+
+def test_resolution_cells_are_their_64px_nets_fed_128():
+    """phase_16_resolution_in128: every _in128 cell is a RESOLUTION_NETS net (same ctor) whose map has twice the side at
+    128x128, still 200 classes; nothing else has input_size 128."""
+    from ml.model_registrations import CELL_FACTORS, RESOLUTION_NETS
+
+    big = [n for n, f in CELL_FACTORS.items() if f["input_size"] == 128]
+    assert len(big) == len(RESOLUTION_NETS) == 7
+    for base in RESOLUTION_NETS:
+        side = CELL_FACTORS[base]["map_side"]
+        name = base.replace(f"_map{side}_", f"_map{2 * side}_") + "_in128"
+        assert name in big and MODEL_REGISTRY[name]["ctor"] is MODEL_REGISTRY[base]["ctor"], name
+        assert MODEL_REGISTRY[name]["ctor"]().eval()(torch.randn(1, 3, 128, 128)).shape == (1, 200), name
 
 
 def test_fpga_nets_start_from_the_studys_he_init():

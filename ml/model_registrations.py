@@ -345,14 +345,15 @@ for _kn, (_stem, _blocks) in RESNET_FX_KERNELS.items():
                        head="gap", dropout=False, bn=True, pretrained=_pt)
 
 # Phase 12 CIFAR-100 (phase_12_cifar100.yaml): the same nets (GAP + BN, the 64px layout / VGG16's own) fed 32x32 images with
-# 100 classes -- _in32, the ctor carries num_classes because scripts/train.py builds every model with ctor()
-for kn in ("k11-5-3", "k3x3", "k2x2", "kalt3-2"):
+# 100 classes -- _in32, the ctor carries num_classes because scripts/train.py builds every model with ctor(). AlexNet also with
+# FC + Dropout + BN (2026-12-11, does the FC penalty of 2x2 recur on CIFAR-100?): the head resamples the 4x4 map to 6x6.
+for kn, (head, d) in product(("k11-5-3", "k3x3", "k2x2", "kalt3-2"), (("gap", False), ("fc", True))):
     geo = dict(kernels=FX_KERNELS[kn], stem_stride=2, pool_kernel=2, pool_count=2)
     with torch.device("meta"):
         side = _map_side(AlexNetAdapted(head="gap", **geo).features, 32)
-    _register_cell(partial(AlexNetAdapted, head="gap", batch_norm=True, num_classes=100, **geo), _FX_FUSE[kn, True], 3e-4,
-                   input_size=32, family="alexnet", kernels=kn, stride=2, pool_kernel=2, pool_count=2, map_side=side,
-                   head="gap", dropout=False, bn=True, pretrained=False)
+    _register_cell(partial(AlexNetAdapted, head=head, batch_norm=True, dropout=0.5 * d, num_classes=100, **geo),
+                   _FX_FUSE[kn, True], 3e-4, input_size=32, family="alexnet", kernels=kn, stride=2, pool_kernel=2,
+                   pool_count=2, map_side=side, head=head, dropout=d, bn=True, pretrained=False)
 for kn in ("k3x3", "k2x2", "kalt3-2"):
     with torch.device("meta"):
         side = _map_side(_vgg_adapted_features(VGG_FX_KERNELS[kn], 1, 2, 5), 32)
@@ -422,6 +423,19 @@ for _k, _unit, _body in product((3, 2), ("bottleneck", "fire"), ("", "stacked"))
         _f = _ctor().features
     _register_cell(_ctor, find_fuse_groups(_f), 1e-3, family="alexnet", kernels=f"k{_k}x{_k}{_unit}{_body}", stride=1,
                    pool_kernel=2, pool_count=2, map_side=_map_side(_f), head="gap", dropout=False, bn=True, pretrained=False)
+# Phase 16 (phase_16_resolution_in{64,128}.yaml, docs/logs/PHASE16_LOG.md): does the kernel's cost depend on the image size?
+# Tiny ImageNet's 200 classes rebuilt from full-resolution ImageNet at 64 and 128 px. The 64 px arm runs these cells as they
+# are; the 128 px arm their _in128 twins: the same ctor (GAP, or an FC head that resamples its map to 6x6), so only the map
+# side changes. AlexNet GAP + BN at 3 kernels and FC + Dropout + BN at 3x3 / 2x2 (the kernel-cost paper), the stride-1
+# two-per-stage bodies (the recovery paper).
+RESOLUTION_NETS = ([f"alexnet_{k}_stride2_2pool2x2_map8_gap_bn" for k in ("k11-5-3", "k3x3", "k2x2")]
+                   + [f"alexnet_{k}_stride2_2pool2x2_map8_fcdrop_bn" for k in ("k3x3", "k2x2")]
+                   + [f"alexnet_{k}stacked_stride1_2pool2x2_map16_gap_bn" for k in ("k3x3", "k2x2")])
+for _base in RESOLUTION_NETS:
+    _spec, _fx = MODEL_REGISTRY[_base], {k: v for k, v in CELL_FACTORS[_base].items() if k != "input_size"}
+    with torch.device("meta"):
+        _fx["map_side"] = _map_side(_spec["ctor"]().features, 128)
+    _register_cell(_spec["ctor"], _spec["fuse_map"], _spec["lr"], input_size=128, **_fx)
 # models/compensation.py — exists since the Phase 2 QAT-drop investigation, never
 # trained (Winograd-FPGA plano_avaliacao_redes_winograd.md Fase 1). No `features`
 # Sequential (named conv/bn/relu attrs instead), so find_fuse_groups like the

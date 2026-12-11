@@ -2,6 +2,7 @@
 
 Catches config drift (typo'd keys, missing fields) before it reaches a Slurm job.
 """
+import re
 from pathlib import Path
 
 import yaml
@@ -148,9 +149,9 @@ def test_phase_14_runs_the_phase_11_recipe_on_the_winograd_numerics():
         names.remove(name)
     arms = [n for n in names if n != "phase_14_winograd_fp32"]
     assert arms == [f"phase_14_winograd_f{v}_pack" for v in (
-        23, "43_firsthalf", "43_lasthalf", 43, "43c", "63_every2", "63_every3", "63_firsthalf_f23rest", "63_firsthalf",
+        "23_k3x3stacked", 23, "43_firsthalf", "43_lasthalf", 43, "43c_k3x3stacked", "43c", "63_every2", "63_every3", "63_firsthalf_f23rest", "63_firsthalf",
         "63_lasthalf", "63_laststage", "63_notlaststage", 63, "63_ranked_f23rest", "63_ranked", "63_sucal", "63_sulearned",
-        "63_sushared", "63c")]
+        "63_sushared", "63c_k3x3stacked", "63c")]
     # the placement arms (2026-11-24 on, PHASE14_LOG): their base arm with Winograd on some eligible convs only (wino_on),
     # the others exact (or F(2,3): rest_variant), on the two nets that collapse
     from scripts.phase14.winograd_numerics import RANKED
@@ -180,6 +181,15 @@ def test_phase_14_runs_the_phase_11_recipe_on_the_winograd_numerics():
         assert calibrated["qat_wino"].pop("hw_params") == hw
         assert {k: x for k, x in base.items() if k != "name"} == calibrated
         arms.remove(f"phase_14_winograd_{v}c_pack")
+    # Phase 13's best plain 3x3 net (2026-12-11, PHASE14_LOG): its base arm on that one net, whose FP32 is phase_13_hybrids'
+    hybrid = "alexnet_k3x3stacked_stride1_2pool2x2_map16_gap_bn"
+    assert hybrid in load_config("experiments/phase_13_hybrids.yaml")["models"]
+    for v in ("f23", "f43c", "f63c"):
+        base, arm = (load_config(f"experiments/phase_14_winograd_{x}_pack.yaml") for x in (v, f"{v}_k3x3stacked"))
+        assert arm.pop("name") == f"phase_14_winograd_{v}_k3x3stacked_pack"
+        assert arm.pop("models") == [hybrid]
+        assert {k: x for k, x in base.items() if k not in ("name", "models")} == arm
+        arms.remove(f"phase_14_winograd_{v}_k3x3stacked_pack")
     # the su arms (2026-12-01): f63 (per-layer su) or f63c (one su over the netlist's sv) with su_mode, on the two nets
     for slug, (b, mode) in {"sucal": ("f63", "layer_cal"), "sulearned": ("f63", "layer_learned"),
                             "sushared": ("f63c", "shared_learned")}.items():
@@ -208,9 +218,12 @@ def test_phase_15_distills_on_the_phase_11_recipe():
     reference = load_config("experiments/phase_11_kernel_head_bn.yaml")
     for key in ("name", "models", "seed"):
         reference.pop(key)
-    kinds = {"soft": {"distill_alpha": 0.9, "distill_temperature": 4.0}, "hard": {"distill_alpha": 0.5}}
+    kinds = {"soft": {"distill_alpha": 0.9, "distill_temperature": 4.0}, "hard": {"distill_alpha": 0.5},
+             # 2026-12-11 (PHASE15_LOG): soft at another temperature, seed 42 only until the log's rule promotes one
+             "soft_t2": {"distill_alpha": 0.9, "distill_temperature": 2.0},
+             "soft_t8": {"distill_alpha": 0.9, "distill_temperature": 8.0}}
     names = [n for n in _experiment_names() if n.startswith("phase_15_")]
-    assert names == sorted(f"phase_15_kd_{k}{s}" for k in kinds for s in ("", "_seed43", "_seed44"))
+    assert names == sorted(f"phase_15_kd_{k}{s}" for k in kinds for s in (("",) if "_t" in k else ("", "_seed43", "_seed44")))
     teacher = "alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn"
     for name in names:
         cfg = load_config(f"experiments/{name}.yaml")
@@ -220,9 +233,31 @@ def test_phase_15_distills_on_the_phase_11_recipe():
         t_exp = "phase_11_kernel_head_bn" + (f"_seed{sfx}" if sfx else "")
         assert cfg["training"].pop("distill_teacher") == f"{t_exp}/{teacher}", name
         assert teacher in load_config(f"experiments/{t_exp}.yaml")["models"]
-        kind = kinds[name.split("_")[3]]
+        kind = kinds[re.sub(r"^phase_15_kd_|_seed4[34]$", "", name)]
         assert {k: cfg["training"].pop(k) for k in kind} == kind, name
         assert cfg == reference, name
+
+
+def test_phase_16_changes_only_the_image_size():
+    """Phase 16 (resolution, 2026-12-11, PHASE16_LOG): the Phase 11 recipe on Tiny ImageNet's 200 classes rebuilt at 64 and 128
+    px. The 64 px arm runs RESOLUTION_NETS as they are; the 128 px arm their _in128 twins (same ctor), with data.img_size its
+    one difference. Seed replicates: another seed, nothing else."""
+    from ml.model_registrations import CELL_FACTORS, MODEL_REGISTRY, RESOLUTION_NETS
+
+    reference = load_config("experiments/phase_11_kernel_head_bn.yaml")
+    for key in ("name", "models", "seed"):
+        reference.pop(key)
+    names = [n for n in _experiment_names() if n.startswith("phase_16_")]
+    assert {n.split("_seed")[0] for n in names} == {"phase_16_resolution_in64", "phase_16_resolution_in128"}, names
+    for name in names:
+        cfg = load_config(f"experiments/{name}.yaml")
+        assert (cfg.pop("name"), cfg.pop("seed")) == (name, int(name.rsplit("_seed", 1)[1]) if "_seed" in name else 42)
+        side = int(name.split("_seed")[0].rsplit("_in", 1)[1])
+        models = cfg.pop("models")
+        assert len(models) == len(RESOLUTION_NETS) and all(CELL_FACTORS[m]["input_size"] == side for m in models), name
+        assert [MODEL_REGISTRY[m]["ctor"] for m in models] == [MODEL_REGISTRY[b]["ctor"] for b in RESOLUTION_NETS], name
+        expected = {**reference, "data": {**reference["data"], **({"img_size": side} if side != 64 else {})}}
+        assert cfg == expected, f"{name}: {cfg} vs {expected}"
 
 
 def test_unset_distillation_keys_keep_every_saved_run_protocol():

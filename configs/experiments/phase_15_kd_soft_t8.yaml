@@ -1,0 +1,15 @@
+# Phase 15 (2026-12-11, docs/logs/PHASE15_LOG.md "2026-12-11"): phase_15_kd_soft with temperature T = 8 instead of 4, nothing
+# else changed (tests/test_config.py checks it). The papers' limitation "one setting of T and alpha": does another T close more
+# of the 2x2 FC gap? Same students (the 2x2 cell and the 3x3 self-distillation control), same teacher, seed 42 first; seeds
+# 43 / 44 only by the log's rule.
+# PCAD (the teacher's *_best.pth is there only):
+#   python -m scripts.cluster submit --experiment phase_15_kd_soft_t8 --runtime pcad --slurm tupi_4090 --model <m>
+extends: _protocols/no_patience
+name: phase_15_kd_soft_t8
+models:
+  - alexnet_k2x2_stride2_2pool2x2_map8_fcdrop_bn
+  - alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn
+training:
+  distill_teacher: phase_11_kernel_head_bn/alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn
+  distill_alpha: 0.9
+  distill_temperature: 8.0

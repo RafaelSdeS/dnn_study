@@ -8,7 +8,8 @@
                                 (Phase 11's figure 26 form, 2026-10-26: bars from 0 hid the ~1 pp, seed 42 alone misled)
     04_kernel_effect_everywhere.png  the story in one figure: 3x3 -> 2x2 and original -> 3x3 (B - A per seed) in every
                                 scenario both kernels trained -- Tiny ImageNet AlexNet at 3 lrs, VGG16, ResNet-18,
-                                CIFAR-100 -- and 3x3 -> 2x2 at equal MACs (Phase 11's width controls)
+                                CIFAR-100 -- and 3x3 -> 2x2 at equal MACs (Phase 11's width controls); the AlexNet FC +
+                                Dropout + BN rows (2026-12-11) once one of their robustness runs is in. 03 / 05: GAP only
     05_dataset_transfer.png     Tiny ImageNet against CIFAR-100 top-1 of the same nets, one panel per family, Kendall's tau
 
 Phase 11's conventions: bars / lines = seed 42, dots = every seed, INT8 = the light bar or the hollow marker, test top-1.
@@ -112,7 +113,7 @@ def fig_finetune(p11, p12, figs):
 
 
 def fig_cifar(p12, figs):
-    c = p12[p12.exp.str.startswith("cifar100")]
+    c = p12[p12.exp.str.startswith("cifar100") & p12.key.str.contains("_gap_")]  # the FC cells: figure 04 only
     if c.empty:
         print("03: no CIFAR-100 run yet")
         return
@@ -147,6 +148,8 @@ VK = "vgg16_{}_stride1_5pool2x2_map2_gap_bn".format
 RK = "resnet18_{}_stride2_1pool3x3_map2_gap_bn".format
 CAK = "alexnet_{}_stride2_2pool2x2_map4_gap_bn_in32".format  # the same nets on CIFAR-100
 CVK = "vgg16_{}_stride1_5pool2x2_map1_gap_bn_in32".format
+AFK = "alexnet_{}_stride2_2pool2x2_map8_fcdrop_bn".format  # FC + Dropout + BN (2026-12-11): does the FC penalty recur?
+CAFK = "alexnet_{}_stride2_2pool2x2_map4_fcdrop_bn_in32".format
 # short labels (2026-11-11: they took half the printed width): Tiny ImageNet unless a row says CIFAR-100, as the caption does
 SMALL, ORIG, SAME = "3×3 → 2×2", "original → 3×3", "3×3 → 2×2, mesmos MACs"
 
@@ -163,6 +166,11 @@ def everywhere_rows(p11, p12):
             rows.append((group, "VGG16", tiny(VK(a)), tiny(VK(b))))
         rows.append((group, "ResNet-18", tiny(RK("k7-3" if a == "k11-5-3" else a)), tiny(RK(b))))
         rows.append((group, "AlexNet, CIFAR-100", at("cifar100")(CAK(a)), at("cifar100")(CAK(b))))
+        fc = [(group, f"AlexNet FC, taxa {lr}", get(AFK(a)), get(AFK(b)))
+              for lr, get in [("0,01", tiny), ("0,005", at("lr_half")), ("0,02", at("lr_double"))]]
+        fc.append((group, "AlexNet FC, CIFAR-100", at("cifar100")(CAFK(a)), at("cifar100")(CAFK(b))))
+        if any(len(x[2]) and len(x[3]) for x in fc[1:]):  # the lr 0.01 FC row only beside an FC robustness run
+            rows += fc
         if group == SMALL:
             rows.append((group, "VGG16, CIFAR-100", at("cifar100")(CVK(a)), at("cifar100")(CVK(b))))
     rows += [(SAME, "2×2, canais ×1,5", tiny(AK("k3x3")), tiny(AK("k2x2") + "_w150")),
@@ -230,7 +238,7 @@ def fig_transfer(p11, p12, figs):
     panel per family -- pooled, the families' ~8 pp gap alone would make any correlation look high."""
     from scipy.stats import kendalltau
 
-    c = p12[p12.exp.str.startswith("cifar100")]
+    c = p12[p12.exp.str.startswith("cifar100") & p12.key.str.contains("_gap_")]  # the FC cells: figure 04 only
     panels = [("AlexNet (layout 64px, GAP + BN)", "alexnet", ["k11-5-3", "k3x3", "k2x2", "kalt3-2"], AK, CAK),
               ("VGG16 (GAP + BN)", "vgg16", ["k3x3", "k2x2", "kalt3-2"], VK, CVK)]
     if c.empty:

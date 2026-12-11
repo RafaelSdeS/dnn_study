@@ -2760,3 +2760,18 @@ differs. Test top-1 (%), INT8 change vs the source, agreement_qat_int8:
 - Decision (user, 2026-12-01): **the canonical runs stay the originals**, on the one QAT recipe every net shares; the clipped QAT is
   a separate experiment (`phase_12_qat_clip_*`), reported as a test in `sec:int8` and never mixed into tables, figures or
   rankings. The guard stays.
+
+## FC penalty under the robustness conditions (2026-12-11, plan; rule fixed before any number)
+
+Phase 12's lr and CIFAR-100 runs used GAP + BN only, so AlexNet's FC penalty of 2x2 (5.03 pp under 3x3 with FC + Dropout + BN,
+3 seeds) was never repeated outside the main study -- a limitation the kernel-cost paper states. Plan (user, 2026-12-11): the FC +
+Dropout + BN cells join the existing Phase 12 yamls, same recipe and slugs (the `k11-2residual` precedent in
+`phase_13_hybrids_seed43/44`): `alexnet_k{11-5-3,3x3,2x2}_stride2_2pool2x2_map8_fcdrop_bn` in `phase_12_lr_{half,double}` (seed 42,
+6 runs) and the new `alexnet_k{11-5-3,3x3,2x2}_stride2_2pool2x2_map4_fcdrop_bn_in32` in `phase_12_cifar100{,_seed43,_seed44}` (9
+runs; the FC head resamples the 4x4 map to 6x6, as it does the 8x8 one at 64 px). ~50 GPU-h. `scripts/phase12/robustness.py`:
+figure 04 gets the "AlexNet FC" rows (lr 0.01 / 0.005 / 0.02, CIFAR-100) once one FC robustness run is in; figures 03 / 05 stay
+GAP only. The papers' macros read explicit GAP keys: no number moves until the runs land.
+
+Rule, per scenario (lr 0.005, lr 0.02, CIFAR-100), FP32 and INT8 test top-1: the FC penalty **recurs** if 3x3 - 2x2 with FC is
+positive and past the band (±0.8 pp for a single run at lr 0.005 / 0.02; ±0.46 pp, the band of 3-seed means, on CIFAR-100); **the
+FC aggravates it** if (FC - GAP) of that contrast in the same scenario is past the same band. Otherwise: not resolved.

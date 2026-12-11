@@ -1,0 +1,45 @@
+# Phase 16 — resolution (`phase_16_resolution`)
+
+An extra study, kept apart from Phase 11 like Phases 13–15: Phase 11's recipe and nets, its own data; no Phase 11 yaml, figure,
+table or log reads these runs. Yamls `configs/experiments/phase_16_resolution_in{64,128}.yaml` (seeds 43 / 44 added after seed 42 is
+read).
+
+## Why (2026-12-11)
+
+Every paper and the long article say "the data are 64 px" (Tiny ImageNet; CIFAR-100 at 32 px; the 224-px runs only upsample). A
+kernel-size study at one small resolution invites the obvious objection: a larger image needs a larger receptive field, so the
+cost of a small kernel may grow with the image. PCAD holds the full ImageNet-1k (`~/datasets/imagenet_hf`, packed by the
+Winograd-FPGA repo's `prep_imagenet_hf.sh`), so the same images can be had at two resolutions. (Recommended 2026-12-11; the user
+chose the data, the nets and the seeds.)
+
+## Design (2026-12-11, before any number)
+
+- Data: Tiny ImageNet's 200 classes (its `wnids.txt`) rebuilt from full-resolution ImageNet by
+  `scripts/phase16/export_imagenet200.py`: 500 training images per class drawn once (seed 0) from ImageNet's train split, ImageNet's
+  50 val images per class as the test set (10 000), each image resized and center-cropped to a square (shorter side to s,
+  bicubic) at s = 64 and 128 in one pass. The two arms see the same images and differ in resolution alone; the data budget is
+  Tiny ImageNet's (100k / 10k), and the 64 px arm checks the export against Tiny ImageNet. Tiny's layout, so `ml/data.py` loads it
+  unchanged; `PCAD_DATASET_ROOT` picks the arm's tree, and `resolution.py` asserts that each run read its own.
+- Nets (`ml/model_registrations.py:RESOLUTION_NETS`): AlexNet GAP + BN at 11-5-3 / 3x3 / 2x2 and FC + Dropout + BN at 3x3 / 2x2
+  (the kernel-cost paper: the GAP cost is capacity, the FC cost the kernel's), the stride-1 two-per-stage 3x3 / 2x2 bodies (the
+  recovery paper: 2x2 overtakes 3x3 there). The 128 px arm runs the same ctors as `_in128` cells (GAP, or the FC head's adaptive
+  6x6 pool): only the map side doubles.
+- Recipe: Phase 11's, untouched (pad-4 crop + flip + AutoAugment at the image size, 500 + 50 epochs); `phase_16_resolution_in128`
+  differs from the 64 px file in `data.img_size` alone (`tests/test_config.py`).
+- Cost (from `sacct`): at 64 px a run costs what it did in Phases 11 / 13 (~5–6 h, 4.7 h for the stride-1 nets); at 128 px ~4× the
+  compute, the stride-1 nets ~17–20 h (tupi's 24 h limit, requeue and resume). Seed 42: 14 runs, ~135–190 GPU-h; seeds 43 / 44
+  ~270–380 GPU-h. Two `--smoke` jobs (a stride-1 net at 128 px, a net at 64 px) first, for the epoch time and the 128 px
+  FP32 → QAT → INT8 path.
+
+## Rule (fixed before any number)
+
+Contrasts (B − A, FP32 and INT8 test top-1): GAP 3x3 → 2x2, GAP 11-5-3 → 3x3, FC 3x3 → 2x2, two-per-stage 3x3 → 2x2. Read at 3
+seeds on both sides (`scripts/phase16/resolution.py`, `verdict.csv`): the contrast **holds at 128 px** if its 3-seed mean has the
+sign it has at 64 px and is past the band of its 3-seed mean (the 2√2·SD band of its two nets / √3); it **changes with the
+resolution** if |d128 − d64| is past the two bands in quadrature. The 64 px arm against Tiny ImageNet (Phases 11 / 13) is a check
+of the export only, not a rule.
+
+## Log
+
+- 2026-12-11: export, `_in128` cells, yamls, analysis and tests written (`tests/test_phase16.py`, `tests/test_config.py`,
+  `tests/test_registry.py`); nothing on PCAD yet.

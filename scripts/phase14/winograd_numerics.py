@@ -6,6 +6,8 @@ net and each packed-Winograd variant (F23 / F43 / F63), the test top-1 of its `q
                  netlist's calibrated scales, hw_params f43v3 / f63c, own rows and own median): fp32, arm (test top-1, %), d = arm - fp32 (pp), the top-1
                  agreement of the arm with the FP32 net on the test set
     medians.csv  per variant: the number of nets (n) and the median / min / max of d
+    k3x3stacked.csv  runs.csv's columns for Phase 13's best plain 3x3 net (phase_14_winograd_{f23,f43c,f63c}_k3x3stacked_pack,
+                 2026-12-11), kept out of the medians
     results/figures_generated/phase_14_winograd_numerics/01_winograd_numerics.png
                  d per net, one panel per variant, the median a line (the calibrated arm hollow in its base variant's
                  panel, its median dotted); a ring on a net whose FP32 best epoch came early
@@ -115,11 +117,12 @@ def fp32_top1(logits_npz):
     return 100 * float((z["logits"].argmax(1) == z["labels"]).mean())
 
 
-def collect(runs):
-    """One row per finished arm: every `<net>_qat_wino_summary.json` under the arm experiments."""
+def collect(runs, tag=""):
+    """One row per finished arm: every `<net>_qat_wino_summary.json` under the arm experiments (tag: the
+    phase_14_winograd_<v><tag>_pack ones, e.g. "_k3x3stacked")."""
     rows = []
     for v in ARMS:
-        for summary in sorted((runs / f"phase_14_winograd_{v}_pack").glob("*/results/*_qat_wino_summary.json")):
+        for summary in sorted((runs / f"phase_14_winograd_{v}{tag}_pack").glob("*/results/*_qat_wino_summary.json")):
             net = summary.name.removesuffix("_qat_wino_summary.json")
             s = json.loads(summary.read_text())
             fp32, arm = fp32_top1(summary.parent / f"{net}_fp32_test_logits.npz"), s["test_eval"]["top1"]
@@ -673,6 +676,8 @@ def main(runs=DEFAULT_RUNS, out=DEFAULT_OUT, figs=DEFAULT_FIGS):
     df.sort_values(["variant", "net"]).round(4).to_csv(out / "runs.csv", index=False)
     m = medians(df)
     m.round(4).to_csv(out / "medians.csv", index=False)
+    if len(k := collect(Path(runs), "_k3x3stacked")):
+        k.round(4).to_csv(out / "k3x3stacked.csv", index=False)
     print(m.round(2).to_string(index=False))
     df["early"] = [early_best(Path(runs), n) for n in df.net]
     fig_numerics(df, figs)

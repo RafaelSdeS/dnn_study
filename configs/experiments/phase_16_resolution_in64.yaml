@@ -1,0 +1,19 @@
+# Phase 16 (2026-12-11, docs/logs/PHASE16_LOG.md): does the kernel's cost depend on the image size? Every paper says "the data
+# are 64 px". Tiny ImageNet's 200 classes rebuilt from full-resolution ImageNet (scripts/phase16/export_imagenet200.py): 500
+# training images per class, ImageNet's 50 val images per class as the test set (10 000), the same images at 64 and at 128 px,
+# so the two arms differ in resolution alone. The nets: AlexNet GAP + BN at 11-5-3 / 3x3 / 2x2 and FC + Dropout + BN at 3x3 /
+# 2x2 (the kernel-cost paper), the stride-1 two-per-stage 3x3 / 2x2 bodies (the recovery paper). Phase 11's recipe untouched
+# (pad-4 crop + AutoAugment at the image size); tests/test_config.py checks it. Seed 42 first, then 43 / 44.
+# PCAD -- the dataset root picks the arm's images (scripts/phase16/resolution.py asserts each run read its own):
+#   PCAD_DATASET_ROOT=~/datasets/imagenet200_64 python -m scripts.cluster submit --experiment phase_16_resolution_in64 \
+#     --runtime pcad --slurm tupi_4090 --model <m>
+extends: _protocols/no_patience
+name: phase_16_resolution_in64
+models:
+  - alexnet_k11-5-3_stride2_2pool2x2_map8_gap_bn
+  - alexnet_k3x3_stride2_2pool2x2_map8_gap_bn
+  - alexnet_k2x2_stride2_2pool2x2_map8_gap_bn
+  - alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn
+  - alexnet_k2x2_stride2_2pool2x2_map8_fcdrop_bn
+  - alexnet_k3x3stacked_stride1_2pool2x2_map16_gap_bn
+  - alexnet_k2x2stacked_stride1_2pool2x2_map16_gap_bn

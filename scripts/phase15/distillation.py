@@ -1,7 +1,8 @@
 """Phase 15 -- distillation on the 2x2 FC nets (docs/logs/PHASE15_LOG.md), an extra study outside Phase 11: does a 3x3 teacher
 close the 2x2 FC + BN cell's gap? 12 runs: soft / hard KD x the 2x2 student / the 3x3 self-distillation control x seeds 42-44,
 read beside the same two cells undistilled (`phase_11_kernel_head_bn{,_seed43,_seed44}`). Phase 11's figures and tables never
-read these runs.
+read these runs. 2026-12-11: soft at T = 2 / 8 (`phase_15_kd_soft_t{2,8}`, seed 42 first): kinds soft_t2 / soft_t8 in the
+tables, no verdict below 3 seeds, the figure keeps soft and hard.
 
     gap_closed.csv        per kind and seed: each student undistilled / distilled (test top-1, FP32 and INT8), gain = distilled -
                           undistilled, gap closed = gain(2x2) - gain(3x3); one `mean` row per kind
@@ -11,6 +12,8 @@ read these runs.
 
     python -m scripts.phase15.distillation
 """
+import re
+
 import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.lines import Line2D
@@ -22,7 +25,7 @@ from scripts.phase11.design_figures import KCOLOR
 FIGS = ROOT / "results/figures_generated/phase_15_distillation"
 TABLES = ROOT / "results/phase_15_distillation"
 STUDENTS = {"2x2": "alexnet_k2x2_stride2_2pool2x2_map8_fcdrop_bn", "3x3": "alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn"}
-KINDS = {"soft": "soft (T = 4)", "hard": "hard (classe do professor)"}
+KINDS = {"soft": "soft (T = 4)", "hard": "hard (classe do professor)"}  # the figure's two panels
 BAND = 0.8  # the rule's threshold: 2x the 0.41 pp seed band of these cells (PHASE15_LOG "Rule")
 
 
@@ -34,7 +37,7 @@ def runs():
     rows = []
     for r in kd.itertuples():
         base = ref.loc[(r.key, r.seed)]
-        rows.append(dict(kind=r.exp.split("_")[1], seed=r.seed, student=r.key.split("_")[1][1:], fp32_base=base.fp32,
+        rows.append(dict(kind=re.sub(r"^kd_|_seed4[34]$", "", r.exp), seed=r.seed, student=r.key.split("_")[1][1:], fp32_base=base.fp32,
                          fp32_kd=r.fp32, int8_base=base.int8, int8_kd=r.int8))
     return pd.DataFrame(rows)
 
@@ -54,6 +57,8 @@ def gap_closed(df):
 def verdict(g):
     rows = []
     for kind, k in g[g.seed != "mean"].groupby("kind"):
+        if len(k) < 3:  # the rule is read at 3 seeds (a T variant at seed 42 alone: gap_closed.csv only)
+            continue
         for p in ("fp32", "int8"):
             closed, mean = k[f"{p}_gap_closed"], k[f"{p}_gap_closed"].mean()
             gains = min(k[f"{p}_gain_2x2"].mean(), k[f"{p}_gain_3x3"].mean())
@@ -108,7 +113,7 @@ def main():
     g.to_csv(TABLES / "gap_closed.csv", index=False, float_format="%.4f")
     v = verdict(g)
     v.to_csv(TABLES / "verdict.csv", index=False, float_format="%.4f")
-    if (df.groupby("kind").size() == 6).all():  # the figure needs both students at every seed
+    if (df[df.kind.isin(KINDS)].groupby("kind").size() == 6).all():  # the figure needs both students at every seed
         fig_distillation(g, FIGS)
     print(g[["kind", "seed", "fp32_gain_2x2", "fp32_gain_3x3", "fp32_gap_closed", "int8_gap_closed"]].round(2).to_string(index=False))
     print(v.round(2).to_string(index=False))

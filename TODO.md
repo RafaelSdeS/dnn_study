@@ -416,6 +416,20 @@ Status: `results/phase_11_geometry_analysis/design_status.csv`; findings: `docs/
   the su / ranked arms came in 2026-12-03); 3. recovering the loss with small kernels (Phase 13 + families + Phase 15, ready: the family seeds and
   the 12 KD runs came in 2026-12-06). Rationale, what each takes and what stays out: `docs/plans/PAPERS_PLAN.md`.
 
+## Runs for the papers' stated limitations (planned 2026-12-11, user; nothing submitted yet)
+
+Each rule is in its log, fixed before any number. Wave 1 ~250–290 GPU-h; then Phase 16 seeds 43 / 44 (~270–380 GPU-h).
+
+- [ ] FC penalty under other lrs and on CIFAR-100: AlexNet FC + Dropout + BN cells in `phase_12_lr_{half,double}` (6) and
+  `phase_12_cifar100{,_seed43,_seed44}` (9, `_fcdrop_bn_in32`); PHASE11_LOG "FC penalty under the robustness conditions".
+- [ ] Why the 2x2 body generalizes worse with FC: `scripts/phase15/probe.py`, a linear probe on the 12 frozen bodies (one PCAD GPU
+  job); PHASE15_LOG "2026-12-11".
+- [ ] Resolution: `phase_16_resolution_in{64,128}` (Tiny's 200 classes rebuilt from ImageNet, `scripts/phase16/export_imagenet200.py`
+  first, a CPU job; 7 nets x 2 sides, seed 42, then 43 / 44); `docs/logs/PHASE16_LOG.md`.
+- [ ] KD at T = 2 / 8: `phase_15_kd_soft_t{2,8}` (4 runs, seed 42); PHASE15_LOG "2026-12-11".
+- [ ] Phase 13's stride-1 two-per-stage 3x3 net on the accelerator: `phase_14_winograd_{f23,f43c,f63c}_k3x3stacked_pack` (3 QATs,
+  FP32 copied from `phase_13_hybrids`); PHASE14_LOG "2026-12-11".
+
 ## Phase 10 — Extended Architecture Search (Future)
 
 Note: unrelated to `notebooks/phase_10_final_summary/` / `results/phase_10_final_summary/` (a completed cross-project rollup);

@@ -1,4 +1,4 @@
-"""Phase 15's tables and figure on a fake run tree (the undistilled cells from Phase 11's kernel_head_bn yamls, the 12 distilled
+"""Phase 15's tables and figure on a fake run tree (the undistilled cells from Phase 11's kernel_head_bn yamls, the 16 distilled
 runs from the phase_15 yamls), and the log's rule (PHASE15_LOG "Rule") on hand-made gains."""
 import matplotlib
 import pandas as pd
@@ -9,7 +9,7 @@ matplotlib.use("Agg")
 
 SEEDS = ("", "_seed43", "_seed44")
 REF = [f"phase_11_kernel_head_bn{s}" for s in SEEDS]
-KD = [f"phase_15_kd_{k}{s}" for k in ("soft", "hard") for s in SEEDS]
+KD = [f"phase_15_kd_{k}{s}" for k in ("soft", "hard") for s in SEEDS] + ["phase_15_kd_soft_t2", "phase_15_kd_soft_t8"]  # T: seed 42
 
 
 def test_tables_and_figure(tmp_path, monkeypatch):
@@ -21,8 +21,9 @@ def test_tables_and_figure(tmp_path, monkeypatch):
         monkeypatch.setattr(d, name, value)
     d.main()
     g = pd.read_csv(tmp_path / "tables" / "gap_closed.csv")
-    assert len(g) == 8  # 2 kinds x (3 seeds + the mean)
-    assert len(pd.read_csv(tmp_path / "tables" / "verdict.csv")) == 4  # 2 kinds x FP32 / INT8
+    assert len(g) == 12  # 2 kinds x (3 seeds + the mean) + soft_t2 / soft_t8 x (seed 42 + the mean)
+    assert set(g.kind) == {"soft", "hard", "soft_t2", "soft_t8"}
+    assert len(pd.read_csv(tmp_path / "tables" / "verdict.csv")) == 4  # 2 kinds x FP32 / INT8: no verdict below 3 seeds
     assert (tmp_path / "figs" / "01_distillation.png").exists()
 
 

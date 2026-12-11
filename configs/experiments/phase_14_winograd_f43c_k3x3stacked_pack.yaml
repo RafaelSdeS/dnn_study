@@ -1,0 +1,27 @@
+# Phase 14 (2026-12-11, docs/logs/PHASE14_LOG.md "2026-12-11"): phase_14_winograd_f43c_pack on Phase 13's best plain 3x3 net
+# (stride-1 conv1, two 3x3 per stage, GAP + BN; 58.70 % FP32 over 3 seeds), the 3x3 the recovery paper recommends for a
+# Winograd engine. Its own slug, so the 16-net medians of the base arm do not move (winograd_numerics reads it apart,
+# k3x3stacked.csv). Everything else is phase_14_winograd_f43c_pack's, tests/test_config.py checks it. Before submitting, copy
+# its seed-42 FP32 in (on PCAD, from ~/dnn_study; never its resolved_config.json):
+#   m=alexnet_k3x3stacked_stride1_2pool2x2_map16_gap_bn; src=outputs/pcad/phase_13_hybrids/$m
+#   dst=outputs/pcad/phase_14_winograd_f43c_k3x3stacked_pack/$m
+#   mkdir -p $dst/checkpoints $dst/results && cp -n $src/checkpoints/${m}_best.pth $dst/checkpoints/ \
+#     && cp -n $src/results/${m}_fp32_{val,test}_logits.npz $src/results/${m}_summary.json $dst/results/
+# Submit with WINOGRAD_FPGA_ROOT=~/winograd_bridge_m7/avaliacao_redes (bridge f44da9a).
+extends: _protocols/no_patience
+name: phase_14_winograd_f43c_k3x3stacked_pack
+stages:
+  - qat_wino
+qat_wino:
+  epochs: 50
+  lr: 1.0e-4
+  eta_min: 1.0e-6
+  weight_decay: 5.0e-4
+  variant: f43
+  pack: true
+  u_w: 9
+  v_w: 8
+  k_dsp: 2
+  hw_params: f43v3
+models:
+  - alexnet_k3x3stacked_stride1_2pool2x2_map16_gap_bn

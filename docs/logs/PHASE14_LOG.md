@@ -718,3 +718,10 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   The long article (`report/artigo_kernel/`) got the same fixes the same day: methods (what the worst-case arms do with V, where
   the calibrated scales come from, the other layers and BN in FP32), the `sucal` sentence ("mantém as outras escalas como nos
   braços de pior caso") and the hardware limitation; still 28 pp.
+- 2026-12-11 (plan, user; rule fixed before any number): the recovery paper recommends Phase 13's stride-1 two-per-stage 3x3 net
+  for a Winograd engine (`alexnet_k3x3stacked_stride1_2pool2x2_map16_gap_bn`, 58.70 % FP32 over 3 seeds) but no arm ran it.
+  `phase_14_winograd_{f23,f43c,f63c}_k3x3stacked_pack`: the base arm on that net alone, its seed-42 FP32 copied from
+  `phase_13_hybrids` (3 QATs, ~10 GPU-h). Own slugs, so the 16-net medians do not move: `winograd_numerics.collect(runs, tag)`
+  reads them into `k3x3stacked.csv`. Expected close to `alexnet_stacked_fpga` (the same two-3x3-per-stage body at stride 2:
+  f23 -0.16, f43c -1.07, f63c -6.04 pp). Rule, descriptive: per arm, arm - FP32 within 0.8 pp of the stride-2 twin's = **the
+  same cost**; otherwise the stride-1 net costs more / less, reported with its number.

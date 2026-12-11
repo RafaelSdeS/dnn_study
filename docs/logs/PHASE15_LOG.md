@@ -103,3 +103,18 @@ the kernel**; otherwise = none resolvable at 3 seeds. Per kind, on FP32 and on I
   intro and conclusion sentences, a limitation (one setting, a label-smoothed teacher, Müller et al. 2019), future work; 4 bib
   entries (Hinton 2015, Touvron 2021, Furlanello 2018, Müller 2019); PDF 27 -> 28 pp. Slides: a "Destilar Recupera a Perda com
   FC?" frame with figure 01, conclusions and next steps updated.
+- 2026-12-11 (plan, user; rules fixed before any number): two follow-ups to the papers' limitations.
+  - **Why the 2x2 body generalizes worse with FC** (the article's future work 1): `scripts/phase15/probe.py`, a linear probe on
+    the 12 frozen FP32 bodies of `phase_11_kernel_head_bn{,_seed43,_seed44}` ({2x2, 3x3} x {fcdrop_bn, gap_bn}), no training of
+    theirs; two heads on each body's last conv map, without augmentation: **pooled** (GAP -> Linear 256->200) and **flat** (the
+    6x6 average the FC head reads, flattened -> Linear 9216->200). One PCAD GPU job (QOS short), `results/phase_15_distillation/
+    probe.csv`; the pooled probe on a GAP-trained body must land within 2 pp of that run's own test top-1 (asserted). Rule: G =
+    the 3-seed mean of 3x3 - 2x2 under a probe. With the pooled probe, |G(FC-trained) - G(GAP-trained)| <= 0.46 pp (the band of
+    3-seed means) = **the FC-trained 2x2 body's features are as good as the GAP ones: the loss is in how the FC head reads the
+    map**; G(FC-trained) within 0.46 of 5.03 = **the loss is in the features themselves**; between = both, in that proportion.
+    The flat probe then says whether position-specific weights reproduce the gap.
+  - **Another temperature** (the papers: "one setting of T and alpha"): `phase_15_kd_soft_t2` / `_t8`, `phase_15_kd_soft` with
+    T = 2 / 8, the same two students and teacher, seed 42 (4 runs, ~35 GPU-h). `distillation.py` reads them as kinds soft_t2 /
+    soft_t8 (gap_closed.csv), no verdict below 3 seeds, figure 01 unchanged. Rule: a T goes to seeds 43 / 44 if its seed-42 gap
+    closed beats T = 4's seed-42 gap closed by more than 0.8 pp (BAND), FP32; otherwise T = 4 stands and the papers say T = 2 /
+    8 did not do better at one seed.
