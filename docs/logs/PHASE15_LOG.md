@@ -118,3 +118,15 @@ the kernel**; otherwise = none resolvable at 3 seeds. Per kind, on FP32 and on I
     soft_t8 (gap_closed.csv), no verdict below 3 seeds, figure 01 unchanged. Rule: a T goes to seeds 43 / 44 if its seed-42 gap
     closed beats T = 4's seed-42 gap closed by more than 0.8 pp (BAND), FP32; otherwise T = 4 stands and the papers say T = 2 /
     8 did not do better at one seed.
+- 2026-12-11 (result, the linear probe; job 844501, 10 min on tupi6, `results/phase_15_distillation/probe.csv`): the check holds
+  (the pooled probe on the six GAP-trained bodies lands 0.90-1.26 pp under each run's own test top-1). G = 3x3 - 2x2, test top-1,
+  seeds 42 / 43 / 44 and mean: pooled on the FC-trained bodies 6.32 / 5.75 / 6.24 = **6.10**; pooled on the GAP-trained bodies
+  1.22 / 1.44 / 1.58 = **1.41** (the main study's GAP gap is 1.23); flat 4.86 (FC-trained) and 3.41 (GAP-trained). Against the
+  rule: |G(FC) - G(GAP)| = 4.69, far past 0.46, so it is not how the FC head reads the map; G(FC) is 1.07 pp *past* 5.03, a case
+  the rule did not foresee (it assumed G(FC) <= 5.03), so the "within 0.46 of 5.03" branch fails by the letter. Read: **the 2x2
+  deficit with FC is in the body's features**: under one linear readout the FC-trained 2x2 body is 6.10 pp behind the 3x3, more
+  than the whole net's 5.03 (the nonlinear FC head recovers ~1 pp rather than losing it), while the same kernel trained with GAP is
+  1.41 behind; the head the body trains with decides it. Caveat: a linear probe measures linear readability only; on the
+  FC-trained bodies it lands far under the net (2x2 ~37 vs 45.7 %), so its absolute numbers are not the net's. The flat probe (one
+  weight per position) widens the GAP-trained gap 1.41 -> 3.41: a position-specific readout costs the 2x2 map more. Not yet in the
+  article or the papers.
