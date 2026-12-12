@@ -21,7 +21,8 @@ def _pack(path, labels):
     idx, blob = [], b""
     for i, y in enumerate(labels):
         buf = io.BytesIO()
-        Image.new("RGB", (90 + 7 * i, 60), (40 * y, 255 - 40 * y, 0)).save(buf, "JPEG")  # landscape: fit() must crop
+        # landscape: fit() must crop; an ICC profile, as some ImageNet JPEGs carry, must not reach the PNG (844574/5)
+        Image.new("RGB", (90 + 7 * i, 60), (40 * y, 255 - 40 * y, 0)).save(buf, "JPEG", icc_profile=b"x" * 5000)
         idx.append((len(blob), len(buf.getvalue()), y))
         blob += buf.getvalue()
     path.with_suffix(".bin").write_bytes(blob)
@@ -47,6 +48,7 @@ def test_export_layout(tmp_path):
         ann = (root / "val" / "val_annotations.txt").read_text().split()
         assert ann == ["n00000003_0.png", "n00000003", "n00000001_1.png", "n00000001"]  # label 1 is not Tiny's
         assert all(Image.open(p).size == (s, s) for p in root.glob("*/**/*.png"))
+        assert not any("icc_profile" in Image.open(p).info for p in root.glob("*/**/*.png"))
         trees[s] = train
     assert trees[64] == trees[128]  # the same images at every side
 

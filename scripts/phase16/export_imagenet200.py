@@ -46,7 +46,9 @@ def export(pack: Path, wnids: Path, classes_py: Path, out: Path, per_class: int 
                 for s in SIDES:
                     d = out / f"imagenet200_{s}" / ("train" / Path(w) / "images" if split == "train" else Path("val/images"))
                     d.mkdir(parents=True, exist_ok=True)
-                    ImageOps.fit(im, (s, s), Image.Resampling.BICUBIC).save(d / f"{w}_{i}.png")
+                    # icc_profile=None: Pillow would copy the JPEG's ICC profile into the PNG, and some are past what it
+                    # reads back (PngImagePlugin.MAX_TEXT_CHUNK; smokes 844574/5); the pixels are the same without it
+                    ImageOps.fit(im, (s, s), Image.Resampling.BICUBIC).save(d / f"{w}_{i}.png", icc_profile=None)
                 if split == "val":
                     rows.append(f"{w}_{i}.png\t{w}")
     for s in SIDES:

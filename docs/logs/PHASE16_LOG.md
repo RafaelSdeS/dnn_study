@@ -43,3 +43,10 @@ of the export only, not a rule.
 
 - 2026-12-11: export, `_in128` cells, yamls, analysis and tests written (`tests/test_phase16.py`, `tests/test_config.py`,
   `tests/test_registry.py`); nothing on PCAD yet.
+- 2026-12-11: export 844516 (shared, 4 h 15) done; both smokes (844574 at 128 px, 844575 at 64 px) failed in epoch 1:
+  `ValueError: Decompressed data too large for PngImagePlugin.MAX_TEXT_CHUNK`. Pillow copied each source JPEG's ICC profile
+  (`im.info`) into the PNG through `convert` / `ImageOps.fit`, and some are past what it reads back. The chain stopped before
+  queueing the seed-42 runs.
+- 2026-12-12: `save(..., icc_profile=None)` (`tests/test_phase16.py` packs JPEGs with a profile). The pixels are byte-identical
+  with or without the chunk (Pillow 12.2.0, no colour management on read), so the images and the Design are unchanged; the
+  trees were deleted and re-exported, and `~/phase16_chain.sh` restarted on the new export.
