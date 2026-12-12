@@ -359,6 +359,10 @@ def kernel():
     put(("robCostLo", f(min(costs), 1)))
     put(("robCostHi", f(max(costs), 1)))
     assert min(costs) > 0  # "costs ... in every scenario"
+    cf = lambda kk: rm(f"alexnet_k{kk}_stride2_2pool2x2_map4_fcdrop_bn_in32")  # noqa: E731
+    put(("cifarFcCost", f(cf("3x3") - cf("2x2"))))
+    # PHASE11_LOG 2026-12-11 rule: on CIFAR-100 the FC penalty recurs and the FC aggravates it, both past the 3-seed-mean band
+    assert cf("3x3") - cf("2x2") > band3 and (cf("3x3") - cf("2x2")) - (ca("3x3") - ca("2x2")) > band3
     lc = [lr[e]["3x3"] - lr[e]["2x2"] for e in lr]
     put(("lrCostLo", f(min(lc))))
     put(("lrCostHi", f(max(lc))))
