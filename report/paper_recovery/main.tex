@@ -414,9 +414,10 @@ the teacher lies in the probabilities it gives the other classes, not in the cor
 
 Most comparisons rest on one seed: \cellsOne\ of the 24 cells, \unitsOne\ of the \unitsN\ unit cells and all family
 networks but the three marked in Table~\ref{tab:families}. The recipe is one, not the best for each network
-\cite{bello_revisiting_2021,wightman_resnet_2021}. The distillation used one setting of $T$ and $\alpha$ and a teacher
-trained with label smoothing, which tends to make worse teachers \cite{muller_labelsmoothing_2019}; another setting may
-close more of the gap. The images have 64\,px, and the Winograd share counts eligible convolutions, not the cycles of a
+\cite{bello_revisiting_2021,wightman_resnet_2021}. The distillation used one $\alpha$ and, over three seeds, one $T$: at seed 42,
+$T=2$ and $T=8$ close \kdTTwoClosed\ and \kdTEightClosed\,pp of the gap against \kdSeedFourClosed\,pp for $T=4$, so neither
+did better at one seed. The teacher was trained with label smoothing, which tends to make worse teachers
+\cite{muller_labelsmoothing_2019}; another $\alpha$ or teacher may close more of the gap. The images have 64\,px, and the Winograd share counts eligible convolutions, not the cycles of a
 particular engine.
 
 \section{Conclusion}

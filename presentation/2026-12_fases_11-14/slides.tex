@@ -1,5 +1,5 @@
 % Apresentação de progresso, 15/12/2026 (adiada de 02/12): metodologia e resultados do estudo de kernels (artigo report/artigo_kernel/).
-% Público: conhece redes neurais e hardware, não as arquiteturas específicas. 17 páginas (as da de julho mais as figuras pedidas).
+% Público: conhece redes neurais e hardware, não as arquiteturas específicas. 18 páginas (as da de julho mais as figuras pedidas).
 % Números: os resultados vêm de numbers.tex (`python -m scripts.papers.macros --build --paper slides`: as macros dos três
 % artigos, com vírgula); ficam digitadas só as definições (multiplicações do Winograd, épocas, tamanhos do Tiny ImageNet).
 % Projetada numa tela grande: nenhum texto abaixo de 9 pt fora as referências. Figuras: as cópias de
@@ -43,18 +43,15 @@
 \input{numbers}
 
 \title{Restrição do Tamanho de Kernel em CNNs e Sua Eficiência}
-\subtitle{Apresentação de progresso}
 \author{Rafael Silva de Souza}
-\date{15 de dezembro de 2026}
 
 \begin{document}
 
 \begin{frame}[plain]
   \centering\vfill
   {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle\par}
-  \vspace{0.8em}{\Large\insertsubtitle\par}
   \vfill
-  {\large\insertauthor\par}\vspace{0.3em}\insertdate
+  {\large\insertauthor\par}
   \vspace{1.5em}
 \end{frame}
 
@@ -69,7 +66,7 @@
   \begin{itemize}\setlength{\itemsep}{0.2em}
     \item[\textbf{1.}] Quanto se perde de acurácia?
     \item[\textbf{2.}] Dá para recuperar mudando o resto da rede?
-    \item[\textbf{3.}] Sobrevive ao hardware: INT8 e a aritmética do acelerador?
+    \item[\textbf{3.}] A acurácia se mantém em INT8 e na aritmética do acelerador?
   \end{itemize}
 \end{frame}
 
@@ -82,7 +79,7 @@
     \node[bloco] (in) {Imagem\\64\by64};
     \node[bloco, right=of in] (c1) {Primeira conv};
     \node[bloco, right=of c1] (st) {Estágios\\(convs + pool)};
-    \node[bloco, right=of st] (hd) {Cabeça};
+    \node[bloco, right=of st] (hd) {Classificador};
     \node[bloco, right=of hd] (out) {200 classes};
     \draw[->, ardosia, thick] (in) -- (c1);
     \draw[->, ardosia, thick] (c1) -- (st);
@@ -97,8 +94,8 @@
     \item \textbf{Kernel:} tamanho do filtro (k\by k), o que o acelerador restringe
     \item \textbf{Stride:} passo da conv; stride 4 reduz a imagem 4\by\ logo na entrada
     \item \textbf{Estágio:} convs na mesma resolução, entre dois poolings
-    \item \textbf{Cabeça FC:} achata o mapa final e usa camadas densas (muitos parâmetros); \textbf{GAP:} média de cada canal e uma camada linear
-    \item \textbf{BN:} normaliza as ativações de cada canal; estabiliza o treino
+    \item \textbf{Classificador FC:} achata o mapa final e usa camadas densas (\fcHeadParams M de parâmetros); \textbf{GAP:} média de cada canal e uma camada linear
+    \item \textbf{BN} (\textit{batch norm}): normaliza as ativações de cada canal; estabiliza o treino
   \end{itemize}
 \end{frame}
 
@@ -106,7 +103,7 @@
   \begin{center}\small
   \begin{tabular}{l >{\raggedright\arraybackslash}p{0.58\textwidth} c}
     \cab \bc{Rede} & \bc{Ideia} & \bc{Kernels} \\
-    AlexNet~\cite{alexnet} & 5 convs; a primeira grande, com stride 4; cabeça FC grande & 11-5-3-3-3 \\
+    AlexNet~\cite{alexnet} & 5 convs; a primeira grande, com stride 4; classificador FC grande & 11-5-3-3-3 \\
     \rowcolor{linha}
     VGG16~\cite{vgg} & 13 convs pequenas empilhadas em 5 estágios & 3\by3 \\
     ResNet-18~\cite{resnet} & blocos com atalho: a entrada é somada à saída & 7\by7 e 3\by3 \\
@@ -119,10 +116,10 @@
 
 \begin{frame}{Metodologia: Experimento}
   \begin{itemize}\setlength{\itemsep}{0.35em}
-    \item \textbf{Dados:} Tiny ImageNet~\cite{tiny}: 100 mil imagens 64\by64, 200 classes; top-1 em 10 mil imagens de teste. CIFAR-100 para testar robustez
-    \item \textbf{Um fator por vez:} pares de redes iguais exceto num fator (kernel, cabeça, stride\ldots)
-    \item \textbf{Mesma receita para todas:} SGD (gradiente descendente estocástico) com momentum, sem parada antecipada
-    \item \textbf{Ruído:} medido com 3 sementes; entre dois treinos, diferença menor que \bandAlex\ p.p. é empate. \nRunsAll\ treinos ao todo
+    \item \textbf{Dados:} Tiny ImageNet~\cite{tiny}: 100 mil imagens 64\by64, 200 classes; top-1 em 10 mil imagens de teste. CIFAR-100 (50 mil imagens 32\by32, 100 classes) para testar robustez
+    \item \textbf{Um fator por vez:} pares de redes iguais exceto num fator (kernel, classificador, stride\ldots)
+    \item \textbf{Mesma receita para todas:} SGD com momentum, que ajusta os pesos a cada lote de 128 imagens; sem parada antecipada
+    \item \textbf{Ruído:} medido com 3 sementes; entre dois treinos, diferença menor que \bandAlex\ p.p.\ (2,8 desvios-padrão entre sementes) é empate. \nRunsAll\ treinos ao todo
   \end{itemize}
   \medskip
   \centering
@@ -138,20 +135,20 @@
 \end{frame}
 
 \renewcommand{\pergunta}{1 · Quanto se perde?}
-\begin{frame}{O Custo do Kernel Depende da Cabeça}
-  \noindent{\small AlexNet adaptada a 64\by64 (com BN, média de 3 seeds): mesmas 5 convs e mesmos canais; só os kernels mudam.}
-  \begin{center}\small\setlength{\tabcolsep}{7pt}
-  \begin{tabular}{lccc}
-    \cab \bc{Kernels das 5 convs} & \bc{Top-1 com GAP} & \bc{Top-1 com FC} & \bc{MACs das convs} \\
-    11-5-3-3-3 (original) & \baseOrigFP\,\% & \fcOrig\,\% & \baseOrigMacs M \\
+\begin{frame}{O Kernel Pequeno Custa Mais com FC}
+  \noindent{\small AlexNet 64\by64 com BN, média de 3 seeds: só os kernels mudam. MACs por imagem: o FC soma \fcHeadParams M aos das convs; o GAP, quase nada.}
+  \begin{center}\small\setlength{\tabcolsep}{5pt}
+  \begin{tabular}{lcccc}
+    \cab \bc{Kernels das 5 convs} & \bc{Top-1 GAP} & \bc{MACs GAP} & \bc{Top-1 FC} & \bc{MACs FC} \\
+    11-5-3-3-3 (original) & \baseOrigFP\,\% & \baseOrigMacs M & \fcOrig\,\% & \fcOrigMacs M \\
     \rowcolor{linha}
-    todas 3\by3 & \baseThreeFP\,\% & \fcThree\,\% & \baseThreeMacs M \\
-    todas 2\by2 & \baseTwoFP\,\% & \fcTwo\,\% & \gapTwoMacs M \\
+    todas 3\by3 & \baseThreeFP\,\% & \baseThreeMacs M & \fcThree\,\% & \fcThreeMacs M \\
+    todas 2\by2 & \baseTwoFP\,\% & \gapTwoMacs M & \fcTwo\,\% & \fcTwoMacs M \\
   \end{tabular}
   \end{center}
   \begin{itemize}\setlength{\itemsep}{0.3em}
     \item \textbf{GAP:} 2\by2 perde só \gapTwoBelowOrig\ p.p.\ com \gapTwoMacsCut\,\% menos MACs
-    \item \textbf{FC:} 2\by2 perde \fcGapTwoOrig\ p.p., mesmo com MACs iguais: generaliza pior; no CIFAR-100 também, \cifarFcCost\ p.p.\ abaixo do 3\by3
+    \item \textbf{FC:} 2\by2 perde \fcGapTwoOrig\ p.p.; com os MACs do 3\by3 (canais \by1,5), ainda fica \fcCtrlHi\ p.p.\ abaixo dele: generaliza pior. CIFAR-100: \cifarFcCost\ p.p.\ abaixo do 3\by3
     \item VGG16 e ResNet-18 com GAP: 3\by3 $\rightarrow$ 2\by2 custa \gapCostLo--\gapCostHi\ p.p.
   \end{itemize}
 \end{frame}
@@ -159,7 +156,7 @@
 \begin{frame}{Com GAP, a Perda Vem da Capacidade}
   \centering
   \includegraphics{phase_11_kernel_size_comparison/26_kernel_controls.png}
-  \nota{Com os mesmos MACs (mais ou menos canais), 2\by2 e 3\by3 empatam.}
+  \nota{Canais \by0,67 ou \by1,5 em todas as convs igualam os MACs: aí 2\by2 e 3\by3 empatam.}
 \end{frame}
 
 \renewcommand{\pergunta}{2 · Dá para recuperar?}
@@ -190,17 +187,17 @@
     3\by3 $\rightarrow$ alternado 3-2 & \medAlt \\
   \end{tabular}
   \par\bigskip
-  \nota{Mediana de top-1 FP32 (B $-$ A) entre pares de redes iguais exceto no fator (seed 42).}
+  \nota{Mediana de top-1 FP32 (B $-$ A) entre pares de redes iguais exceto no fator (seed 42). Dropout: no treino, zera ao acaso metade das ativações do FC.}
 \end{frame}
 
 \begin{frame}{Somando Tudo, 2\by2 Supera a VGG16}
   \centering
   \includegraphics{phase_13_hybrids/02_caminho.png}
-  \nota{Layout 64 px: strides e poolings ajustados a 64\by64. A última rede tem \paramsRatio\by\ menos parâmetros que a VGG16.}
+  \nota{Sem adaptar = AlexNet da torchvision; layout 64 px = conv1 stride 2, 2 poolings 2\by2}
 \end{frame}
 
-\renewcommand{\pergunta}{3 · Sobrevive ao hardware?}
-\begin{frame}{INT8 Não Muda a Acurácia}
+\renewcommand{\pergunta}{3 · A acurácia se mantém no hardware?}
+\begin{frame}{INT8 Quase Não Muda a Acurácia}
   \centering
   \includegraphics{phase_11_kernel_size_comparison/16_quantization_robustness.png}
   \nota{Cada ponto é uma rede; com anel, o QAT funcionou como treino extra.}
@@ -226,7 +223,8 @@
   \raggedright
   \begin{itemize}\setlength{\itemsep}{0.35em}
     \item Tiles maiores economizam mais (F(4,3): 4\by; F(6,3): 5,1\by), mas as transformadas amplificam o erro numérico~\cite{barabasz}
-    \item Simulamos a aritmética de ponto fixo do acelerador Winograd em FPGA do grupo~\cite{schmitz} durante o QAT, só nas convs 3\by3 de stride 1 (o resto fica em FP32), em \nNets\ redes
+    \item O acelerador~\cite{schmitz}: um circuito em FPGA do nosso grupo que calcula convs 3\by3 por Winograd em ponto fixo
+    \item No QAT, simulamos sua aritmética nas convs 3\by3 de stride 1 de \nNets\ redes
   \end{itemize}
 \end{frame}
 
@@ -241,21 +239,26 @@
     Escalas calibradas & --- & \medFourC & \medSixC \\
   \end{tabular}
   \end{center}
-  \nota{Top-1 no acelerador simulado $-$ FP32 (p.p.): mediana de \nNets\ redes. Escalas calibradas pelo grupo numa VGG16 da ImageNet.}
+  \nota{Top-1 no acelerador simulado $-$ FP32 (p.p.): mediana de \nNets\ redes. Escala: quantos bits cada valor transformado perde para caber na largura do circuito. Pior caso: cabe qualquer entrada INT8 (no F(6,3), \suWorstMean\ bits em média); calibradas: escolhidas pelo grupo com os valores de uma VGG16 da ImageNet, perdem menos bits.}
 \end{frame}
 
-\begin{frame}{Onde Ficam as Convs F(6,3)?}
+\begin{frame}{Convs F(6,3) Seguidas Acumulam o Erro}
   \centering
   \includegraphics{phase_14_winograd_numerics/02_f63_placement.png}
   \nota{Escalas de pior caso. Escolher pelo menor erro de cada conv sozinha não ajuda.}
 \end{frame}
 
 \renewcommand{\pergunta}{}
+\begin{frame}{Resumo: o Que Cada Escolha Muda}
+  \centering
+  \includegraphics{resumo/01_resumo.png}
+\end{frame}
+
 \begin{frame}{Conclusões}
   \begin{itemize}\setlength{\itemsep}{0.6em}
     \item[\textbf{1.}] \textbf{Quanto se perde?} Com GAP, pouco: o 2\by2 perde \gapTwoBelowOrig\ p.p.\ com \gapTwoMacsCut\,\% menos MACs. Com FC, \fcGapTwoOrig\ p.p.: o 2\by2 generaliza pior
-    \item[\textbf{2.}] \textbf{Dá para recuperar?} Sim: o resto da rede pesa mais que o kernel, e uma rede só com 2\by2 chega a \bestPlainFP\,\%, acima da VGG16 (\vggFP\,\%). Com FC, destilar de uma 3\by3 recupera mais da metade
-    \item[\textbf{3.}] \textbf{Sobrevive ao hardware?} INT8 é de graça; no acelerador, F(2,3) também. Tiles maiores precisam de escalas calibradas
+    \item[\textbf{2.}] \textbf{Dá para recuperar?} Sim: o resto da rede pesa mais que o kernel, e uma rede só com 2\by2 chega a \bestPlainFP\,\%, acima da VGG16 (\vggFP\,\%), com \paramsRatio\by\ menos parâmetros. Com FC, destilar de uma 3\by3 recupera mais da metade
+    \item[\textbf{3.}] \textbf{A acurácia se mantém no hardware?} INT8 quase não a muda; no acelerador, F(2,3) também não. Tiles maiores precisam de escalas calibradas
   \end{itemize}
 \end{frame}
 

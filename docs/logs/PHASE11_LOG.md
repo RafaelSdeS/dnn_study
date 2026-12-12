@@ -2781,3 +2781,7 @@ with FC = 4.00 pp FP32 / 4.05 pp INT8 (64.18 / 60.17 and 64.29 / 60.25), with GA
 past ±0.46: on CIFAR-100 the FC penalty **recurs** and **the FC aggravates it**. lr 0.005 / 0.02: 1 of 6 runs in (lr_half
 11-5-3, 52.55 / 52.48), not resolved yet. Figure 04 now has the "AlexNet FC" rows (lr 0.01, CIFAR-100); the papers' macros
 moved only in the run counts (`nRuns` 213 -> 223, `nRunsAll` 404 -> 414).
+
+2026-12-12 (evening sync): lr_half 2x2 FC in (45.74 / 45.76, job 844518), 2 of 6 FC lr runs; lr 0.005 still lacks its 3x3 FC
+(844517, FP32 epoch 399 at 17:30), lr 0.02 its three (844673 in INT8 eval, 844680 / 844577 at FP32 epochs 64 / 182). Not
+resolved yet. `nRuns` 223 -> 224, `nRunsAll` 414 -> 419 (with Phase 15's four T runs).

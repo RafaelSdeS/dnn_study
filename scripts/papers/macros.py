@@ -214,6 +214,8 @@ def kernel():
     put(("noBnTwo", f(m(k("2x2", "fcdrop", "nobn")))))
     put(("noBnOrig", f(m(k("11-5-3", "fcdrop", "nobn")))))
     put(("fcOrig", f(fc["11-5-3"])))  # the slides' kernel table
+    for kk, name in (("11-5-3", "Orig"), ("3x3", "Three"), ("2x2", "Two")):  # its FC column's MACs: the convs + the FC head
+        put((f"fc{name}Macs", i(m(k(kk, "fcdrop"), "macs_eff_m"))))
     assert fc["11-5-3"] > fc["3x3"] > fc["alt3-2"] > fc["2x2"]  # "with FC ... the order follows the kernel size"
     assert m(k("2x2", "fcdrop", "nobn")) < m(k("11-5-3", "fcdrop", "nobn"))  # "without BN it also trails"
     label = {"5x5": "5\\by5", "11-5-3": "11-5-3-3-3", "3x3": "3\\by3", "alt3-2": "Alternating 3-2", "2x2": "2\\by2"}
@@ -738,6 +740,14 @@ def recovery():
     put(("kdSoftGainTwo", f(gain[("fp32", "2x2")])))
     put(("kdSoftGainThree", f(gain[("fp32", "3x3")])))
     put(("kdSoftClosed", f(closed["fp32"])))
+    # T = 2 / 8 at seed 42 against T = 4's seed 42 (PHASE15_LOG 2026-12-11 rule: one goes to seeds 43 / 44 only if it closes
+    # more than BAND = 0.8 pp more; otherwise T = 4 stands)
+    t4 = float(KD.loc[("soft", "42")].fp32_gap_closed)
+    tt = {t: float(KD.loc[(f"soft_t{t}", "42")].fp32_gap_closed) for t in (2, 8)}
+    assert max(tt.values()) - t4 <= 0.8  # the text: "neither did better at one seed"
+    put(("kdSeedFourClosed", f(t4)))
+    put(("kdTTwoClosed", f(tt[2])))
+    put(("kdTEightClosed", f(tt[8])))
     put(("kdSoftClosedINT", f(closed["int8"])))
     put(("kdSoftLo", f(ss.min())))
     put(("kdSoftHi", f(ss.max())))

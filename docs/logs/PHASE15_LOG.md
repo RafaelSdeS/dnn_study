@@ -130,3 +130,8 @@ the kernel**; otherwise = none resolvable at 3 seeds. Per kind, on FP32 and on I
   FC-trained bodies it lands far under the net (2x2 ~37 vs 45.7 %), so its absolute numbers are not the net's. The flat probe (one
   weight per position) widens the GAP-trained gap 1.41 -> 3.41: a position-specific readout costs the 2x2 map more. Not yet in the
   article or the papers.
+- 2026-12-12 (result, another temperature; jobs 844511-844514, synced, `results/phase_15_distillation/gap_closed.csv`): seed 42,
+  FP32 gap closed = gain(2x2) - gain(3x3): T = 2 **1.99** (students 49.69 / 52.77), T = 8 **2.02** (49.26 / 52.31), against
+  T = 4's seed-42 **2.90**. Neither beats T = 4 by more than 0.8 pp (both fall 0.9 pp short of it): by the rule **T = 4 stands**,
+  no seeds 43 / 44. paper_recovery's limitations now say so (`kdTTwoClosed`, `kdTEightClosed`, `kdSeedFourClosed`, asserted in
+  `scripts/papers/macros.py`); figure 01 unchanged; the long article stays frozen.
