@@ -1,0 +1,158 @@
+{
+  "experiment": {
+    "seed": 42,
+    "uniform_hparams": true,
+    "stages": [
+      "fp32",
+      "qat",
+      "int8"
+    ],
+    "data": {
+      "batch_size": 128,
+      "train_aug": "crop_flip_autoaug",
+      "img_size": 32,
+      "num_classes": 100
+    },
+    "training": {
+      "epochs": 500,
+      "early_stopping_patience": null,
+      "optimizer": "sgd",
+      "momentum": 0.9,
+      "lr": 0.01,
+      "weight_decay": 0.0005
+    },
+    "qat": {
+      "epochs": 50,
+      "lr": 0.0001,
+      "eta_min": 1e-06,
+      "weight_decay": 0.0005,
+      "freeze_bn_epoch": null,
+      "disable_observer_epoch": null
+    },
+    "name": "phase_12_cifar100",
+    "models": [
+      "alexnet_k2x2_stride2_2pool2x2_map4_fcdrop_bn_in32"
+    ]
+  },
+  "runtime": {
+    "name": "pcad",
+    "root": "outputs/pcad",
+    "dataset_root": "${PCAD_DATASET_ROOT}",
+    "device": "cuda",
+    "conda_env": "alexnet_rafael",
+    "wandb": true,
+    "wandb_mode": "offline",
+    "tensorboard": true,
+    "distributed": false,
+    "devices": 1,
+    "launcher": "single",
+    "use_kagglehub_fallback": true,
+    "persistent_workers": false
+  },
+  "data": {
+    "dataset_path": "/home/users/rsdsouza/cifar100_imagefolder/train",
+    "img_size": 32,
+    "num_classes": 100,
+    "batch_size": 128,
+    "num_workers": 4,
+    "pin_memory": true,
+    "train_val_split": 0.9,
+    "seed": 42,
+    "train_aug": "crop_flip_autoaug",
+    "upscale_to": null
+  },
+  "training": {
+    "epochs": 500,
+    "lr": 0.01,
+    "weight_decay": 0.0005,
+    "label_smoothing": 0.1,
+    "grad_clip_norm": null,
+    "optimizer": "sgd",
+    "momentum": 0.9,
+    "use_amp": true,
+    "early_stopping_patience": null,
+    "warmup_epochs": 0,
+    "eta_min": 0.0,
+    "reset_scheduler_on_resume": false,
+    "distill_teacher": null,
+    "distill_alpha": null,
+    "distill_temperature": null
+  },
+  "qat": {
+    "epochs": 50,
+    "lr": 0.0001,
+    "weight_decay": 0.0005,
+    "eta_min": 1e-06,
+    "freeze_bn_epoch": null,
+    "disable_observer_epoch": null,
+    "act_clip_percentile": null
+  },
+  "qat_wino": {
+    "epochs": 15,
+    "lr": 5e-05,
+    "weight_decay": 0.0005,
+    "eta_min": 0.0,
+    "freeze_bn_epoch": 999,
+    "disable_observer_epoch": 999,
+    "act_clip_percentile": null,
+    "variant": "f43",
+    "pack": false,
+    "u_w": 9,
+    "v_w": 8,
+    "k_dsp": 2,
+    "hw_params": null,
+    "wino_on": "all",
+    "rest_variant": null,
+    "su_mode": null
+  },
+  "selected_model": "alexnet_k2x2_stride2_2pool2x2_map4_fcdrop_bn_in32",
+  "stage_list": [
+    "fp32",
+    "qat",
+    "int8"
+  ],
+  "provenance": {
+    "git_hash": "bf75ca4ce34a15a439a74ca6c7ebfd5be5a0852a",
+    "git_dirty": false,
+    "git_dirty_files": [],
+    "hostname": "tupi6",
+    "timestamp_utc": "2026-12-11T21:10:33.458866+00:00",
+    "torch_version": "2.5.1+cu121",
+    "torchvision_version": "0.20.1+cu121",
+    "cuda_version": "12.1",
+    "cudnn_version": 90100,
+    "gpu_name": "NVIDIA GeForce RTX 4090",
+    "python_version": "3.11.2",
+    "cpu_count": 32,
+    "cpu_model": "Intel(R) Core(TM) i9-14900KF",
+    "slurm_job_id": "844504",
+    "dataset": {
+      "root": "/home/users/rsdsouza/cifar100_imagefolder",
+      "sha256": "3ae5a0556885311141e382098f869bb80bb898d64ac4953703404ef359968abf",
+      "n_files": 60001
+    }
+  },
+  "provenance_history": [
+    {
+      "git_hash": "9f5b8f5ff98790aa64efd4498dc501da6a428f42",
+      "git_dirty": false,
+      "git_dirty_files": [],
+      "hostname": "tupi6",
+      "timestamp_utc": "2026-12-11T13:41:12.663157+00:00",
+      "torch_version": "2.5.1+cu121",
+      "torchvision_version": "0.20.1+cu121",
+      "cuda_version": "12.1",
+      "cudnn_version": 90100,
+      "gpu_name": "NVIDIA GeForce RTX 4090",
+      "python_version": "3.11.2",
+      "cpu_count": 32,
+      "cpu_model": "Intel(R) Core(TM) i9-14900KF",
+      "slurm_job_id": "844504",
+      "dataset": {
+        "root": "/home/users/rsdsouza/cifar100_imagefolder",
+        "sha256": "3ae5a0556885311141e382098f869bb80bb898d64ac4953703404ef359968abf",
+        "n_files": 60001
+      }
+    }
+  ]
+}

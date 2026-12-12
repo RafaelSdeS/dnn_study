@@ -2775,3 +2775,9 @@ GAP only. The papers' macros read explicit GAP keys: no number moves until the r
 Rule, per scenario (lr 0.005, lr 0.02, CIFAR-100), FP32 and INT8 test top-1: the FC penalty **recurs** if 3x3 - 2x2 with FC is
 positive and past the band (±0.8 pp for a single run at lr 0.005 / 0.02; ±0.46 pp, the band of 3-seed means, on CIFAR-100); **the
 FC aggravates it** if (FC - GAP) of that contrast in the same scenario is past the same band. Otherwise: not resolved.
+
+2026-12-12, CIFAR-100 in (the 9 FC runs, 3 seeds; `results/phase_12_robustness/all_runs.csv`, test top-1, 3-seed means): 3x3 - 2x2
+with FC = 4.00 pp FP32 / 4.05 pp INT8 (64.18 / 60.17 and 64.29 / 60.25), with GAP 1.25 / 1.39 pp; FC - GAP = 2.76 / 2.65 pp. Both
+past ±0.46: on CIFAR-100 the FC penalty **recurs** and **the FC aggravates it**. lr 0.005 / 0.02: 1 of 6 runs in (lr_half
+11-5-3, 52.55 / 52.48), not resolved yet. Figure 04 now has the "AlexNet FC" rows (lr 0.01, CIFAR-100); the papers' macros
+moved only in the run counts (`nRuns` 213 -> 223, `nRunsAll` 404 -> 414).
