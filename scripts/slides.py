@@ -100,10 +100,10 @@ def summary(out=SUMMARY):
          for b in (kernel, recovery, winograd) for n, t in b() if re.fullmatch(r"(\$[-+]\$)?[\d.{},]+", t)}
     q = seed42(frame()).dropna(subset=["fp32", "int8"])
     q = q[~q.early_best]
-    rows = [("1 · Quanto se perde ao passar a 2×2?", None),
-            ("AlexNet com GAP", -v["gapTwoBelowOrig"]),
-            ("AlexNet com FC", -v["fcGapTwoOrig"]),
-            ("VGG16 e ResNet-18", (-v["gapCostHi"], -v["gapCostLo"])),
+    rows = [("1 · Quanto se perde de 3×3 a 2×2?", None),  # every row of block 1 against 3x3, as the distillation row
+            ("AlexNet com GAP", -v["gapTwoBelowThree"]),
+            ("AlexNet com FC", -v["fcGapTwoThree"]),
+            ("VGG16 e ResNet-18 (GAP)", (-v["gapCostHi"], -v["gapCostLo"])),
             ("2 · Dá para recuperar?", None),
             ("stride da conv1 4 → 2", v["medStride"]),
             ("BN", v["medBN"]),
@@ -142,7 +142,7 @@ def summary(out=SUMMARY):
     ax.tick_params(axis="x", labelsize=MIN_PT)
     ax.set_xlim(lo, hi)
     ax.set_ylim(-0.6, len(rows) - 0.4)
-    ax.set_xlabel("efeito no top-1 (p.p.; no hardware, mediana das redes)", fontsize=MIN_PT)
+    ax.set_xlabel("efeito no top-1 (p.p.; bloco 3: mediana das redes)", fontsize=MIN_PT)
     ax.grid(axis="x", alpha=0.3)
     ax.grid(axis="y", visible=False)
     comma_decimals(fig)

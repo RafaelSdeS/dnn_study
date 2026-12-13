@@ -44,11 +44,12 @@ Winograd accelerators run small convolution kernels efficiently, but an AlexNet 
 can lose accuracy, \kdGap\,pp from $3\by3$ to $2\by2$ with a fully connected classifier, and the mechanisms proposed to recover it were each measured under its own training protocol. We re-measure
 them on Tiny ImageNet under one cited recipe, in FP32 and in INT8 after quantization-aware training, one factor at a time.
 On a 64-px AlexNet with global average pooling and BatchNorm, a 24-network factorial shows that a stride-1 first layer and
-two convolutions per stage always help, while a residual skip and an $11\by11$ first layer stay within seed noise once each
-stage has two convolutions; the gains add only in part. With two convolutions per stage the $2\by2$ body overtakes the
+two convolutions per stage always help, while a residual skip and an $11\by11$ first layer add little once each stage has
+two convolutions (over three seeds, the skip adds \skipThreeMean\,pp to the $3\by3$ body and nothing to the $2\by2$ one); the
+gains add only in part. With two convolutions per stage the $2\by2$ body overtakes the
 $3\by3$ one, and an all-$2\by2$ network reaches \bestPlainFP\% FP32 and \bestPlainINT\% INT8 (3 seeds), above VGG16
 (\vggFP\%) with $\paramsRatio\by$ fewer parameters and \macsShare\% of its MACs, \bestShare\% of them in convolutions a
-Winograd engine runs. Fire units on the two-per-stage bodies cut their MACs to \fireThreeCost--\fireTwoCost\% at \fireTwoDiff\ to
+Winograd engine with $F(m,2)$ runs. Fire units on the two-per-stage bodies cut their MACs to \fireThreeCost--\fireTwoCost\% at \fireTwoDiff\ to
 \fireThreeDiff\,pp, but move part of the work to $1\by1$ convolutions. Across \famN\ compensation networks, a Fire bypass once credited with more than
 6\,pp is worth \bypassMean\,pp. Finally, soft distillation from a $3\by3$ teacher closes \kdSoftClosed\ of the \kdGap\,pp
 that a $2\by2$ network with a fully connected classifier loses; hard distillation closes none.
@@ -81,11 +82,11 @@ been trained under different protocols, including different numbers of epochs.
 This paper re-measures these mechanisms under one recipe, on one base network, one factor at a time, and reports for each
 network the share of its multiply--accumulates (MACs) that a Winograd engine can run. Our contributions are: (i) a
 factorial of 24 networks crossing the body kernel, the first-layer kernel, the body's depth and skip, and the first-layer
-stride, which shows which gains are reliable and how far they add, and yields all-$2\by2$ networks that beat VGG16 with
+stride, which shows which gains are reliable and how far they add, and yields all-$2\by2$ networks that beat VGG16 with up to
 $\paramsRatio\by$ fewer parameters; (ii) Bottleneck and Fire units on the best body, with the share of their work left to the
 engine; (iii) the \famN\ compensation networks of the earlier report under the shared recipe, where the bypass gain shrinks by
 an order of magnitude; and (iv) a distillation test with a self-distillation control, whose decision rule was fixed before any run, in which a
-$3\by3$ teacher recovers more than half of the loss of a $2\by2$ FC network, while hard labels from it recover nothing.
+$3\by3$ teacher recovers more than half of the FP32 loss of a $2\by2$ FC network, while hard labels from it recover nothing.
 
 \section{Background and Related Work}
 
@@ -126,7 +127,7 @@ lacks; and teachers trained with label smoothing distill worse \cite{muller_labe
 Each of these mechanisms was evaluated against its own baseline, with its own recipe and budget, and on hardware-agnostic
 costs. Modifications of an AlexNet-derived network measured one at a time gain slightly more alone than together
 \cite{mishkin_systematic_2017}; whether these mechanisms survive a common recipe, whether they add up, and what share of the resulting work a Winograd
-engine can run remains open. We hold the recipe, the data and the base network fixed and change one factor at a time.
+engine can run remain open. We hold the recipe, the data and the base network fixed and change one factor at a time.
 
 \section{Experimental Setup}
 
@@ -204,7 +205,8 @@ p_t,p_s)$ with $\alpha=0.5$ \cite{touvron_deit_2021}. Distillation acts on the F
 seed, a student's \emph{gain} is its accuracy minus that of the same network trained without a teacher, and the
 \emph{gap closed} is the gain of the $2\by2$ student minus that of the $3\by3$ one. The rule, fixed before any run: distillation
 counts as closing part of the gap if the mean gap closed exceeds 0.8\,pp with the same sign at all three seeds. Two losses,
-two students and three seeds make 12 runs.
+two students and three seeds make 12 runs; four more try $T=2$ and $T=8$ at seed 42, under a rule also fixed before them: a
+$T$ goes on to seeds 43 and 44 only if it closes more than 0.8\,pp more of the FP32 gap than $T=4$ at that seed.
 
 \subsection{Noise}
 
@@ -225,7 +227,7 @@ VGG16 $3\by3$ with GAP and BN. The ring marks an INT8 result inflated by QAT aft
 \end{figure*}
 
 Fig.~\ref{fig:path} summarizes where the accuracy of the small-kernel AlexNet comes from. Adapting the layout to 64-px
-inputs, BN and GAP take the unadapted AlexNet from \pathStart\% to \baseOrigFP\% (3 seeds), and replacing every kernel by
+inputs, BN and GAP take the unadapted AlexNet from \pathStart\% (one seed) to \baseOrigFP\% (3 seeds), and replacing every kernel by
 $2\by2$ (\baseTwoFP\%) then costs \pathKernelCost\,pp while cutting the MACs by \pathKernelMacs\%; the companion study
 measures those steps. The
 last two steps, two convolutions per stage and a stride-1 first layer, take the all-$2\by2$ network above VGG16. The rest
@@ -280,7 +282,8 @@ A $\rightarrow$ B & FP32 & INT8 & B above & FP32 range \\
 Fig.~\ref{fig:grid} shows every cell and Table~\ref{tab:factors} the effect of each factor. Two factors never fail: a
 stride-1 first layer, the largest, which quadruples the MACs ($+$\strideMacs\%), and two convolutions per stage, which add
 \stackMacsLo--\stackMacsHi\% to them. The residual skip stays inside the single-run band in all its pairs and changes sign,
-and the $11\by11$ first layer helps only the five-convolution body (\stemFivePos\ of \stemFiveN\ pairs): with two
+and the $11\by11$ first layer helps only the five-convolution body, beyond the band only at stride 2
+(\stemFiveSTwoThree\ and \stemFiveSTwoTwo\,pp): with two
 convolutions per stage its median is \stemTwoMed\,pp, as if the second convolution of each stage already supplied
 what the large first layer adds.
 The effective receptive field of the trained networks \cite{luo_erf_2016} tells the two apart (Fig.~\ref{fig:erf}): two
@@ -308,8 +311,8 @@ alone. The advantage of two $2\by2$ convolutions per stage is thus firm without 
 The two largest gains do not add up in full. From the five-convolution $3\by3$ body at stride 2 (\addThreeBase\%), two
 convolutions per stage (\addThreeStack\,pp) and stride 1 (\addThreeStride\,pp) predict \addThreeSum\%, and the cell with
 both reaches \addThreeMeas\%. On the $2\by2$ body (\addTwoBase\%, \addTwoStack\ and \addTwoStride\,pp) the prediction is \addTwoSum\% and the
-cell reaches \addTwoMeas\%: the
-$2\by2$ body loses less in the combination, which is why it overtakes the $3\by3$ one.
+cell reaches \addTwoMeas\%. The $2\by2$ body overtakes the $3\by3$ one because two convolutions per stage help it about
+twice as much; it also loses less in the combination.
 
 \subsection{\texorpdfstring{All-$2\by2$}{All-2x2} networks above VGG16}
 \label{sec:best}
@@ -322,8 +325,8 @@ seed of each (\bestPlainWorst\%, \bestSkipWorst\% and \bestStemWorst\% FP32) lie
 (\vggBestSeed\%), while the three stay tied among themselves. The network without skip has \bestPlainParams M parameters
 and \bestPlainMacs M MACs, against \vggParams M and \vggMacs M for VGG16, and \bestShare\% of its MACs are in stride-1
 $2\by2$ convolutions. The skip remains unresolved on the $2\by2$ body (mean \skipTwoMean\,pp, its sign changing across
-seeds); on the $3\by3$ body it is positive at all three seeds but ranges from \skipThreeLo\ to \skipThreeHi\,pp (mean
-\skipThreeMean), more than three seeds can resolve. The $3\by3$ networks with two convolutions per stage do not beat
+seeds); on the $3\by3$ body it is positive at all three seeds, \skipThreeMean\,pp on average, beyond the band of 3-seed means,
+though its size ranges from \skipThreeLo\ to \skipThreeHi\,pp. The $3\by3$ networks with two convolutions per stage do not beat
 VGG16: \plainThreeFP\% without skip is below it and \skipThreeFP\% with skip ties it.
 
 \subsection{Bottleneck and Fire units}
@@ -386,8 +389,8 @@ its MACs (\fbrMacs M against \bypassMacs M), but only \fbrShare\% of its MACs ar
 family network, TinyMobileNetV2 (\tmnFP\%), spends \tmnMacs M MACs, \tmnShare\% of them eligible, while SmallKernel with
 BN, a narrow all-$3\by3$ network with skips, reaches \skbFP\% with \skbShare\% eligible; the other networks built on depthwise
 convolutions sit at the bottom of the table under this recipe (\dwLo--\dwHi\%), with the grouped and dilated FC networks. None reaches the all-$2\by2$ network of
-Section~\ref{sec:best}. Under a common recipe, most of the differences among compensation networks shrink, and the
-networks that save the most MACs save them in convolutions a Winograd engine does not run.
+Section~\ref{sec:best}. Under a common recipe, the networks that save the most MACs save them in convolutions a Winograd
+engine does not run.
 
 \subsection{Distillation}
 
@@ -407,16 +410,16 @@ network (Fig.~\ref{fig:kd}). The $3\by3$ control gains too (\kdSoftGainThree\,pp
 \kdSoftClosed\,pp FP32 (\kdSoftLo\ to \kdSoftHi\ across seeds) and \kdSoftClosedINT\,pp INT8, which clears the rule; the
 gap between the two distilled networks is \kdGapAfter\,pp FP32 and \kdGapAfterINT\,pp INT8. Hard distillation closes
 nothing: \kdHardClosed\,pp, from \kdHardLo\ to \kdHardHi\ across seeds. That was expected, since the teacher reaches
-\teacherTrain\% training accuracy and the class it picks is nearly always the label. What the $2\by2$ student learns from
+\teacherTrain\% training accuracy (last epoch, augmented) and the class it picks is nearly always the label. What the $2\by2$ student learns from
 the teacher lies in the probabilities it gives the other classes, not in the correct one.
 
 \subsection{Scope of the evidence}
 
 Most comparisons rest on one seed: \cellsOne\ of the 24 cells, \unitsOne\ of the \unitsN\ unit cells and all family
 networks but the three marked in Table~\ref{tab:families}. The recipe is one, not the best for each network
-\cite{bello_revisiting_2021,wightman_resnet_2021}. The distillation used one $\alpha$ and, over three seeds, one $T$: at seed 42,
-$T=2$ and $T=8$ close \kdTTwoClosed\ and \kdTEightClosed\,pp of the gap against \kdSeedFourClosed\,pp for $T=4$, so neither
-did better at one seed. The teacher was trained with label smoothing, which tends to make worse teachers
+\cite{bello_revisiting_2021,wightman_resnet_2021}. The distillation used one $\alpha$, and one $T$ over three seeds: at seed 42, $T=2$ and
+$T=8$ closed \kdTTwoClosed\ and \kdTEightClosed\,pp of the FP32 gap against \kdSeedFourClosed\,pp for $T=4$, so neither does
+better (in INT8 the three lie within \kdTIntSpread\,pp). The teacher was trained with label smoothing, which tends to make worse teachers
 \cite{muller_labelsmoothing_2019}; another $\alpha$ or teacher may close more of the gap. The images have 64\,px, and the Winograd share counts eligible convolutions, not the cycles of a
 particular engine.
 
@@ -435,7 +438,8 @@ stage and on resolution rather than on larger kernels or $1\by1$ units, and a la
 network keeps an FC classifier.
 
 \section*{Acknowledgment}
-R.~S.~de Souza: CNPq Fellow -- Brazil. Experiments used the PCAD infrastructure (\url{http://pcad.inf.ufrgs.br}).
+R.~S.~de Souza: CNPq Fellow -- Brazil. Some experiments in this work used the PCAD infrastructure, \url{http://pcad.inf.ufrgs.br}, at INF/UFRGS, including nodes funded by FAPERGS (16/2551-0000348-8) and Petrobras
+(TC 5900.0111175.19.9, 2020/00182-5).
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

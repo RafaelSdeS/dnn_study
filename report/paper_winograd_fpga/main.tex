@@ -49,11 +49,12 @@ training (QAT) through a model of the datapath. With the shift of the transforme
 change against FP32 is \medTwo\,pp for $F(2,3)$, \medFour\,pp for $F(4,3)$ and \medSix\,pp for $F(6,3)$, where
 \collapseN\ deep networks fall to chance. Probes at the start of QAT trace the collapse to error compounding through chains
 of $F(6,3)$ convolutions: the activation observers grow with the error until the fixed shift of the transformed input
-zeroes almost every tile, leaving QAT no signal to start from. Exact convolutions in between stop it, and so do the shifts
+zeroes almost every transformed value, leaving QAT no signal to start from. Exact convolutions in between stop it, and so do the shifts
 calibrated for the synthesized circuits, with which the medians are \medFourC\,pp for $F(4,3)$ and \medSixC\,pp for
 $F(6,3)$, and no network collapses. Placement matters too: on ResNet-18, $F(6,3)$ costs \halfGapRes\,pp more in the second
-half of the network than in the first, whose convolutions err less alone and are corrected more by QAT. At 64-px inputs,
-$F(2,3)$ is also the fastest engine on \fastTwo\ of the \nNets\ networks, and $F(6,3)$ on none.
+half of the network than in the first, and a convolution's own error does not predict it. In simulated time at 64-px inputs,
+$F(2,3)$ is the fastest engine on \fastTwo\ of the \nNets\ networks, and $F(6,3)$ on none, because of its higher clock: the
+larger tiles need fewer cycles on most networks.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -73,8 +74,8 @@ decides what the larger tile is worth.
 
 Quantized Winograd has been studied with per-position scales \cite{andri_tapwise_2022}, channel balancing
 \cite{chikin_balancing_2022}, Winograd-aware training \cite{fernandez_winoaware_2020} and low-precision GPU kernels
-\cite{li_lance_2020}, each with its own arithmetic and on a few networks. The accelerator papers of our group report the
-throughput of packed $F(2,3)$, $F(4,3)$ and $F(6,3)$ engines \cite{schmitz_iscas_2027,schmitz_ojcas_2027}, but not what
+\cite{li_lance_2020}, each with its own arithmetic and on a few networks. The accelerator papers of our group describe
+packed $F(2,3)$, $F(4,3)$ and $F(6,3)$ engines and their throughput \cite{schmitz_iscas_2027}, but not what
 their exact arithmetic costs a network once it is retrained for it.
 
 This paper measures that cost. We train \nNets\ CNNs under one recipe, run 50 epochs of QAT through a model of the packed
@@ -167,8 +168,10 @@ without skips \cite{he_resnet_2016,iandola_squeezenet_2016}), a VGG-style networ
 \cite{zagoruyko_wrn_2016}, and GoogLeNet \cite{szegedy_googlenet_2015}. All are trained from scratch on Tiny ImageNet-200
 \cite{le_tiny_2015} ($64\by64$ pixels, 200 classes) under one recipe, whose values a companion study \cite{souza_kernelcost_2026} cites: 500 epochs of
 SGD with momentum 0.9, learning rate 0.01, weight decay $5\by10^{-4}$, batch 128, a cosine schedule, label smoothing 0.1,
-AutoAugment \cite{cubuk_autoaugment_2019}, He initialization \cite{he_delving_2015}, and no early stopping. Accuracy is
-top-1 on the official 10\,000-image validation set, used as test set.
+AutoAugment \cite{cubuk_autoaugment_2019}, He initialization \cite{he_delving_2015}, and no early stopping. Each network is the
+group's accelerator version, in which stride-2 convolutions and stems become stride-1 $3\by3$ convolutions followed by
+pooling, so that the engines can run them; RepVGG-A0 trains with its branches unmerged, and only its stride-1 $3\by3$
+branches run through the datapath. Accuracy is top-1 on the official 10\,000-image validation set, used as test set.
 
 \subsection{QAT through the datapath}
 
@@ -203,8 +206,8 @@ the first half by more than 2\,pp.
 \subsection{Time per image}
 
 \TODO{Group review: throughput model and fmax, to align with \cite{schmitz_iscas_2027}.} The time of each network on each
-engine comes from the cycle counts of the group's bit-exact model of the accelerator \cite{schmitz_iscas_2027} at 64-px
-inputs, at the frequency of the netlist used: \fmaxTwo\,MHz for $F(2,3)$, \fmaxFour\,MHz for $F(4,3)$ and \fmaxSix\,MHz for
+engine comes from the cycle counts of a simulation (Vivado xsim) of the synthesized netlist of the accelerator
+\cite{schmitz_iscas_2027} at 64-px inputs, at the frequency of the netlist used: \fmaxTwo\,MHz for $F(2,3)$, \fmaxFour\,MHz for $F(4,3)$ and \fmaxSix\,MHz for
 $F(6,3)$. We compare the layers all three engines run. Table~\ref{tab:resources} lists what each engine occupies after
 routing: the $F(4,3)$ engine has \dspFour{} DSPs against \dspTwo{} for the other two (\dspExtraFour\% more), so the times
 compare the engines as built, not at an equal DSP budget.
@@ -298,7 +301,7 @@ error it receives to \shrinkOne\ of its value, so its observers stay within \obs
 The compounding disappears when the observers are calibrated on clean activations or at the 99.9th percentile, and when
 $F(6,3)$ runs on every second convolution, where each exact convolution shrinks the error to \shrinkLo--\shrinkHi\ of its
 value and the observers stay within \obsEveryTwo\ times the clean range. None of these changes lifts ResNet-18 or VGG-13
-from chance at epoch 0 (at most \zeroMax\%), but after QAT one-in-two $F(6,3)$ reaches \everyTwoRes\% and \everyTwoVgg\%,
+above near-chance accuracy at epoch 0 (at most \zeroMax\%), but after QAT one-in-two $F(6,3)$ reaches \everyTwoRes\% and \everyTwoVgg\%,
 against \sixRes\% and \sixVgg\% with $F(6,3)$ everywhere and \fpRes\% and \fpVgg\% in FP32 (one seed). With the calibrated
 shifts the signal crosses all three networks already at epoch 0: observers stay within \obsCal\ times the clean range, at
 least \uKeptCal\% of the transformed values survive, and the three networks reach \zeroCalRes\%, \zeroCalVgg\% and
@@ -320,8 +323,8 @@ least alone at the start of QAT (Fig.~\ref{fig:own}).}
 Interleaving exact convolutions prevents the collapse, but one-in-two $F(6,3)$ still costs \everyTwoCostRes\ and
 \everyTwoCostVgg\,pp. The same number of $F(6,3)$ convolutions in sequence at the start of the network costs less: the first
 half (\halfRes\ and \halfVgg\ convolutions) reaches \firstRes\% and \firstVgg\% at seed 42, \firstOverEveryRes\ and
-\firstOverEveryVgg\,pp above one in two (Fig.~\ref{fig:placement}). Half the convolutions in $F(6,3)$, in sequence, thus
-neither collapses nor costs more than interleaving them.
+\firstOverEveryVgg\,pp above one in two (Fig.~\ref{fig:placement}). The first half in $F(6,3)$, in sequence, thus
+neither collapses nor costs more than interleaving.
 
 Position matters on ResNet-18. With $F(6,3)$ on the second half it reaches \lastMeanRes\% over three seeds, \halfGapRes\,pp
 below the first half (\firstMeanRes\%), and it loses at every seed, by \halfGapLoRes\ to \halfGapHiRes\,pp; the second half
@@ -352,15 +355,15 @@ The late convolutions already err more on their own (Fig.~\ref{fig:own}): the me
 512-channel convolutions (up to \ownWorstRes\ and \ownWorstVgg). This does not come from the size of the late maps: with
 inputs upsampled to 128\,px, which doubles every map, the summed own error of the late convolutions changes by only
 \bigMapRes\% and \bigMapVgg\%. The number of channels, from 128 to 512 late against 3 to 128 early, remains a suspect we did
-not isolate. QAT also corrects the late convolutions less: it cuts the median own error by \qatFirstRes\% and \qatFirstVgg\%
-in the first halves, against \qatLastRes\% and \qatLastVgg\% in the second. After QAT, on the first 1000 test images, the
+not isolate. QAT also corrects the late convolutions less: the median cut of each convolution's own error is \qatFirstRes\% and
+\qatFirstVgg\% in the first halves, against \qatLastRes\% and \qatLastVgg\% in the second. After QAT, on the first 1000 test images, the
 second-half arms' weights would reach \afterLastExactRes\% and \afterLastExactVgg\% with every convolution exact, instead of \afterLastRes\% and
 \afterLastVgg\%: the cost of the error left in the second half. In the first half it costs nothing (\afterFirstRes\%
 with $F(6,3)$ against \afterFirstExactRes\% exact, and \afterFirstVgg\% against \afterFirstExactVgg\%). Choosing the convolutions with the
 lowest own error does not help: that half swaps two early convolutions for two late ones and reaches \rankedRes\% and
 \rankedVgg\%, \rankedDiffRes\ and \rankedDiffVgg\,pp from the first half at the same seed (\rankedTwoDiffRes\ and
-\rankedTwoDiffVgg\,pp with $F(2,3)$ elsewhere), short of the 2\,pp it needed. A convolution's error alone does not tell
-which half costs less after QAT.
+\rankedTwoDiffVgg\,pp with $F(2,3)$ elsewhere), short of the 2\,pp it needed, and on VGG-13 with the rest exact it falls more than 2\,pp below the first half (one
+seed). A convolution's error alone does not tell which half costs less after QAT.
 
 \subsection{The shift of the transformed input}
 
@@ -398,14 +401,17 @@ shows that the collapse comes from the shift of $U$ alone.
 
 At 64-px inputs, $F(2,3)$ is the fastest engine on \fastTwo\ of the \nNets\ networks, $F(4,3)$ on \fastFour\ and $F(6,3)$ on
 none (Fig.~\ref{fig:time}); the median time per image is \relFour\ times that of $F(2,3)$ for $F(4,3)$ and \relSix\ for
-$F(6,3)$. Small maps leave many boundary tiles to the larger ones, and the larger engines run at lower frequency. Since
+$F(6,3)$. In cycles the order reverses: $F(4,3)$ needs fewer than $F(2,3)$ on \cycFourFewer\ networks (median
+\cycFour\ times) and $F(6,3)$ on \cycSixFewer\ (\cycSix), despite the boundary tiles of small maps; $F(2,3)$ is faster only
+because its netlist closes at a higher frequency. Since
 $F(6,3)$ also costs more accuracy than $F(2,3)$ on all \sixBelowTwo\ networks, no network gains from it at this input size.
 
 \subsection{Scope of the evidence}
 
 Each network has one seed per arm, except the two $F(6,3)$ halves; the arithmetic is a bit-accurate model of the datapath,
 not the hardware, and covers only the Winograd convolutions; and the time per image comes from cycle counts at 64\,px, where boundary tiles weigh more than at the
-input sizes the circuits were designed for. Every network has $3\by3$ kernels, so the cost of $F(m,2)$ is not measured.
+input sizes the circuits were designed for. The QAT arms run the tile on every stride-1 $3\by3$ convolution, while at
+64\,px the larger engines skip the smallest maps, so accuracy and time are not measured on exactly the same layers. Every network has $3\by3$ kernels, so the cost of $F(m,2)$ is not measured.
 
 \section{Conclusion}
 
@@ -416,10 +422,11 @@ it, and with the calibrated shifts the median change is \medFourC\,pp for $F(4,3
 matters as well: in ResNet-18, early convolutions tolerate $F(6,3)$ better than late ones.
 
 For a designer, the calibration of the shifts is a design decision as important as the tile size, and at small inputs
-$F(2,3)$ is both the most accurate and, on most networks, the fastest of the three engines.
+$F(2,3)$ is both the most accurate and, at the clocks reached, the fastest of the three engines on most networks.
 
 \section*{Acknowledgment}
-R.~S.~de Souza: CNPq Fellow -- Brazil. Experiments used the PCAD infrastructure (\url{http://pcad.inf.ufrgs.br}).
+R.~S.~de Souza: CNPq Fellow -- Brazil. Some experiments in this work used the PCAD infrastructure, \url{http://pcad.inf.ufrgs.br}, at INF/UFRGS, including nodes funded by FAPERGS (16/2551-0000348-8) and Petrobras
+(TC 5900.0111175.19.9, 2020/00182-5).
 \TODO{Group: the other authors' funding.}
 
 \bibliographystyle{IEEEtran}

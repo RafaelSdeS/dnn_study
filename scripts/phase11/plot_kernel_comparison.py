@@ -50,8 +50,9 @@ FIGURES = {  # file: (title, [(panel title, factor filter)], baseline key, basel
     "03_kernel_vgg16.png": (
         "Kernel na VGG16 (13 convs + BatchNorm, stride 1, 5 max-pools 2×2 → mapa 2×2)\n"
         "em cada painel só o kernel das 13 convs muda; treino do zero, barras = seed 42 (pontos = cada seed, onde replicada)",
-        [("GAP (média global\n+ 1 linear)", {**VGG, "head": "gap"}), ("FC sem Dropout", {**VGG, "head": "fc", "dropout": False}),
-         ("FC + Dropout 0,5\n(como na VGG16 original)", {**VGG, "head": "fc", "dropout": True})],
+        [("VGG16 · GAP (média global\n+ 1 linear)", {**VGG, "head": "gap"}),
+         ("VGG16 · FC sem Dropout", {**VGG, "head": "fc", "dropout": False}),
+         ("VGG16 · FC + Dropout 0,5\n(como na VGG16 original)", {**VGG, "head": "fc", "dropout": True})],
         *VGG_BASE, 3),
     "27_large_stem.png": (
         "Conv1 grande + corpo de kernel pequeno (AlexNet de layout 64px, com BatchNorm): a vantagem do 11-5-3-3-3 vem da conv1 11×11?\n"

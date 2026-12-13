@@ -168,6 +168,7 @@ PHRASES = [
     ("p.p.", "pp"),
 ]
 RULES = [  # (regex, replacement), after the phrases: word order and number format
+    (re.compile(r"\bpar (AlexNet|VGG16|ResNet-18)\b"), r"\1 pair"),
     (re.compile(r"mapa final (\d+×\d+)"), r"\1 final map"),
     (re.compile(r"mapa\s(\d+×\d+)"), r"\1 map"),
     (re.compile(r"corpo (\d+×\d+)"), r"\1 body"),

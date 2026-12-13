@@ -249,6 +249,11 @@ def kernel():
     put(("vggFcdThree", f(v("3x3", "fcdrop"))))
     put(("vggFcCost", f(v("3x3", "fc") - v("2x2", "fc"))))
     assert abs(v("2x2", "fcdrop") - v("3x3", "fcdrop")) < band3 and v("3x3", "fc") > v("2x2", "fc")  # FC + Dropout tie; FC alone: 2x2 below
+    # the AlexNet with two convs per stage (BN, one seed) keeps AlexNet's pattern: depth alone does not remove the FC penalty
+    stk = lambda kk, head: m(f"alexnet_k{kk}stacked_stride2_2pool2x2_map8_{head}_bn")  # noqa: E731
+    put(("stackFcCost", f(stk("3x3", "fcdrop") - stk("2x2", "fcdrop"))))
+    put(("stackGapLead", f(stk("2x2", "gap") - stk("3x3", "gap"))))
+    assert min(stk("3x3", "fcdrop") - stk("2x2", "fcdrop"), stk("2x2", "gap") - stk("3x3", "gap")) > alex  # both clear the one-seed band
     res = lambda kk: m(f"resnet18_k{kk}_stride2_1pool3x3_map2_gap_bn")  # noqa: E731
     put(("resTwo", f(res("2x2"))))
     put(("resThree", f(res("3x3"))))
@@ -310,6 +315,11 @@ def kernel():
     put(("fiveCost", f(g["3x3"] - g["5x5"])))
     put(("fiveGap", f(g["5x5"])))
     assert g["3x3"] - g["5x5"] > band3  # 5x5 "lands below"
+    put(("trainGapFive", f(train(k("5x5")), 1)))
+    assert train(k("5x5")) > train(k("3x3")) + 10  # "fits far more of the training set": the 5x5 loss is overfitting
+    put(("fiveFc", f(fc["5x5"])))  # one seed (42)
+    put(("fiveFcOverThree", f(fc["5x5"] - fc["3x3"])))
+    assert fc["5x5"] - fc["3x3"] > alex and abs(fc["5x5"] - fc["11-5-3"]) < alex  # with FC: "above 3x3, level with 11-5-3-3-3"
 
     # D. INT8 (the flag: best FP32 epoch before 80 % of training)
     dq = A.int8 - A.fp32
@@ -323,7 +333,8 @@ def kernel():
     put(("flagIntHi", s(dq[A.early_best].max())))
     put(("flagLastEarly", i(A[A.early_best].best_ep.max() + 1)))  # best_ep counts from 0, the logs and the text from 1
     put(("flagFirstLate", i(A[~A.early_best].best_ep.min() + 1)))
-    both = pd.concat([clean, (R.int8 - R.fp32)[~R.early_best & (R.key != "mobilenetv2")]])
+    std = ~R.early_best & (R.key != "mobilenetv2") & ~R.exp.str.startswith("qat_clip")  # the recipe's QAT only, not the clipped variants
+    both = pd.concat([clean, (R.int8 - R.fp32)[std]])
     put(("intLoAbs", f(-both.min())))
     mnv = sorted(_agree(p) for p in ("pcad/phase_11/phase_11_families/mobilenetv2/results/mobilenetv2_summary.json",
                                      "pcad/phase_12_finetune_pretrained_lr1e3/mobilenetv2/results/mobilenetv2_summary.json",
@@ -556,13 +567,16 @@ def recovery():
     assert skip.d_fp32.abs().max() < alex and (skip.d_fp32 > 0).any() and (skip.d_fp32 < 0).any()  # inside the band, "changes sign"
     sc = fac("conv1: kernel do corpo → 11×11")
     sfive, stwo = sc[~sc.A.str.contains(two_body)], sc[sc.A.str.contains(two_body)]
-    put(("stemFivePos", i((sfive.d_fp32 > 0).sum())))
-    put(("stemFiveN", i(len(sfive))))
+    s2p, s1p = sfive[sfive.A.str.contains("stride2")], sfive[~sfive.A.str.contains("stride2")]
+    assert (s2p.d_fp32 > alex).all() and (s1p.d_fp32.abs() < alex).all()  # "beyond the band only at stride 2"
+    put(("stemFiveSTwoThree", s(s2p[s2p.A.str.contains("k3x3")].d_fp32.iloc[0])))
+    put(("stemFiveSTwoTwo", s(s2p[s2p.A.str.contains("k2x2")].d_fp32.iloc[0])))
     put(("stemTwoMed", s(stwo.d_fp32.median())))
     assert stwo.d_fp32.max() < alex < sfive.d_fp32.max()  # "helps only the five-convolution body"
     grid = set(C.A) | set(C.B)
     assert len(grid) == 24
     put(("cellsOne", i(sum(H[H.key == key].seed.nunique() == 1 for key in grid))))
+    add = {}
     for name, kk in (("Three", "3x3"), ("Two", "2x2")):  # do the two largest gains add up?
         base = g42(h(kk))
         gs, g1 = g42(h(kk, "stacked")) - base, g42(h(kk, "", 1)) - base
@@ -572,6 +586,9 @@ def recovery():
         put((f"add{name}Sum", f(base + gs + g1)))
         put((f"add{name}Meas", f(g42(h(kk, "stacked", 1)))))
         assert g42(h(kk, "stacked", 1)) < base + gs + g1
+        add[kk] = (gs, base + gs + g1, base + gs + g1 - g42(h(kk, "stacked", 1)))  # stacking gain, prediction, combination loss
+    # the text: stacking helps the 2x2 body about twice as much, the prediction already puts it ahead, and it also loses less
+    assert add["2x2"][0] > 1.8 * add["3x3"][0] and add["2x2"][1] > add["3x3"][1] and add["2x2"][2] < add["3x3"][2]
 
     # the body kernel at stride 1, two per stage, at every seed
     by_seed = lambda factor, a: CS[(CS.factor == factor) & (CS.A == a)].sort_values("seed").d_fp32  # noqa: E731
@@ -587,6 +604,7 @@ def recovery():
     s3 = by_seed("corpo: 2 por estágio → + atalho residual", h("3x3", "stacked", 1))
     s2 = by_seed("corpo: 2 por estágio → + atalho residual", h("2x2", "stacked", 1))
     assert len(s3) == len(s2) == 3 and (s3 > 0).all() and (s2 > 0).any() and (s2 < 0).any()
+    assert s3.mean() > band3 > abs(s2.mean())  # the Fire rule (same sign at 3 seeds, mean past the band): resolved on 3x3 only
     put(("skipThreeMean", s(s3.mean())))
     put(("skipThreeLo", s(s3.min())))
     put(("skipThreeHi", s(s3.max())))
@@ -748,6 +766,9 @@ def recovery():
     put(("kdSeedFourClosed", f(t4)))
     put(("kdTTwoClosed", f(tt[2])))
     put(("kdTEightClosed", f(tt[8])))
+    ti = [float(KD.loc[(k, "42")].int8_gap_closed) for k in ("soft", "soft_t2", "soft_t8")]
+    assert max(ti) - min(ti) < 0.8  # INT8: the three T within the band
+    put(("kdTIntSpread", f(max(ti) - min(ti))))
     put(("kdSoftClosedINT", f(closed["int8"])))
     put(("kdSoftLo", f(ss.min())))
     put(("kdSoftHi", f(ss.max())))
@@ -950,6 +971,14 @@ def winograd():
     assert fast.get("f63", 0) == 0  # the text: "F(6,3) on none"
     rel = us.div(us.f23, axis=0)
     put(("relFour", f(rel.f43.median())))
+    # cycles, before the clock: the larger tiles need fewer on most networks, so F(2,3) is fastest only by its higher fmax
+    cyc = T.pivot(index="net", columns="line", values="cycles_common")
+    cr = cyc.div(cyc.f23, axis=0)
+    assert (cr.f43 < 1).sum() > len(cr) / 2 and (cr.f63 < 1).sum() > len(cr) / 2
+    put(("cycFourFewer", i((cr.f43 < 1).sum())))
+    put(("cycSixFewer", i((cr.f63 < 1).sum())))
+    put(("cycFour", f(cr.f43.median())))
+    put(("cycSix", f(cr.f63.median())))
     # the bold of the cost table (\\best in main.tex): F(2,3) loses least with worst-case shifts and is the fastest, F(4,3)
     # loses least with calibrated ones
     assert med.loc["f23"].median_d > max(med.loc["f43"].median_d, med.loc["f63"].median_d)

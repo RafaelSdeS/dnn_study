@@ -71,8 +71,8 @@ How much that restriction costs is not settled. VGG showed that stacked $3\times
 larger kernel with fewer weights~\cite{simonyan_vgg_2015}, while recent designs recover accuracy with very large
 kernels~\cite{liu_convnext_2022,ding_replknet_2022}, through depthwise convolutions, which these engines do not run.
 Comparisons across papers also rarely hold the training recipe fixed, and the recipe alone can reorder
-architectures~\cite{bello_revisiting_2021,wightman_resnet_2021}; our own earlier comparison of AlexNet variants changed several
-factors at once and trained them for different numbers of epochs~\cite{souza_relatorio_2026}.
+architectures~\cite{bello_revisiting_2021}; our own earlier, unpublished comparison of AlexNet variants changed several
+factors at once and trained them for different numbers of epochs.
 
 This paper measures the cost directly. We train \nRuns{} networks on Tiny ImageNet and CIFAR-100 under one recipe, each choice of
 which is cited, and change one factor at a time---the kernels, the first-layer stride, the pooling, the classifier, BatchNorm,
@@ -99,22 +99,22 @@ multipliers: $F(2,2)$ uses 9 instead of 16 ($1.78\times$ fewer), $F(2,3)$ and $F
 36 instead of 144 ($4\times$). Three consequences matter here. The gain has a numerical price that grows with the tile and the
 kernel~\cite{barabasz_error_2020}. At the same output tile a smaller kernel saves less, $F(2,2)$ against $F(2,3)$, while at the
 same $4\times4$ input tile $F(3,2)$ saves as much as $F(2,3)$; $1\times1$ gains nothing. And only dense stride-1 convolutions
-qualify, since a larger stride breaks the unit-step sliding window the algorithm exploits and depthwise convolutions leave the
-products nothing to share.
+qualify, since a larger stride breaks the unit-step sliding window the algorithm exploits and in a depthwise convolution the input
+transform can no longer be shared across output channels, so these engines do not run them.
 
 \subsection{Kernel size in CNN design}
 AlexNet's $11\times11$, stride-4 first layer was sized for $224\times224$ images~\cite{krizhevsky_imagenet_2012}, and
 shrinking it to $7\times7$ with stride 2 already raised its ImageNet accuracy~\cite{zeiler_visualizing_2014}. VGG replaced
 large kernels by stacks of $3\times3$~\cite{simonyan_vgg_2015}, ResNet kept a $7\times7$ stem before $3\times3$
 blocks~\cite{he_resnet_2016}, and MobileNets moved the spatial work to depthwise
-convolutions~\cite{howard_mobilenets_2017,sandler_mobilenetv2_2018}, the route by which ConvNeXt and RepLKNet later brought back $7\times7$ to
+convolutions~\cite{sandler_mobilenetv2_2018}, the route by which ConvNeXt and RepLKNet later brought back $7\times7$ to
 $31\times31$ kernels~\cite{liu_convnext_2022,ding_replknet_2022}. Even-sized kernels have no center, and padding them on one side
 shifts the feature map by half a pixel per layer; symmetric padding removes the shift and lowers the ImageNet top-1 error of a
 half-width ResNet-50 by about 2.5\,pp~\cite{wu_evenkernel_2019}, an effect of the same order as the ones we measure.
 
 \subsection{Comparing architectures}
 A training recipe can account for more of an accuracy gap than the architecture it is credited
-to~\cite{bello_revisiting_2021,wightman_resnet_2021,he_bag_2019}, and comparisons of design spaces fix the recipe for that
+to~\cite{bello_revisiting_2021,he_bag_2019}, and comparisons of design spaces fix the recipe for that
 reason~\cite{radosavovic_designspaces_2019}. The closest precedent in method varied one factor at a time in an AlexNet-derived
 network on 128-px ImageNet---activations, pooling, BatchNorm, the classifier and the learning parameters---in
 FP32~\cite{mishkin_systematic_2017}. Seed variance is itself a first-order source of differences between
@@ -129,9 +129,9 @@ each comparison has to clear.
 Tiny ImageNet~\cite{le_tiny_2015} has $64\times64$ images of 200 classes, 100\,000 for training and 10\,000 in its official
 validation split, which we use as the test set; qualitative conclusions drawn on downsampled ImageNet have held for full-size
 networks~\cite{mishkin_systematic_2017}, and its good hyperparameters resemble those of the full
-dataset~\cite{chrabaszcz_downsampled_2017}. A seeded 90/10 split of the training images only picks each run's best epoch, so the
+dataset~\cite{chrabaszcz_downsampled_2017}. A seeded 90/10 split of the training images, the proportion of ResNet's CIFAR hold-out~\cite{he_resnet_2016}, only picks each run's best epoch, so the
 number we report never comes from the data that selected it~\cite{cawley_overfitting_2010}. CIFAR-100~\cite{krizhevsky_cifar_2009}
-($32\times32$, 100 classes) checks whether the order of the kernels depends on the data; only the data change; even the
+($32\times32$, 100 classes) checks whether the order of the kernels depends on the data; only the data change: even the
 augmentation policy is kept. We report test top-1 accuracy throughout.
 
 Every network goes through the same pipeline: 500 FP32 epochs under the recipe of Table~\ref{tab:recipe}, 50 QAT epochs from the
@@ -151,14 +151,14 @@ that loss to compare networks under one training.
 \toprule
 Optimizer & SGD, momentum 0.9, weight decay $5\times10^{-4}$~\cite{krizhevsky_imagenet_2012,simonyan_vgg_2015} \\
 Rate, batch & 0.01 and 128 for every network~\cite{krizhevsky_imagenet_2012} \\
-Schedule & cosine to zero at the end of the budget~\cite{loshchilov_sgdr_2017,he_bag_2019,li_budgeted_2020}; no warmup, which large batches need~\cite{goyal_largebatch_2017} \\
+Schedule & cosine to zero at the end of the budget~\cite{loshchilov_sgdr_2017,he_bag_2019}; no warmup, which large batches need~\cite{goyal_largebatch_2017} \\
 Loss & cross-entropy, label smoothing 0.1~\cite{szegedy_inception_2016,he_bag_2019} \\
 Length & 500 epochs, no early stopping (ours) \\
 Augmentation & 4-pixel pad and crop, horizontal flip, AutoAugment~\cite{chrabaszcz_downsampled_2017,cubuk_autoaugment_2019} \\
-Initialization & He for convolutions~\cite{he_delving_2015}, $\mathcal{N}(0, 0.01)$ for linear layers~\cite{krizhevsky_imagenet_2012} \\
+Initialization & He for convolutions, which keeps the starting signal from growing with the kernel as a fixed scale would~\cite{he_delving_2015}; $\mathcal{N}(0, 0.01)$ for linear layers~\cite{krizhevsky_imagenet_2012} \\
 FC classifier & Dropout 0.5, removed only in the Dropout pairs~\cite{krizhevsky_imagenet_2012,srivastava_dropout_2014} \\
 Precision & mixed-precision training, FP32 evaluation~\cite{micikevicius_mixed_2018} \\
-QAT & 50 epochs, rate $10^{-4}\!\to\!10^{-6}$ (cosine), BatchNorm live, EMA observers~\cite{jacob_quant_2018,krishnamoorthi_whitepaper_2018,wu_integer_2020,nagel_whitepaper_2021} \\
+QAT & 50 epochs, 1/10 of the FP32 budget, rate $10^{-4}\!\to\!10^{-6}$, 1/100 of the FP32 rate decayed by another 100 (cosine)~\cite{wu_integer_2020}; BN statistics updated~\cite{nagel_whitepaper_2021}; EMA observers~\cite{jacob_quant_2018} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -166,8 +166,12 @@ QAT & 50 epochs, rate $10^{-4}\!\to\!10^{-6}$ (cosine), BatchNorm live, EMA obse
 \subsection{Networks}
 AlexNet is the main network: it has the largest kernels among the classical designs and is simple enough to change one factor
 without touching the rest. Its channels are 64, 192, 384, 256 and 256 except in the width controls below. At $64\times64$ the original geometry---first-layer
-stride 4 and three $3\times3$ max-pools---leaves a $1\times1$ map before the classifier; the \emph{64-px layout} halves the stride
-and uses two $2\times2$ max-pools, leaving $8\times8$. The kernel sets are \mbox{11-5-3-3-3} (the original), all $3\times3$, all $2\times2$,
+stride 4 and three $3\times3$ max-pools, sized for $224\times224$~\cite{krizhevsky_imagenet_2012}---shrinks the maps to 15, 7, 3
+and 1: the last three convolutions run on a $3\times3$ map, which a $3\times3$ kernel already covers, and the classifier receives a
+single position, which the FC classifier's $6\times6$ resize only replicates. The \emph{64-px layout} halves the first-layer stride, as Zeiler and
+Fergus did on ImageNet~\cite{zeiler_visualizing_2014}, and uses two $2\times2$ max-pools, so the maps go 32, 16 and 8 and the
+classifier receives $8\times8$, close to the original's $6\times6$ at 224\,px. The original layout stays as a control
+(Section~\ref{sec:geometry}). The kernel sets are \mbox{11-5-3-3-3} (the original), all $3\times3$, all $2\times2$,
 all $5\times5$, and the \emph{alternating} 3-2-3-2-3. Odd kernels are padded to keep the map size, and every stride-1 $2\times2$
 convolution is padded symmetrically~\cite{wu_evenkernel_2019}, so that only the kernel changes. The classifier is either
 \emph{GAP}, a global average~\cite{lin_nin_2014} followed by one linear layer, or \emph{FC}, the map resized to $6\times6$ and three fully connected
@@ -180,11 +184,26 @@ MobileNetV2~\cite{sandler_mobilenetv2_2018}---also has a twin trained from scrat
 
 Width controls separate the kernel from capacity. We widen the $2\times2$ AlexNet ($1.5\times$ the channels) until it costs what
 the $3\times3$ costs and narrow the $3\times3$ ($0.67\times$) until it costs what the $2\times2$ costs; with GAP, MACs agree within
-2\% and parameters too (\ctrlParamsWide{}M against \ctrlParamsThree{}M, and \ctrlParamsNarrow{}M against \ctrlParamsTwo{}M). The
-same pair with an FC classifier matches only the convolutions' MACs, since the classifier grows with the width. When the final map is
-smaller than $6\times6$, the FC classifier receives replicated copies of the same values, and the weights that multiply only copies
-add nothing to the function; the \emph{effective cost} discounts them (the unadapted AlexNet has \unadaptedParams{}M parameters,
+2\% and parameters too (\ctrlParamsWide{}M against \ctrlParamsThree{}M, and \ctrlParamsNarrow{}M against \ctrlParamsTwo{}M). With
+an FC classifier the same pair matches only the convolutions' cost: the first FC layer grows with the channels of the last
+convolution but not with its kernel, so the widened $2\times2$ carries one $1.5\times$ as large as the $3\times3$'s, and the
+narrowed $3\times3$ one $0.67\times$ as large.
+
+When the final map is smaller than the $6\times6$ the FC classifier expects ($7\times7$ in VGG16), the resize computes those
+positions linearly from fewer values, so its first layer folds exactly into one that reads only the original
+positions~\cite{jacob_quant_2018} and computes the same function with fewer weights. The \emph{effective cost} counts that folded layer (the unadapted AlexNet has \unadaptedParams{}M parameters,
 \unadaptedParamsEff{}M of them effective) and is the cost reported in the figures.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.94\textwidth]{phase_11_kernel_size_comparison/11_factorial_matched_pairs.png}
+\caption{Effect of changing one factor at a time (A$\,\to\,$B, all else equal; seed 42, test top-1). Each dot is a pair of networks
+and its value B$-$A, colored by network: most pairs are AlexNet's, a few VGG16's or ResNet-18's; the diamond is the median of the pairs and the bar its 95\% bootstrap interval, absent with two pairs, which are
+then the GAP and the FC network with BN. The INT8 median and interval leave out ringed pairs, whose INT8 includes extra training.
+Hollow dots are within seed noise. On the right, the number of pairs and the median change in MACs (effective cost) and parameters.
+Rows 5--10, on depth and a large first convolution, belong to a companion study on recovering the accuracy of small kernels~\cite{souza_recovery_2026}.}
+\label{fig:pairs}
+\end{figure*}
 
 \subsection{Robustness runs}
 Each robustness run changes one declared thing. The learning rate is halved and doubled for AlexNet with GAP and BN; CIFAR-100
@@ -196,7 +215,7 @@ Activations have 8 bits with one scale per tensor~\cite{jacob_quant_2018}; weigh
 in $[-127,127]$~\cite{krishnamoorthi_whitepaper_2018,wu_integer_2020}. The last layer takes INT8 inputs and weights but returns
 FP32, since no quantized layer reads it; an 8-bit output tied the top score on a large share of the images. INT8 accuracy is measured with
 the qnnpack kernels, which accumulate exactly in 32 bits: the onednn and fbgemm kernels saturate at 16 bits on CPUs without VNNI,
-which cost us points of accuracy before we found it. Every INT8 evaluation is preceded by a check of each layer type against exact
+which lowered INT8 accuracy in our first runs. Every INT8 evaluation is preceded by a check of each layer type against exact
 32-bit arithmetic, and a run fails if the agreement between its QAT and INT8 answers falls below 0.90. This \emph{guard} is not a
 metric of the paper but a check that the conversion worked.
 
@@ -223,6 +242,16 @@ paper are at \url{https://github.com/RafaelSdeS/dnn_study}.
 \section{Experimental Results}
 \label{sec:results}
 
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.86\textwidth]{phase_11_kernel_size_comparison/03_kernel_vgg16.png}
+\caption{VGG16, not AlexNet (13 convolutions, BN, stride 1, five $2\times2$ max-pools, from scratch). In each panel only the kernel
+of the 13 convolutions changes. Bars are seed 42 (solid FP32, light INT8); dots are each seed where replicated; the dashed line is the
+original VGG16 ($3\times3$, FC and Dropout). $2\times2$ loses with GAP and, by less, with FC and no Dropout (one seed); with FC and
+Dropout it ties.}
+\label{fig:vgg}
+\end{figure*}
+
 \subsection{Geometry outweighs the kernel}
 \label{sec:geometry}
 With its original kernels, an FC classifier with Dropout and no BN, AlexNet reaches \unadaptedFP\% on $64\times64$ images. The
@@ -236,15 +265,24 @@ $3\times3$ (median \medAlt{}\,pp) at \macsAlt\% MACs. Only the full swap from \m
 negative in all \nOrigTwo{} pairs, is of the same order as the geometric factors. Every kernel comparison below therefore holds the
 layout fixed.
 
+
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.94\textwidth]{phase_11_kernel_size_comparison/11_factorial_matched_pairs.png}
-\caption{Effect of changing one factor at a time (A$\,\to\,$B, all else equal; seed 42, test top-1). Each dot is a pair of networks
-and its value B$-$A; the diamond is the median of the pairs and the bar its 95\% bootstrap interval, absent with two pairs, which are
-then the GAP and the FC network with BN. The INT8 median and interval leave out ringed pairs, whose INT8 includes extra training.
-Hollow dots are within seed noise. On the right, the number of pairs and the median change in MACs (effective cost) and parameters.
-Rows 5--10, on depth and a large first convolution, belong to a companion study on recovering the accuracy of small kernels~\cite{souza_recovery_2026}.}
-\label{fig:pairs}
+\includegraphics[width=0.94\textwidth]{phase_11_kernel_size_comparison/18_training_curves.png}
+\caption{Training (dashed, with augmentation and Dropout on) and validation (solid) top-1 of the main study at seed 42, one panel
+per classifier and BN setting. With GAP, training stays well below 100\% and rises with capacity, validation does not; with FC and Dropout, every body
+nearly memorizes the training set while validation stays flat. Diamonds mark the best validation epoch, where QAT starts; those
+before epoch 400 are the flagged runs of Sec.~\ref{sec:int8}.}
+\label{fig:curves}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.94\textwidth]{phase_11_kernel_size_comparison/26_kernel_controls.png}
+\caption{Kernel controls in the 64-px AlexNet with GAP and BN. (a) At equal MACs and parameters, $2\times2$ and $3\times3$ tie.
+(b) A larger kernel does not help: $5\times5$ costs more and lands well below $3\times3$. Each dot is one seed (42, 43 or 44), test
+top-1.}
+\label{fig:controls}
 \end{figure*}
 
 \subsection{The cost of the kernel depends on the classifier}
@@ -253,7 +291,7 @@ The medians mix different situations, and Table~\ref{tab:grid} separates the two
 small kernels are nearly free: $3\times3$ is \gapThreeOverOrig{}\,pp above \mbox{11-5-3-3-3} and the alternating 3-2 \gapAltOverThree{}\,pp
 above $3\times3$, while $2\times2$ is \gapTwoBelowThree{}\,pp below $3\times3$ but only \gapTwoBelowOrig{}\,pp below the original
 kernels, with \gapTwoMacsCut\% fewer MACs. All four differences clear the $\pm$\bandMean{}\,pp band of 3-seed means, the smallest
-barely. With FC, Dropout and BN the order follows the kernel size instead: $2\times2$ loses \fcGapTwoThree{}\,pp to $3\times3$ and
+barely. With FC, Dropout and BN the order of the 3-seed sets follows the kernel size instead: $2\times2$ loses \fcGapTwoThree{}\,pp to $3\times3$ and
 \fcGapTwoOrig{}\,pp to \mbox{11-5-3-3-3}, and without BN it also trails (\noBnTwo\% against \noBnOrig\%, 3 seeds).
 
 \begin{table}[!t]
@@ -275,19 +313,23 @@ Kernels & FP32 & MACs & FP32 & MACs \\
 
 That the FC classifier aggravates the cost of $2\times2$ holds for AlexNet, not in general (Fig.~\ref{fig:vgg}). In VGG16 with GAP
 and BN, $2\times2$ costs \vggGapCost{}\,pp (\vggGapTwo\% against \vggGapThree\%, 3 seeds); with FC and Dropout the two tie
-(\vggFcdTwo\% against \vggFcdThree\%, 3 seeds); with FC and no Dropout, $2\times2$ is \vggFcCost{}\,pp below (one seed). In
+(\vggFcdTwo\% against \vggFcdThree\%, 3 seeds); with FC and no Dropout, $2\times2$ is \vggFcCost{}\,pp below (one seed). The AlexNet with two convolutions per stage of the
+companion study~\cite{souza_recovery_2026} keeps the AlexNet pattern: with FC and Dropout $2\times2$ trails $3\times3$ by
+\stackFcCost{}\,pp, with GAP it leads by \stackGapLead{}\,pp (one seed each), so depth alone does not remove the penalty. In
 ResNet-18, which uses GAP and BN, it costs \resCost{}\,pp (\resTwo\% against \resThree\%, 3 seeds). Nor does one block of VGG16
 concentrate the cost: with GAP and BN, $2\times2$ in block 1, 2, 3 or 5 alone stays within the band of 3-seed means, block~4 costs
 \vggBlockFour{}\,pp, just outside it, and the larger loss appears only when all five blocks use $2\times2$.
 
+
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.86\textwidth]{phase_11_kernel_size_comparison/03_kernel_vgg16.png}
-\caption{Kernel in VGG16 (13 convolutions, BN, stride 1, five $2\times2$ max-pools, from scratch). In each panel only the kernel of
-the 13 convolutions changes. Bars are seed 42 (solid FP32, light INT8); dots are each seed where replicated; the dashed line is the
-original VGG16 ($3\times3$, FC and Dropout). $2\times2$ loses with GAP and, by less, with FC and no Dropout (one seed); with FC and
-Dropout it ties.}
-\label{fig:vgg}
+\includegraphics[width=0.94\textwidth]{phase_11_kernel_size_comparison/16_quantization_robustness.png}
+\caption{INT8$-$FP32 of every 64-px network of the main study but the width, $5\times5$ and per-block VGG16 controls, by kernel group (seed 42, test top-1; negative means lost in INT8).
+Without a ring every network stays near zero, whatever its kernel; the high ringed points are QAT training further a network whose
+best FP32 epoch came early. The square marks the unadapted AlexNet. Groups: original is \mbox{11-5-3-3-3}, or 7-3 in ResNet-18; large conv1
+is an $11\times11$ or $7\times7$ first layer with small kernels after it; two per stage includes ResNet-18's deep stem; others are
+compensation networks and MobileNetV2.}
+\label{fig:int8}
 \end{figure*}
 
 \subsection{Kernel or capacity?}
@@ -313,27 +355,25 @@ and BN both networks reach \noDropTrainTwo\% and \noDropTrainThree\% on the trai
 information, $2\times2$ loses \oneMapFc{}\,pp with FC and gains \oneMapGap{}\,pp with GAP, so the loss is not about the spatial
 layout that FC keeps and GAP discards.
 
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.94\textwidth]{phase_11_kernel_size_comparison/18_training_curves.png}
-\caption{Training (dashed, with augmentation and Dropout on) and validation (solid) top-1 of the main study at seed 42, one panel
-per classifier and BN setting. With GAP, training stays near validation and both follow capacity; with FC and Dropout, every body
-nearly memorizes the training set while validation stays flat. Diamonds mark the best validation epoch, where QAT starts; those
-before epoch 400 are the flagged runs of Sec.~\ref{sec:int8}.}
-\label{fig:curves}
-\end{figure*}
 
 In the other direction, larger kernels buy no accuracy with GAP (Fig.~\ref{fig:controls}b): all-$5\times5$ costs
-\fiveMacsRatio$\times$ the MACs of $3\times3$ and lands \fiveCost{}\,pp below it (\fiveGap\%, 3 seeds). With GAP and BN, extra
-cost paid off as width, never as a larger kernel.
+\fiveMacsRatio$\times$ the MACs of $3\times3$ and lands \fiveCost{}\,pp below it (\fiveGap\%, 3 seeds), while it fits
+\trainGapFive\% of the training set against \trainGapThree\%: the larger kernel overfits. The loss belongs to GAP: with FC and
+Dropout, all-$5\times5$ reaches \fiveFc\% (one seed), \fiveFcOverThree{}\,pp above $3\times3$ and level with \mbox{11-5-3-3-3}
+(\fcOrig\%), as the large kernels do with FC (Table~\ref{tab:grid}). With GAP and BN, extra cost paid off
+as width, never as a larger kernel.
+
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.94\textwidth]{phase_11_kernel_size_comparison/26_kernel_controls.png}
-\caption{Kernel controls in the 64-px AlexNet with GAP and BN. (a) At equal MACs and parameters, $2\times2$ and $3\times3$ tie.
-(b) A larger kernel does not help: $5\times5$ costs more and lands well below $3\times3$. Each dot is one seed (42, 43 or 44), test
-top-1.}
-\label{fig:controls}
+\includegraphics[width=0.94\textwidth]{phase_12_robustness/04_kernel_effect_everywhere.png}
+\caption{The kernel effect in each scenario: two networks identical except for the kernel (test top-1 of each dataset, Tiny
+ImageNet unless CIFAR-100 is named; number of seeds in parentheses). The cost of $2\times2$ appears in every row of the first group
+and vanishes in the last, where the MACs are equal ($2\times2$ with $1.5\times$ the channels, or $3\times3$ with $0.67\times$). The
+middle group compares the original kernels (\mbox{11-5-3-3-3} in AlexNet, $7\times7$ stem in ResNet-18) with $3\times3$. Each dot is one
+seed and the diamond the mean; hollow dots are within the seed noise of the scenario, and the ringed ResNet-18 points are INT8
+results inflated by QAT.}
+\label{fig:scenarios}
 \end{figure*}
 
 \subsection{INT8 costs nothing measurable, whatever the kernel}
@@ -344,19 +384,9 @@ Every gain above \intHi{}\,pp comes from one of the \nFlagged{} flagged runs (\f
 effect of quantization: there QAT keeps training, at a low learning rate, a network that had not finished converging. A figure that
 reports INT8 against FP32 without checking convergence will credit quantization with that training.
 
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.94\textwidth]{phase_11_kernel_size_comparison/16_quantization_robustness.png}
-\caption{INT8$-$FP32 of every network of the main study, by kernel group (seed 42, test top-1; negative means lost in INT8).
-Without a ring every network stays near zero, whatever its kernel; the high ringed points are QAT training further a network whose
-best FP32 epoch came early. The square marks the unadapted AlexNet. Groups: original is \mbox{11-5-3-3-3}, or 7-3 in ResNet-18; large conv1
-is an $11\times11$ or $7\times7$ first layer with small kernels after it; two per stage includes ResNet-18's deep stem; others are
-compensation networks and MobileNetV2.}
-\label{fig:int8}
-\end{figure*}
 
 The exception is the pretrained MobileNetV2, of a family known to be harder to
-quantize~\cite{krishnamoorthi_whitepaper_2018,nagel_dfq_2019}. Its three runs fell below the guard, with agreements of \mnvAgreeA, \mnvAgreeB{} and
+quantize~\cite{krishnamoorthi_whitepaper_2018}. Its three runs fell below the guard, with agreements of \mnvAgreeA, \mnvAgreeB{} and
 \mnvAgreeC, and after fine-tuning it loses \mnvLossLow{}\,pp from FP32 to INT8 (rate $10^{-4}$), when no other unflagged run of the
 main study or the robustness runs loses more than \intLoAbs{}\,pp; the same network trained from scratch passes (\mnvScratchAgree) and keeps its accuracy
 (\mnvScratchFP\% to \mnvScratchINT\%). Rerun from the saved weights, the three runs reproduce their INT8 and agreement, so the
@@ -367,6 +397,16 @@ between the rounding of QAT and that of INT8 weighs more and grows along the net
 (\clipAgreeLo{} to \clipAgreeHi) with an INT8 \clipGainLo{} to \clipGainHi{}\,pp above the original runs, while
 the network trained from scratch stays put (\clipScratch\%).
 
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.94\textwidth]{phase_11_kernel_size_comparison/30_winograd_eligible.png}
+\caption{INT8 accuracy against the share of MACs in convolutions a Winograd engine runs (stride 1, $2\times2$ or $3\times3$, no
+groups; seed 42, effective cost). The dashed staircase is the front: the numbered networks, which no other beats on both axes (ringed runs excluded), and the region they dominate below and to the left. The count
+uses the layer geometry only. Besides the networks of the main study, the 224-px inputs and the VGG16 networks with one kernel per
+block are shown in gray.}
+\label{fig:eligible}
+\end{figure*}
+
 \subsection{The cost recurs under other conditions}
 \label{sec:robustness}
 Fig.~\ref{fig:scenarios} repeats the kernel comparisons under each robustness condition; the learning-rate and CIFAR-100 runs use GAP
@@ -376,22 +416,11 @@ kernels by $3\times3$ ties or helps slightly in AlexNet; in ResNet-18 the same s
 single-seed band. At learning rates 0.005 and 0.02, $2\times2$ stays below $3\times3$ by \lrCostLo{} to \lrCostHi{}\,pp, while
 $3\times3$ and \mbox{11-5-3-3-3} stay within the band, and the doubled rate lifts all three networks above their 3-seed means at the
 recipe's rate (by \lrUpLo{} to \lrUpHi{}\,pp), a weak sign that the recipe is not the best for each. On CIFAR-100 the kernels keep
-their Tiny ImageNet order in both families, Kendall's $\tau=+\tauCifar$~\cite{kendall_tau_1938}, a sign of consistency rather
+their Tiny ImageNet order in both families, Kendall's $\tau=+\tauCifar$, a sign of consistency rather
 than proof with four and three networks. Finally, fine-tuning at $10^{-3}$ beats $10^{-4}$ in every pretrained network and lifts
 VGG16 to \ftVgg\%, \ftGainLo{} to \ftGainHi{}\,pp above the same networks trained from scratch at 64\,px; pretrained weights exist
 only for the original kernels, however, so they cannot answer the kernel question.
 
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.94\textwidth]{phase_12_robustness/04_kernel_effect_everywhere.png}
-\caption{The kernel effect in each scenario: two networks identical except for the kernel (test top-1 of each dataset, Tiny
-ImageNet unless CIFAR-100 is named; number of seeds in parentheses). The cost of $2\times2$ appears in every row of the first group
-and vanishes in the last, where the MACs are equal ($2\times2$ with $1.5\times$ the channels, or $3\times3$ with $0.67\times$). The
-middle group compares the original kernels (\mbox{11-5-3-3-3} in AlexNet, $7\times7$ stem in ResNet-18) with $3\times3$. Each dot is one
-seed and the diamond the mean; hollow dots are within the seed noise of the scenario, and the ringed ResNet-18 point is an INT8
-result inflated by QAT.}
-\label{fig:scenarios}
-\end{figure*}
 
 \subsection{What the restriction buys on a Winograd engine}
 \label{sec:winograd}
@@ -409,26 +438,17 @@ kernels~\cite{schmitz_iscas_2027}, the same formula gives about \winoTwoAlt{}M a
 side is a multiple of 3. An engine computes whole tiles, and the eligible maps of this network, $16\times16$ and $8\times8$, need
 grids of $6\times6$ and $3\times3$ tiles of $3\times3$ outputs, which cost exactly the multiplications of $F(2,2)$: the advantage of
 $2\times2$ is \winoRatio$\times$ under either. The bit-exact simulation of the $F(2,3)$ engine at 64-px
-inputs~\cite{souza_packedwino_2026} puts a time on it. The eligible convolutions of the $3\times3$ network take \cyclesThree{}
+inputs~\cite{souza_packedwino_2026} times it. The eligible convolutions of the $3\times3$ network take \cyclesThree{}
 cycles; if a $2\times2$ tile costs the cycles of a $3\times3$ one, as the shared datapath suggests, the $2\times2$ network would
 take about \cyclesTwoEst, \cyclesRatio$\times$ fewer. That is an upper bound on the gain, since what a convolution costs beyond
 its tiles does not shrink, and only a simulation of the $2\times2$ mode would measure it. Neither count includes the transforms
 and their precision, and an engine with $F(m,3)$ alone, without that mode, runs none of the $2\times2$ network. What
 the fixed-point arithmetic of $F(m,3)$ costs in accuracy is the subject of a companion study~\cite{souza_packedwino_2026}.
 
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.94\textwidth]{phase_11_kernel_size_comparison/30_winograd_eligible.png}
-\caption{INT8 accuracy against the share of MACs in convolutions a Winograd engine runs (stride 1, $2\times2$ or $3\times3$, no
-groups; seed 42, effective cost). The dashed line joins the networks no other beats on both axes, ringed runs excluded. The count
-uses the layer geometry only. Besides the networks of the main study, the 224-px inputs and the VGG16 networks with one kernel per
-block are shown in gray.}
-\label{fig:eligible}
-\end{figure*}
 
 \subsection{Scope of the evidence}
 Most comparisons rest on seed 42; the cells that carry the conclusions have three seeds. One recipe serves every network, so a
-network with a better recipe of its own may rank differently~\cite{bello_revisiting_2021,wightman_resnet_2021}. The learning-rate
+network with a better recipe of its own may rank differently~\cite{bello_revisiting_2021}. The learning-rate
 and CIFAR-100 tests use GAP and BN, and the FC penalty was measured in AlexNet only, where the width controls and the training
 accuracy show it is a generalization loss of the kernel without explaining why the $2\times2$ features generalize worse. The data
 are $64\times64$ and $32\times32$; the 224-px inputs are upsampled. The clipped QAT of the pretrained MobileNetV2 has one seed.
@@ -445,8 +465,8 @@ Geometry and BN weigh more than the kernel, and INT8 weighs almost nothing once 
 Winograd engines, large kernels are not needed for accuracy, provided the geometry and the classifier are chosen for it.
 
 \section*{Acknowledgment}
-R.~S.~de Souza: CNPq Fellow -- Brazil. Experiments used the PCAD
-infrastructure (\url{http://pcad.inf.ufrgs.br}).
+R.~S.~de Souza: CNPq Fellow -- Brazil. Some experiments in this work used the PCAD infrastructure, \url{http://pcad.inf.ufrgs.br}, at INF/UFRGS, including nodes funded by FAPERGS (16/2551-0000348-8) and Petrobras
+(TC 5900.0111175.19.9, 2020/00182-5).
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

@@ -32,16 +32,17 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 from configs.loader import load_config
-from ml.plotting import BLUE, GRID, NEUTRAL, RED, TEXT_PRIMARY, apply_report_style
+from ml.plotting import BLUE, GREEN, GRID, NEUTRAL, PURPLE, RED, TEXT_PRIMARY, TEXT_SECONDARY, apply_report_style
 from ml.reporting import holm, mcnemar_p, wilson_ci
 from scripts.phase11.analyze_geometry import (BASE_KEY, BASE_LABEL, EARLY_LABEL, EARLY_SHORT, LAYOUTS, REGIME_LABEL, RESNET_BASE, TABLES,
                                               VGG_BASE, band_for, early_handle, early_ring, noise_bands, pair_band,
                                               reference_handles, reference_lines, savefig)
-from scripts.phase11.design_figures import K4, KCOLOR, KLABEL, cell_label, frame
+from scripts.phase11.design_figures import FLABEL, K4, KCOLOR, KLABEL, cell_label, frame
 
 COMP = "Compensação (profundidade e blocos)"
 PRE = "Pré-treino ImageNet (não → sim)"
 POOL = "Pooling (3 max-pools 3×3 → 2 max-pools 2×2)"
+PAIR_COLOR = {"alexnet": BLUE, "vgg16": GREEN, "resnet18": PURPLE}  # figure 11: a dot's color is its network (2026-12-12)
 A_COLOR, B_COLOR = BLUE, RED  # A and B in every factor figure (report palette, vivid like figures 01-03); the legend names each, never a kernel
 # the factor figures' rows: one family per row, each with its own reference net's line (the families compare to AlexNet)
 FAMILY_ROWS = [("alexnet", (BASE_KEY, BASE_LABEL)), ("família", (BASE_KEY, BASE_LABEL)), ("vgg16", VGG_BASE),
@@ -354,8 +355,9 @@ def fig_matched_pairs(pairs, summary, n_cells):
             yy = y[s.contrast] + np.random.default_rng(0).uniform(-0.18, 0.18, len(v))
             inside = (v.abs() < pairs.loc[v.index, f"band_{m}"]).to_numpy() if f"band_{m}" in pairs else np.zeros(len(v), bool)
             early = pairs.loc[v.index, "early"].to_numpy() & (m == "int8")
-            ax.scatter(v[~inside], yy[~inside], s=16, color=BLUE)
-            ax.scatter(v[inside], yy[inside], s=12, facecolors="none", edgecolors=BLUE, lw=0.9)
+            c = pairs.loc[v.index, "family"].map(lambda f: PAIR_COLOR.get(f, BLUE)).to_numpy()
+            ax.scatter(v[~inside], yy[~inside], s=16, color=c[~inside])
+            ax.scatter(v[inside], yy[inside], s=12, facecolors="none", edgecolors=c[inside], lw=0.9)
             early_ring(ax, v[early], yy[early], s=60)  # the one early-best mark of every scatter figure
             clean = v[~early]
             ax.scatter(clean.median(), y[s.contrast], marker="D", s=50, zorder=3, color=RED)
@@ -372,13 +374,14 @@ def fig_matched_pairs(pairs, summary, n_cells):
         axes[1].text(x, 1.0, head, transform=axes[1].transAxes, ha="right", va="bottom", fontsize=9, weight="bold")
         for s in summary.itertuples():
             axes[1].text(x, y[s.contrast], col(s), transform=axes[1].get_yaxis_transform(), ha="right", va="center", fontsize=9)
-    handles = [Line2D([], [], marker="o", color=BLUE, ls="", ms=5, label="um par de redes"),
-               Line2D([], [], marker="D", color=RED, ls="-", ms=7, label="mediana (barra: IC 95%)")]
+    handles = [Line2D([], [], marker="o", color=c, ls="", ms=5, label=f"par {FLABEL[f]}")
+               for f, c in PAIR_COLOR.items() if f in set(pairs.family)]
+    handles.append(Line2D([], [], marker="D", color=RED, ls="-", ms=7, label="mediana (barra: IC 95%)"))
     if pairs.filter(like="band_").notna().any().any():
-        handles.append(Line2D([], [], marker="o", ls="", ms=5, mfc="none", mec=BLUE, label="dentro do ruído entre seeds"))
+        handles.append(Line2D([], [], marker="o", ls="", ms=5, mfc="none", mec=TEXT_SECONDARY, label="dentro do ruído entre seeds"))
     if pairs.early.any():
         handles.append(early_handle("ring", EARLY_SHORT))
-    fig.legend(handles=handles, loc="outside lower center", ncol=len(handles), fontsize=9)
+    fig.legend(handles=handles, loc="outside lower center", ncol=math.ceil(len(handles) / 2), fontsize=9)
     fig.suptitle("Efeito de trocar um fator de cada vez (A → B, todo o resto igual)\n"
                  f"cada ponto = um par de redes, valor = B − A · seed 42\n"
                  f"contrastes com ≥ {MIN_PAIRS} pares (com 2, sem IC) · INT8: mediana sem os pares com anel", fontsize=11)

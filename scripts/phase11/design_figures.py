@@ -256,7 +256,13 @@ def fig_pareto(df, figs, note, panels, name, question, high_x=False):
                        **(dict(edgecolors="k", lw=1.3) if r.pretrained else dict(edgecolors="white", lw=0.5)))
             if r.early_best and acc == "int8":  # the mark is about the INT8 number
                 early_ring(ax, getattr(r, x), r.int8)
-        ax.step(front[x], front[acc], where="pre" if high_x else "post", color=TEXT_PRIMARY, lw=1, ls="--", zorder=1)
+        # the front's staircase runs on to the axes, so it reads even when the front is a few points in a corner (figure 30)
+        (lo_x, hi_x_lim), lo_y = ax.get_xlim(), ax.get_ylim()[0]
+        fx, fy = list(front[x]), list(front[acc])
+        fx, fy = ([lo_x] + fx + [fx[-1]], [fy[0]] + fy + [lo_y]) if high_x else ([fx[0]] + fx + [hi_x_lim], [lo_y] + fy + [fy[-1]])
+        ax.step(fx, fy, where="pre" if high_x else "post", color=TEXT_PRIMARY, lw=1.3, ls="--", zorder=1)
+        ax.set_xlim(lo_x, hi_x_lim)
+        ax.set_ylim(bottom=lo_y)
         for r in front.itertuples():
             n = num[r.Index]  # odd left, even right: neighbours on the front don't print over each other
             ax.annotate(str(n), (getattr(r, x), getattr(r, acc)), xytext=(-5, 4) if n % 2 else (5, 4),

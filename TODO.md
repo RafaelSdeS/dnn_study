@@ -422,12 +422,19 @@ Each rule is in its log, fixed before any number. Wave 1 ~250–290 GPU-h; then 
 
 - [ ] FC penalty under other lrs and on CIFAR-100: AlexNet FC + Dropout + BN cells in `phase_12_lr_{half,double}` (6) and
   `phase_12_cifar100{,_seed43,_seed44}` (9, `_fcdrop_bn_in32`); PHASE11_LOG "FC penalty under the robustness conditions".
+  CIFAR-100 done 2026-12-12 (recurs: 2x2 4.00 pp under 3x3 with FC, 1.25 with GAP); lr: 2 of 6 in.
+  When the lr runs land, paper_kernel_cost (2026-12-12 review): abstract and Sec. robustness say the GAP cost "recurs" at lr
+  0.005, but 0.70 pp is inside the single-run band (0.79), only lr 0.02 clears it; delete "the FC penalty was not repeated
+  outside the main study" (CIFAR repeats it); setup names the FC cells of the lr / CIFAR runs; contribution (ii) "loss of the
+  kernel itself" -> of the 2x2 body trained under FC; the linear probe after the generalization paragraph; tau and "original ->
+  3x3 ties or helps" are GAP-only; Fig. 4 caption + the EN figures (FIG_LANG=en); scope and conclusion; slides' FC bullet.
 - [x] Why the 2x2 body generalizes worse with FC: `scripts/phase15/probe.py`, a linear probe on the 12 frozen bodies (one PCAD GPU
   job); PHASE15_LOG "2026-12-11". Done 2026-12-11: the deficit is in the body's features (pooled-probe gap 6.10 pp FC-trained
   vs 1.41 GAP-trained, 3/3 seeds); not yet in the article or the papers.
 - [ ] Resolution: `phase_16_resolution_in{64,128}` (Tiny's 200 classes rebuilt from ImageNet, `scripts/phase16/export_imagenet200.py`
   first, a CPU job; 7 nets x 2 sides, seed 42, then 43 / 44); `docs/logs/PHASE16_LOG.md`.
-- [ ] KD at T = 2 / 8: `phase_15_kd_soft_t{2,8}` (4 runs, seed 42); PHASE15_LOG "2026-12-11".
+- [x] KD at T = 2 / 8: `phase_15_kd_soft_t{2,8}` (4 runs, seed 42); PHASE15_LOG "2026-12-11". Done 2026-12-12: gap closed
+  1.99 / 2.02 pp vs T = 4's 2.90 at seed 42, so T = 4 stands, no seeds 43 / 44; in paper_recovery's limitations.
 - [ ] Phase 13's stride-1 two-per-stage 3x3 net on the accelerator: `phase_14_winograd_{f23,f43c,f63c}_k3x3stacked_pack` (3 QATs,
   FP32 copied from `phase_13_hybrids`); PHASE14_LOG "2026-12-11".
 
