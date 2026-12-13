@@ -22,7 +22,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.lines import Line2D
 
-from ml.plotting import TEXT_SECONDARY, apply_report_style
+from ml.plotting import apply_report_style
 from scripts.phase11.analyze_geometry import ROOT, RUNS, load, savefig
 from scripts.phase11.design_figures import KCOLOR, winograd_share
 from scripts.phase13.hybrids import GRID, SEEDS_HANDLE, contrasts_by_seed, int8_note
@@ -100,8 +100,9 @@ def fig_bottleneck_fire(s42, figs, reps=None):
         ax.set_xticks(range(len(UNITS)), [u for _, u in UNITS], fontsize=9)
         ax.set_xlim(-0.6, len(UNITS) - 0.4)
         ax.set_title(nlabel, fontsize=10)
-    axes[0].text(-0.75, -0.09, "MACs por imagem\n(parcela Winograd)", transform=axes[0].get_xaxis_transform(), ha="right",
-                 va="top", fontsize=9, color=TEXT_SECONDARY)
+    for row, k in enumerate((3, 2)):  # one label per row, in its color: a two-line label read as two rows
+        axes[0].text(-0.75, -0.09 - 0.06 * row, f"MACs {k}×{k} (% Winograd)", transform=axes[0].get_xaxis_transform(), ha="right",
+                     va="top", fontsize=9, color=KCOLOR[f"k{k}x{k}"])
     axes[0].set_ylabel("Top-1 FP32 no teste (%)")
     handles = [Line2D([], [], marker="o", color=KCOLOR[f"k{k}x{k}"], lw=1.4, ms=7, label=f"corpo {k}×{k}") for k in (3, 2)]
     handles += ([Line2D([], [], **SEEDS_HANDLE)] if extra else []) + [int8_note(v.loc[v.index.intersection(list(CELLS.values()))])]

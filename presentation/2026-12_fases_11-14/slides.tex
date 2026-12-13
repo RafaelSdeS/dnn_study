@@ -239,13 +239,14 @@
     Escalas calibradas & --- & \medFourC & \medSixC \\
   \end{tabular}
   \end{center}
+  {\small Com o mesmo tile de saída (4\by4 ou 2\by2), o 2\by2 faz só \winoRatioFour--\winoRatio\by\ menos multiplicações que o 3\by3; em MACs, \directRatio\by.}
   \nota{Top-1 no acelerador simulado $-$ FP32 (p.p.): mediana de \nNets\ redes. Escala: quantos bits cada valor transformado perde para caber na largura do circuito. Pior caso: cabe qualquer entrada INT8 (no F(6,3), \suWorstMean\ bits em média); calibradas: escolhidas pelo grupo com os valores de uma VGG16 da ImageNet, perdem menos bits.}
 \end{frame}
 
 \begin{frame}{Com F(6,3) em Tudo, a Rede Cai}
   \centering
   \includegraphics{phase_14_winograd_numerics/02_f63_placement.png}
-  \nota{Escalas de pior caso. Uma conv exata entre as F(6,3) evita a queda.}
+  \nota{Pior caso. Uma conv exata entre as F(6,3) evita a queda; escalas calibradas também.}
 \end{frame}
 
 \renewcommand{\pergunta}{}
@@ -257,7 +258,7 @@
 \begin{frame}{Conclusões}
   \begin{itemize}\setlength{\itemsep}{0.6em}
     \item[\textbf{1.}] \textbf{Quanto se perde?} Com GAP, pouco: o 2\by2 perde \gapTwoBelowOrig\ p.p.\ do original, com \gapTwoMacsCut\,\% menos MACs. Com FC, na AlexNet, \fcGapTwoThree\ p.p.\ abaixo do 3\by3: o 2\by2 generaliza pior
-    \item[\textbf{2.}] \textbf{Dá para recuperar?} Sim: o resto da rede pesa mais que o kernel, e uma rede só com 2\by2 chega a \bestPlainFP\,\%, acima da VGG16 (\vggFP\,\%), com \paramsRatio\by\ menos parâmetros. Com FC, destilar de uma 3\by3 recupera mais da metade dessa diferença
+    \item[\textbf{2.}] \textbf{Dá para recuperar?} Sim: o resto da rede pesa mais que o kernel, e uma rede só com 2\by2 chega a \bestPlainFP\,\%, acima da VGG16 (\vggFP\,\%), com \paramsRatio\by\ menos parâmetros (num motor Winograd com tile 4\by4, as mesmas multiplicações). Com FC, destilar de uma 3\by3 recupera mais da metade dessa diferença
     \item[\textbf{3.}] \textbf{A acurácia se mantém no hardware?} INT8 quase não a muda; no acelerador, F(2,3) também não. Tiles maiores precisam de escalas calibradas, e mesmo assim o F(6,3) perde \medSixC\ p.p.
   \end{itemize}
 \end{frame}

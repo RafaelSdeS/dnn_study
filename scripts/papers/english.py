@@ -31,8 +31,6 @@ PHRASES = [
     ("conv1 11×11", "first layer 11×11"),
     ("stride da primeira camada", "first-layer stride"),
     ("seeds 43 e 44 (pontos grandes: 42)", "seeds 43 and 44 (large dots: 42)"),
-    ("MACs por imagem\n(parcela Winograd)", "MACs per image\n(Winograd share)"),
-    ("MACs\npor imagem", "MACs\nper image"),
     ("números: FP32 em cima, INT8 embaixo", "numbers: FP32 above, INT8 below"),
     ("VGG16 3×3 (GAP + BN), referência externa", "VGG16 3×3 (GAP + BN), external reference"),
     ("AlexNet 64 px, kernels próprios 11-5-3-3-3 (GAP + BN)", "64-px AlexNet, its own 11-5-3-3-3 kernels (GAP + BN)"),

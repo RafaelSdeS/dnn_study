@@ -327,7 +327,8 @@ from \stemFcTwo\% to \stemFcStem\% but does not reach the $3\by3$ one (\stemFcTh
 \caption{The 24 networks of the factorial, FP32 test top-1 at seed 42 (single-run band $\pm$\bandAlex\,pp). The stride-1
 panel lies above the stride-2 one, and the $2\by2$ body passes the $3\by3$ one once each stage has two convolutions. The
 dotted line, AlexNet's own kernels, is where the kernel restriction starts; VGG16, trained under the same recipe, is an
-external reference rather than a baseline. Each factor's effect over its matched pairs is in Table~\ref{tab:factors}.}
+external reference rather than a baseline. Under each network, its MACs per image. Each factor's effect over its matched
+pairs is in Table~\ref{tab:factors}.}
 \label{fig:grid}
 \end{figure*}
 
@@ -411,7 +412,7 @@ VGG16: \plainThreeFP\% without skip is below it and \skipThreeFP\% with skip tie
 \caption{Bottleneck and Fire units in place of the convolutions of the stride-1 body without skip, FP32 test top-1 at
 seed 42 (single-run band $\pm$\bandAlex\,pp). The baseline of each unit is the plain convolution, the factorial's network
 with the same kernel and depth. The $3\by3$ Fire network with one unit per stage is the Fire network of
-Table~\ref{tab:families}.}
+Table~\ref{tab:families}. Under each network, its MACs per image and their share in convolutions a Winograd engine runs.}
 \label{fig:units}
 \end{figure*}
 

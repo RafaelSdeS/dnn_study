@@ -130,8 +130,9 @@ def fig_hybrids(s42, figs, reps=None):
                            (axes[1], ALEX_REF, "AlexNet 64 px, kernels próprios 11-5-3-3-3 (GAP + BN)")):
         if ref in v.index:
             ax.text(-0.5, v.loc[ref, "fp32"] + 0.15, label, fontsize=8.5, color=TEXT_SECONDARY, va="bottom")
-    axes[0].text(-0.75, -0.235, "MACs\npor imagem", transform=axes[0].get_xaxis_transform(), ha="right", va="top", fontsize=9,
-                 color=TEXT_SECONDARY)
+    for row, k in enumerate((3, 2)):  # one label per row, in its color: a two-line "MACs / por imagem" read as two rows
+        axes[0].text(-0.75, -0.235 - 0.06 * row, f"MACs {k}×{k}", transform=axes[0].get_xaxis_transform(), ha="right", va="top",
+                     fontsize=9, color=KCOLOR[f"k{k}x{k}"])
     axes[0].set_ylabel("Top-1 FP32 no teste (%)")
     handles = [Line2D([], [], marker="o", color=KCOLOR[f"k{k}x{k}"], lw=1.4, ms=7, label=f"corpo {k}×{k}") for k in (3, 2)]
     handles += ([Line2D([], [], **SEEDS_HANDLE)] if extra else []) + [int8_note(v.loc[v.index.intersection(list(GRID.values()))])]

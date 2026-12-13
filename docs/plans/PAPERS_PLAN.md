@@ -392,10 +392,21 @@ Accuracy: F(2,3), F(4,3) and F(6,3) Across 16 CNNs*.
 
 | Artigo | Pasta | Páginas | Macros | Pendências |
 |---|---|---|---|---|
-| 1. custo do kernel | `report/paper_kernel_cost/` | 10 | 153 | nenhuma |
-| 3. recuperar a perda | `report/paper_recovery/` | 8 | 160 | nenhuma |
+| 1. custo do kernel | `report/paper_kernel_cost/` | 10 | 155 | nenhuma |
+| 3. recuperar a perda | `report/paper_recovery/` | 9 | 164 | nenhuma |
 | 2. Winograd empacotado | `report/paper_winograd_fpga/` | 8 | 169 | 4 `\TODO` para o grupo: ordem dos autores; o aval da descrição do datapath (II-C, já conferida contra o código em 2026-12-07); o modelo de vazão e o fmax (o F(4,3) a 170,9 MHz no netlist calibrado contra 223,9 MHz no ISCAS); o fomento dos outros autores. Confirmar também o título e o estado do OJCAS no `refs.bib` |
 
+- Revisão de conteúdo de 2026-12-13 (45186c9 e a seguinte), sem treino novo. Artigo 3: as multiplicações num motor Winograd
+  (`macros._engine`, só a aritmética dos tiles: a melhor rede 2×2 tem 64 % dos MACs da VGG16, mas 81 / 100 / 110 % das
+  multiplicações com tiles m = 2 / 4 / 6), a definição de cada família, a geometria própria da VGG16 e a primeira camada 11×11 lida
+  como patchify. Artigo 1: a Fig. 6 ganhou os controles de largura com FC (com FC, o 2×2 perde mesmo com os MACs de convolução
+  iguais), a figura da parcela Winograd virou a Tabela III (a vantagem do 2×2 cai de 2,2× em MACs para 1,8× / 1,5× em
+  multiplicações com tiles 2×2 / 4×4; escolha do usuário) e VGG16 / ResNet-18 aparecem na geometria de ImageNet (mapa final 2×2).
+  Artigo 2: as melhores redes do artigo 3 são 2×2 (a gêmea 3×3 as representa), o efeito da posição vale com shifts de pior caso
+  (com os calibrados, F(6,3) em todas as convs passa qualquer metade; `assert` no `macros.py`), o F(2,3) fecha o clock mais alto,
+  coluna de multiplicações por saída. Nas Figs. 3 e 5 do artigo 3, cada fileira de MACs tem o seu rótulo ("MACs 3×3" /
+  "MACs 2×2"): o rótulo de duas linhas era lido como duas grandezas. Os slides ganharam as mesmas ressalvas. Corte de páginas:
+  só com o venue (usuário).
 - Em aberto para o usuário: o e-mail dos autores (os artigos e o ISCAS do grupo usam `rassouza@`, o artigo longo usa
   `rafael.souza@inf.ufrgs.br`).
 - Conferência de 2026-12-07: as macros dos três, refeitas a partir dos dados, saíram iguais às do repositório; os três
