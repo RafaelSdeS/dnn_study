@@ -388,13 +388,13 @@ Accuracy: F(2,3), F(4,3) and F(6,3) Across 16 CNNs*.
 - `pytest tests/test_artigo_trim.py` (o `artigo_kernel` intacto) e o teste novo das figuras em inglês, cada arquivo
   separadamente.
 
-### Estado (2026-12-07): os três rascunhos no GitHub e conferidos
+### Estado (2026-12-13): os três rascunhos no GitHub e conferidos
 
 | Artigo | Pasta | Páginas | Macros | Pendências |
 |---|---|---|---|---|
-| 1. custo do kernel | `report/paper_kernel_cost/` | 9 | 135 | nenhuma |
-| 3. recuperar a perda | `report/paper_recovery/` | 8 | 153 | nenhuma |
-| 2. Winograd empacotado | `report/paper_winograd_fpga/` | 7 | 159 | 4 `\TODO` para o grupo: ordem dos autores; o aval da descrição do datapath (II-C, já conferida contra o código em 2026-12-07); o modelo de vazão e o fmax (o F(4,3) a 170,9 MHz no netlist calibrado contra 223,9 MHz no ISCAS); o fomento dos outros autores. Confirmar também o título e o estado do OJCAS no `refs.bib` |
+| 1. custo do kernel | `report/paper_kernel_cost/` | 10 | 153 | nenhuma |
+| 3. recuperar a perda | `report/paper_recovery/` | 8 | 160 | nenhuma |
+| 2. Winograd empacotado | `report/paper_winograd_fpga/` | 8 | 169 | 4 `\TODO` para o grupo: ordem dos autores; o aval da descrição do datapath (II-C, já conferida contra o código em 2026-12-07); o modelo de vazão e o fmax (o F(4,3) a 170,9 MHz no netlist calibrado contra 223,9 MHz no ISCAS); o fomento dos outros autores. Confirmar também o título e o estado do OJCAS no `refs.bib` |
 
 - Em aberto para o usuário: o e-mail dos autores (os artigos e o ISCAS do grupo usam `rassouza@`, o artigo longo usa
   `rafael.souza@inf.ufrgs.br`).

@@ -372,6 +372,8 @@ def kernel():
     put(("robCostLo", f(min(costs), 1)))
     put(("robCostHi", f(max(costs), 1)))
     assert min(costs) > 0  # "costs ... in every scenario"
+    nb = [alex] * 3 + [band3] * 4 + [bands[("resnet18", True)]["fp32"] / math.sqrt(3)]  # one run, then 3-seed means
+    assert [c > b for c, b in zip(costs, nb)] == [False] + [True] * 7  # "past the seed noise everywhere but at the halved rate"
     cf = lambda kk: rm(f"alexnet_k{kk}_stride2_2pool2x2_map4_fcdrop_bn_in32")  # noqa: E731
     put(("cifarFcCost", f(cf("3x3") - cf("2x2"))))
     # PHASE11_LOG 2026-12-11 rule: on CIFAR-100 the FC penalty recurs and the FC aggravates it, both past the 3-seed-mean band
@@ -379,6 +381,33 @@ def kernel():
     lc = [lr[e]["3x3"] - lr[e]["2x2"] for e in lr]
     put(("lrCostLo", f(min(lc))))
     put(("lrCostHi", f(max(lc))))
+    assert min(lc) == lc[0] < alex < lc[1]  # "by lrCostLo and lrCostHi pp, the first inside the single-run band, the second past it"
+    # the same rule at lr 0.005 / 0.02, one run each: past the single-run band, FP32 and INT8
+    lf = {e: {kk: r(e, k(kk, "fcdrop")) for kk in ("11-5-3", "3x3", "2x2")} for e in lr}
+    for e in lr:
+        for col in ("fp32", "int8"):
+            fcc = r(e, k("3x3", "fcdrop"), col) - r(e, k("2x2", "fcdrop"), col)
+            assert fcc > alex and fcc - (r(e, k("3x3"), col) - r(e, k("2x2"), col)) > alex, (e, col)
+    lfc = [lf[e]["3x3"] - lf[e]["2x2"] for e in lr]
+    put(("lrFcCostLo", f(min(lfc))))
+    put(("lrFcCostHi", f(max(lfc))))
+    excess = [a - b for a, b in zip(lfc, lc)] + [(cf("3x3") - cf("2x2")) - (ca("3x3") - ca("2x2"))]
+    put(("fcExcessLo", f(min(excess), 1)))
+    put(("fcExcessHi", f(max(excess), 1)))
+    fo = [lf[e]["11-5-3"] - lf[e]["3x3"] for e in lr]
+    # "3x3 stays below the original kernels at both rates, as in the main study; on CIFAR-100 they tie"
+    assert min(fo) > alex and fc["11-5-3"] - fc["3x3"] > band3 and abs(cf("3x3") - cf("11-5-3")) < band3
+    put(("fcOrigLrLo", f(min(fo))))
+    put(("fcOrigLrHi", f(max(fo))))
+    # the linear probe (PHASE15_LOG 2026-12-11): 3x3 - 2x2 of a pooled linear probe on the frozen bodies, 3-seed means
+    pb = pd.read_csv(RES / "phase_15_distillation/probe.csv").query("probe == 'pooled'")
+    pg = pb.pivot_table(index=["trained", "seed"], columns="kernel", values="test_top1")
+    pg = (pg["3x3"] - pg["2x2"]).groupby(level="trained").agg(["mean", "size"])
+    assert (pg["size"] == 3).all()
+    put(("probeFc", f(pg.loc["fcdrop", "mean"])))
+    put(("probeGap", f(pg.loc["gap", "mean"])))
+    # "more than the gap between the whole networks", and the two trainings differ past the band of 3-seed means
+    assert pg.loc["fcdrop", "mean"] > fc["3x3"] - fc["2x2"] and pg.loc["fcdrop", "mean"] - pg.loc["gap", "mean"] > band3
     assert all(abs(lr[e]["3x3"] - lr[e]["11-5-3"]) <= alex for e in lr)
     assert min(g["3x3"] - g["11-5-3"], ca("3x3") - ca("11-5-3")) > -alex  # AlexNet: original -> 3x3 "ties or helps slightly"
     up_ = [lr["lr_double"][kk] - g[kk] for kk in ("11-5-3", "3x3", "2x2")]
@@ -633,6 +662,13 @@ def recovery():
     put(("plainThreeFP", f(m(H, h("3x3", "stacked", 1), n=3))))
     put(("skipThreeFP", f(m(H, h("3x3", "residual", 1), n=3))))
     assert m(H, vgg) - m(H, h("3x3", "stacked", 1)) > band3 and abs(m(H, h("3x3", "residual", 1)) - m(H, vgg)) < band3  # below / ties VGG16
+    # that 3x3 net on the packed datapath (Phase 14's k3x3stacked arms, seed 42): arm - FP32 after QAT
+    K = pd.read_csv(RES / "phase_14_winograd_numerics/k3x3stacked.csv").set_index("variant")
+    assert (K.net == h("3x3", "stacked", 1)).all()
+    put(("packedTwo", s(K.d["f23"])))
+    put(("packedFourC", s(K.d["f43c"])))
+    put(("packedSixC", f(-K.d["f63c"])))
+    assert min(K.d["f23"], K.d["f43c"]) > -alex and -K.d["f63c"] > alex  # "keeps its accuracy ... and loses packedSixC"
     put(("bestShare", f(m(B, best["Plain"], "winograd_pct"), 1)))
 
     # D. Bottleneck and Fire units on the stride-1 body without skip
@@ -816,6 +852,14 @@ def winograd():
     put(("sixMinusFour", s((D.f63c - D.f43c).median(), 1)))
     assert D.f63c.idxmin() == "wrn_28_2_fpga"
     put(("worstSixC", s(D.f63c.min(), 1)))
+    # the companion paper's stride-1 two-per-stage 3x3 net, seed 42, against the two-per-stage AlexNet of the 16
+    # (PHASE14_LOG 2026-12-11 rule: arm - FP32 within 0.8 pp of the twin's = the same cost; otherwise more / less)
+    K = pd.read_csv(W / "k3x3stacked.csv").set_index("variant").d
+    twin = D.loc["alexnet_stacked_fpga"]
+    for v, name in (("f23", "Two"), ("f43c", "FourC"), ("f63c", "SixC")):
+        put((f"strideOne{name}", s(K[v])))
+        put((f"twin{name}", s(twin[v])))
+    assert abs(K.f23 - twin.f23) <= 0.8 and min(K.f43c - twin.f43c, K.f63c - twin.f63c) > 0.8  # "the same, then less"
     t63 = top.f63
     deep = t63[t63 < 1]
     put(("collapseN", i(len(deep))))

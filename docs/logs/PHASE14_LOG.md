@@ -725,3 +725,9 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   reads them into `k3x3stacked.csv`. Expected close to `alexnet_stacked_fpga` (the same two-3x3-per-stage body at stride 2:
   f23 -0.16, f43c -1.07, f63c -6.04 pp). Rule, descriptive: per arm, arm - FP32 within 0.8 pp of the stride-2 twin's = **the
   same cost**; otherwise the stride-1 net costs more / less, reported with its number.
+- 2026-12-13 (result, synced; jobs 844683 / 844716 / 844721, `results/phase_14_winograd_numerics/k3x3stacked.csv`): Phase 13's
+  stride-1 two-per-stage 3x3 net (FP32 58.53, seed 42) after QAT: f23 **58.71 (+0.18)**, f43c **58.72 (+0.19)**, f63c **56.38
+  (-2.15)**, agreement with FP32 0.868 / 0.775 / 0.623. Against `alexnet_stacked_fpga` (-0.16 / -1.07 / -6.04): f23 differs by
+  0.34 pp = **the same cost**; f43c by 1.26 and f63c by 3.89 = **the stride-1 net costs less** with the calibrated larger tiles.
+  In paper_winograd_fpga (a paragraph after the calibrated arms, macros `strideOne*` / `twin*`) and paper_recovery (Sec. best,
+  macros `packed*`, citing the packed-Winograd companion); the 16-net medians do not move.

@@ -48,9 +48,9 @@ all-$2\times2$ AlexNet stays \gapTwoBelowOrig{}\,pp below the original kernels w
 $3\times3$ is capacity: at equal MACs and parameters the two tie (\ctrlSmallTwo\% and \ctrlSmallThree\%, 3 seeds). With a fully
 connected (FC) classifier the $2\times2$ loses \fcGapTwoThree{}\,pp to $3\times3$, still \fcCtrlLo--\fcCtrlHi{}\,pp at equal convolution cost,
 and the loss is one of generalization: both networks fit \fcTrainLo--\fcTrainHi\% of the training set. With GAP the cost of
-$2\times2$ is \gapCostLo--\gapCostHi{}\,pp in AlexNet, VGG16 and ResNet-18, recurs under halved and doubled learning rates and on
-CIFAR-100, and INT8 changes accuracy by a median of \intMedian{}\,pp whatever the kernel; the only large INT8 gains come from
-networks whose FP32 training had not converged.
+$2\times2$ is \gapCostLo--\gapCostHi{}\,pp in AlexNet, VGG16 and ResNet-18 and recurs at a doubled learning rate and on
+CIFAR-100, while the FC loss recurs at halved and doubled rates and on CIFAR-100. INT8 changes accuracy by a median of
+\intMedian{}\,pp whatever the kernel; the only large INT8 gains come from networks whose FP32 training had not converged.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -80,7 +80,8 @@ Dropout and pretraining---in AlexNet, VGG16 and ResNet-18, taking every network 
 Width controls that equalize MACs and parameters separate the kernel from the capacity it carries, and a set of robustness runs
 asks whether the conclusions depend on the learning rate or the data. Our contributions are: (i) a one-factor-at-a-time map
 showing that the geometry of the network outweighs its kernels; (ii) evidence that, with GAP and BatchNorm, the loss of $2\times2$
-against $3\times3$ is one of capacity, while with an FC classifier it is a generalization loss of the kernel itself; (iii) an INT8
+against $3\times3$ is one of capacity, while with an FC classifier it is a generalization loss of the $2\times2$ body trained
+under that classifier, which recurs under other learning rates and on CIFAR-100; (iii) an INT8
 analysis in which QAT costs nothing measurable whatever the kernel, with two pitfalls identified---apparent INT8 gains that are
 extra training, and a pretrained MobileNetV2 whose stretched activation scales fail a conversion check; and (iv) the code, the
 configurations and every run's results, released publicly.
@@ -206,8 +207,9 @@ Rows 5--10, on depth and a large first convolution, belong to a companion study 
 \end{figure*}
 
 \subsection{Robustness runs}
-Each robustness run changes one declared thing. The learning rate is halved and doubled for AlexNet with GAP and BN; CIFAR-100
-repeats the AlexNet and VGG16 kernel comparisons with three seeds; and the pretrained networks are fine-tuned for 100 epochs at rates
+Each robustness run changes one declared thing. The learning rate is halved and doubled for AlexNet with BN and either
+classifier, GAP or FC with Dropout (one seed each); CIFAR-100 repeats the AlexNet kernel comparisons with both classifiers and
+the VGG16 ones with GAP, with three seeds; and the pretrained networks are fine-tuned for 100 epochs at rates
 $10^{-3}$ and $10^{-4}$~\cite{li_finetune_2020}, with a 10-epoch QAT at a hundredth of the rate.
 
 \subsection{INT8 and the conversion guard}
@@ -355,6 +357,13 @@ and BN both networks reach \noDropTrainTwo\% and \noDropTrainThree\% on the trai
 information, $2\times2$ loses \oneMapFc{}\,pp with FC and gains \oneMapGap{}\,pp with GAP, so the loss is not about the spatial
 layout that FC keeps and GAP discards.
 
+A linear probe~\cite{alain_probes_2016} places the loss in the body. A linear classifier trained, without augmentation, on the
+channel averages of each frozen body's last map puts the $2\times2$ body \probeFc{}\,pp behind the $3\times3$ one when both bodies
+were trained with FC, but only \probeGap{}\,pp when both were trained with GAP (3 seeds each). The first gap exceeds the
+\fcGapTwoThree{}\,pp between the whole networks, so the FC classifier does not add the loss: the $2\times2$ body learns worse
+features when it is trained under that classifier. A linear probe sees only what a linear readout can use, however, and on the
+FC-trained bodies it scores well below the networks themselves.
+
 
 In the other direction, larger kernels buy no accuracy with GAP (Fig.~\ref{fig:controls}b): all-$5\times5$ costs
 \fiveMacsRatio$\times$ the MACs of $3\times3$ and lands \fiveCost{}\,pp below it (\fiveGap\%, 3 seeds), while it fits
@@ -368,7 +377,8 @@ as width, never as a larger kernel.
 \centering
 \includegraphics[width=0.94\textwidth]{phase_12_robustness/04_kernel_effect_everywhere.png}
 \caption{The kernel effect in each scenario: two networks identical except for the kernel (test top-1 of each dataset, Tiny
-ImageNet unless CIFAR-100 is named; number of seeds in parentheses). The cost of $2\times2$ appears in every row of the first group
+ImageNet unless CIFAR-100 is named; number of seeds in parentheses). AlexNet FC has the FC and Dropout classifier; the other AlexNet
+rows have GAP. The cost of $2\times2$ appears in every row of the first group
 and vanishes in the last, where the MACs are equal ($2\times2$ with $1.5\times$ the channels, or $3\times3$ with $0.67\times$). The
 middle group compares the original kernels (\mbox{11-5-3-3-3} in AlexNet, $7\times7$ stem in ResNet-18) with $3\times3$. Each dot is one
 seed and the diamond the mean; hollow dots are within the seed noise of the scenario, and the ringed ResNet-18 points are INT8
@@ -409,15 +419,18 @@ block are shown in gray.}
 
 \subsection{The cost recurs under other conditions}
 \label{sec:robustness}
-Fig.~\ref{fig:scenarios} repeats the kernel comparisons under each robustness condition; the learning-rate and CIFAR-100 runs use GAP
-and BN, so the FC penalty of AlexNet was not repeated outside the main study. Replacing $3\times3$ by $2\times2$ costs
-\robCostLo{} to \robCostHi{}\,pp in FP32 in every scenario and almost nothing when the MACs are equal, and replacing the original
-kernels by $3\times3$ ties or helps slightly in AlexNet; in ResNet-18 the same swap gives \resOrigThree{}\,pp, inside the
-single-seed band. At learning rates 0.005 and 0.02, $2\times2$ stays below $3\times3$ by \lrCostLo{} to \lrCostHi{}\,pp, while
-$3\times3$ and \mbox{11-5-3-3-3} stay within the band, and the doubled rate lifts all three networks above their 3-seed means at the
-recipe's rate (by \lrUpLo{} to \lrUpHi{}\,pp), a weak sign that the recipe is not the best for each. On CIFAR-100 the kernels keep
-their Tiny ImageNet order in both families, Kendall's $\tau=+\tauCifar$, a sign of consistency rather
-than proof with four and three networks. Finally, fine-tuning at $10^{-3}$ beats $10^{-4}$ in every pretrained network and lifts
+Fig.~\ref{fig:scenarios} repeats the kernel comparisons under each robustness condition. With GAP, replacing $3\times3$ by
+$2\times2$ costs \robCostLo{} to \robCostHi{}\,pp in FP32 in every scenario and almost nothing when the MACs are equal, and replacing
+the original kernels by $3\times3$ ties or helps slightly in AlexNet; in ResNet-18 the same swap gives \resOrigThree{}\,pp, inside the
+single-seed band. At learning rates 0.005 and 0.02, $2\times2$ with GAP stays below $3\times3$ by \lrCostLo{} and \lrCostHi{}\,pp,
+the first inside the single-run band of \bandAlex{}\,pp and the second past it, while $3\times3$ and \mbox{11-5-3-3-3} stay within
+the band, and the doubled rate lifts all three networks above their 3-seed means at the recipe's rate (by \lrUpLo{} to
+\lrUpHi{}\,pp), a weak sign that the recipe is not the best for each. With FC and Dropout the penalty of AlexNet recurs under every
+condition and stays larger than with GAP: $2\times2$ is \lrFcCostLo{} to \lrFcCostHi{}\,pp below $3\times3$ at the two learning
+rates (one seed each) and \cifarFcCost{}\,pp below it on CIFAR-100 (3 seeds), \fcExcessLo{} to \fcExcessHi{}\,pp more than with GAP
+under the same condition. With FC, $3\times3$ also stays \fcOrigLrLo{} to \fcOrigLrHi{}\,pp below the original kernels at both
+rates, as in the main study, and ties them on CIFAR-100. On CIFAR-100 the GAP networks keep their Tiny ImageNet order in both
+families, Kendall's $\tau=+\tauCifar$, a sign of consistency rather than proof with four and three networks. Finally, fine-tuning at $10^{-3}$ beats $10^{-4}$ in every pretrained network and lifts
 VGG16 to \ftVgg\%, \ftGainLo{} to \ftGainHi{}\,pp above the same networks trained from scratch at 64\,px; pretrained weights exist
 only for the original kernels, however, so they cannot answer the kernel question.
 
@@ -449,17 +462,19 @@ the fixed-point arithmetic of $F(m,3)$ costs in accuracy is the subject of a com
 \subsection{Scope of the evidence}
 Most comparisons rest on seed 42; the cells that carry the conclusions have three seeds. One recipe serves every network, so a
 network with a better recipe of its own may rank differently~\cite{bello_revisiting_2021}. The learning-rate
-and CIFAR-100 tests use GAP and BN, and the FC penalty was measured in AlexNet only, where the width controls and the training
-accuracy show it is a generalization loss of the kernel without explaining why the $2\times2$ features generalize worse. The data
+runs have one seed each, and the FC penalty was measured in AlexNet only, where the width controls, the training accuracy and the
+linear probe place it in the features of the $2\times2$ body without explaining why that body learns worse features under an FC
+classifier. The data
 are $64\times64$ and $32\times32$; the 224-px inputs are upsampled. The clipped QAT of the pretrained MobileNetV2 has one seed.
 
 \section{Conclusion}
 Restricting the kernel costs little when the rest of the network is chosen well. With GAP and BN, replacing AlexNet's original
 kernels by $3\times3$ costs nothing, an all-$2\times2$ network is \gapTwoBelowOrig{}\,pp below them with \gapTwoMacsCut\% fewer
 MACs, and the gap between $2\times2$ and $3\times3$ is capacity, gone at equal MACs and parameters; a cost of \robCostLo{} to \robCostHi{}\,pp
-recurs in VGG16, ResNet-18, other learning rates and CIFAR-100. With an FC classifier the cost in AlexNet grows to
-\fcGapTwoOrig{}\,pp and belongs to the kernel, a generalization loss that more capacity does not remove; in VGG16 the two kernels
-tie. The cost of the kernel must therefore be read together with the classifier and the network family.
+appears in VGG16, ResNet-18, other learning rates and CIFAR-100, past the seed noise everywhere but at the halved rate. With an FC
+classifier the cost in AlexNet grows to \fcGapTwoOrig{}\,pp, recurs at other learning rates and on CIFAR-100, and lies in the
+features the $2\times2$ body learns under that classifier, a generalization loss that more capacity does not remove; in VGG16 the
+two kernels tie. The cost of the kernel must therefore be read together with the classifier and the network family.
 
 Geometry and BN weigh more than the kernel, and INT8 weighs almost nothing once convergence is checked. For networks meant for
 Winograd engines, large kernels are not needed for accuracy, provided the geometry and the classifier are chosen for it.

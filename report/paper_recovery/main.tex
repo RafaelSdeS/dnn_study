@@ -327,7 +327,10 @@ and \bestPlainMacs M MACs, against \vggParams M and \vggMacs M for VGG16, and \b
 $2\by2$ convolutions. The skip remains unresolved on the $2\by2$ body (mean \skipTwoMean\,pp, its sign changing across
 seeds); on the $3\by3$ body it is positive at all three seeds, \skipThreeMean\,pp on average, beyond the band of 3-seed means,
 though its size ranges from \skipThreeLo\ to \skipThreeHi\,pp. The $3\by3$ networks with two convolutions per stage do not beat
-VGG16: \plainThreeFP\% without skip is below it and \skipThreeFP\% with skip ties it.
+VGG16: \plainThreeFP\% without skip is below it and \skipThreeFP\% with skip ties it. On the packed datapath of an $F(m,3)$
+engine \cite{souza_packedwino_2026}, the one without skip keeps its accuracy after QAT with $F(2,3)$ and with calibrated $F(4,3)$
+(\packedTwo\ and \packedFourC\,pp, one seed) and loses \packedSixC\,pp with calibrated $F(6,3)$; the packed arithmetic of the
+$F(m,2)$ engines that the $2\by2$ networks need was not measured.
 
 \subsection{Bottleneck and Fire units}
 

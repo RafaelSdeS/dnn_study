@@ -274,6 +274,12 @@ does better than with the worst-case shifts at both tile sizes, and none collaps
 \fpRes\% in FP32. The larger tile still costs more: $F(4,3)$ stays above $F(6,3)$ on every network ($F(6,3)$ minus
 $F(4,3)$: median \sixMinusFour\,pp), and $F(2,3)$ above calibrated $F(4,3)$ on \twoOverFourC\ of them.
 
+A companion study recommends for these engines an AlexNet with two $3\by3$ convolutions per stage and a stride-1 first layer
+\cite{souza_recovery_2026}, which is not among the \nNets\ networks. Run through the same arms (one seed), it changes by
+\strideOneTwo\,pp with $F(2,3)$, \strideOneFourC\,pp with calibrated $F(4,3)$ and \strideOneSixC\,pp with calibrated $F(6,3)$,
+against \twinTwo, \twinFourC\ and \twinSixC\,pp for the AlexNet with two convolutions per stage above: the same cost with
+$F(2,3)$, and less with the larger calibrated tiles.
+
 \subsection{Why \texorpdfstring{$F(6,3)$}{F(6,3)} collapses}
 
 \begin{figure*}[!t]

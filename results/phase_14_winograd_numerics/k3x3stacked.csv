@@ -1,0 +1,4 @@
+net,variant,fp32,arm,d,agreement
+alexnet_k3x3stacked_stride1_2pool2x2_map16_gap_bn,f23,58.53,58.71,0.18,0.868
+alexnet_k3x3stacked_stride1_2pool2x2_map16_gap_bn,f43c,58.53,58.72,0.19,0.7746
+alexnet_k3x3stacked_stride1_2pool2x2_map16_gap_bn,f63c,58.53,56.38,-2.15,0.6228

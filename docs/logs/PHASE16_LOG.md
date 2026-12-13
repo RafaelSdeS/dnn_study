@@ -50,3 +50,14 @@ of the export only, not a rule.
 - 2026-12-12: `save(..., icc_profile=None)` (`tests/test_phase16.py` packs JPEGs with a profile). The pixels are byte-identical
   with or without the chunk (Pillow 12.2.0, no colour management on read), so the images and the Design are unchanged; the
   trees were deleted and re-exported, and `~/phase16_chain.sh` restarted on the new export.
+- 2026-12-12 / 13: re-export 844681 done (3 h 56). Smoke 64 px (844741) COMPLETED in 12:40, FP32 -> QAT -> INT8. Smoke 128 px
+  (844740, stride-1 `k3x3stacked_in128`) hit QOS short's 4 h: one FP32 and one QAT epoch ran (QAT epoch 3:38), then it spent
+  >= 3.6 h after QAT (QAT eval, INT8 convert, the qnnpack INT8 val + test evaluation on CPU) and was killed; the same net at 64
+  px took 31 min there (job 834631), so at 128 px that stage is >= 7x, not 4x. The chain stopped on the TIMEOUT.
+  `train.sbatch`'s USR1 trap waits for the child, which only stops at an epoch's end: a wall-clock limit inside the INT8 stage
+  ends as TIMEOUT with no requeue, and a resubmit then only re-evaluates.
+- 2026-12-13 09:22 (user: "coloque todas as runs possíveis para rodar"): the 14 seed-42 runs submitted by hand, not through the
+  chain. 128 px 844789-844795 on `tupi_4090` (QOS normal, 24 h; 5 started at once, 2 wait on the 5-running cap); 64 px
+  844796-844802 on `tupi_4090_short` (QOS short, its own 10-running cap; ~5 h = at most one requeue), then `scontrol update
+  Partition=tupi,beagle MinMemoryNode=16384` (844796 started on beagle). Watch the 128 px stride-1 runs (~21 h+ with the INT8
+  stage): one that times out inside INT8 is resubmitted. Seeds 43 / 44 wait for seed 42 (user).

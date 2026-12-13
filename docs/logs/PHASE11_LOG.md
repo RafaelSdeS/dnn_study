@@ -2785,3 +2785,14 @@ moved only in the run counts (`nRuns` 213 -> 223, `nRunsAll` 404 -> 414).
 2026-12-12 (evening sync): lr_half 2x2 FC in (45.74 / 45.76, job 844518), 2 of 6 FC lr runs; lr 0.005 still lacks its 3x3 FC
 (844517, FP32 epoch 399 at 17:30), lr 0.02 its three (844673 in INT8 eval, 844680 / 844577 at FP32 epochs 64 / 182). Not
 resolved yet. `nRuns` 223 -> 224, `nRunsAll` 414 -> 419 (with Phase 15's four T runs).
+
+2026-12-13, the four lr FC runs in (lr_half 3x3 FC 844517; lr_double 11-5-3 / 3x3 / 2x2 FC 844577 / 844673 / 844680, synced),
+6 of 6 (`results/phase_12_robustness/all_runs.csv`, test top-1, seed 42). 3x3 - 2x2 with FC, FP32 / INT8: lr 0.005 **5.04 /
+4.88** (50.78 / 45.74, 50.64 / 45.76), lr 0.02 **4.94 / 5.04** (50.60 / 45.66, 50.54 / 45.50); with GAP 0.70 / 1.81 and 1.00 /
+0.90; FC - GAP 4.34 / 3.07 and 3.94 / 4.14. All past ±0.8: at both learning rates, as on CIFAR-100, the FC penalty **recurs**
+and **the FC aggravates it**. The rule is resolved in all three scenarios. Side readings, descriptive: with FC, 3x3 stays 1.77 /
+1.75 pp below 11-5-3 at lr 0.005 / 0.02 (FP32; 1.53 in the main study, 3 seeds), and ties it on CIFAR-100 (+0.27); the GAP
+cost at lr 0.005 (0.70) stays inside the single-run band, as the 2026-12-12 review noted. paper_kernel_cost updated as the
+TODO listed (abstract, contribution (ii), setup, Sec. robustness, Fig. 4 caption, scope, conclusion, the linear probe after the
+generalization paragraph with `alain_probes_2016`); macros `lrFcCostLo/Hi`, `fcExcessLo/Hi`, `fcOrigLrLo/Hi`, `probeFc` /
+`probeGap`, each claim asserted. `nRuns` 224 -> 228, `nRunsAll` 419 -> 426 (with Phase 14's three k3x3stacked arms).
