@@ -747,7 +747,7 @@ O custo do kernel se repete. Trocar 3\by3 por 2\by2 custa de 0,7 a 2,4 p.p. em F
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth,trim=0 0 0 48.5,clip]{phase_12_robustness/04_kernel_effect_everywhere.png}
-\caption{O efeito do kernel em cada cenário: duas redes iguais exceto pelo kernel (top-1 no teste de cada conjunto de dados: Tiny ImageNet, salvo onde diz CIFAR-100; entre parênteses, o número de seeds). O custo do 2\by2 aparece em todas as linhas do primeiro grupo e some no último, em que os MACs são iguais (o 2\by2 com 1,5 vez os canais, ou o 3\by3 com 0,67 vez). O grupo do meio compara os kernels originais (11-5-3-3-3 na AlexNet, 7\by7 na ResNet-18) com 3\by3. Um ponto muito à direita no INT8 da ResNet-18, com anel, é um caso de INT8 inflado pelo QAT. Cada ponto é uma seed, e o losango é a média; com no máximo 3 seeds por linha, não há intervalo de confiança, e o ponto vazado fica dentro da variação entre seeds daquele cenário.}
+\caption{O efeito do kernel em cada cenário: duas redes iguais exceto pelo kernel (top-1 no teste de cada conjunto de dados: Tiny ImageNet, salvo onde diz CIFAR-100; entre parênteses, o número de seeds). O custo do 2\by2 aparece em todas as linhas do primeiro grupo e some no último com GAP, em que as convoluções têm os mesmos MACs (o 2\by2 com 1,5 vez os canais, ou o 3\by3 com 0,67 vez); com FC, fica. O grupo do meio compara os kernels originais (11-5-3-3-3 na AlexNet, 7\by7 na ResNet-18) com 3\by3. Um ponto muito à direita no INT8 da ResNet-18, com anel, é um caso de INT8 inflado pelo QAT. Cada ponto é uma seed, e o losango é a média; com no máximo 3 seeds por linha, não há intervalo de confiança, e o ponto vazado fica dentro da variação entre seeds daquele cenário.}
 \label{fig:cenarios}
 \end{figure*}
 
@@ -788,7 +788,7 @@ Os ganhos se somam \textbf{apenas em parte}. Testamos todas as combinações na 
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=\textwidth,trim=0 0 0 61.4,clip]{phase_13_hybrids/01_hybrids.png}
+\includegraphics[width=\textwidth]{phase_13_hybrids/01_hybrids.png}
 \caption{Todas as combinações (AlexNet com GAP e BN, seed 42; variação de um treino: $\pm$0,8 p.p. em FP32). Da esquerda para a direita, em cada grupo, o corpo fica mais profundo. O painel da direita (stride 1, mapa final 16\by16) fica acima do da esquerda (stride 2, mapa final 8\by8), e o azul (2\by2) passa o verde (3\by3) quando há dois kernels por estágio. A linha tracejada é a VGG16 3\by3. Os pontos pequenos são as seeds 43 e 44, onde houver. Sob cada corpo estão os MACs do 3\by3 e, abaixo, os do 2\by2.}
 \label{fig:hibridos}
 \end{figure*}
@@ -830,8 +830,8 @@ Com dois blocos por estágio, o Fire barateia o corpo \textbf{com pouca diferen�
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=\textwidth,trim=0 0 0 61.9,clip]{phase_13_bottleneck_fire/01_bottleneck_fire.png}
-\caption{Blocos Bottleneck e Fire no corpo de stride 1 (AlexNet com GAP e BN, seed 42; variação de um treino: $\pm$0,8 p.p. em FP32). À esquerda, um bloco por estágio; à direita, dois. Círculo cheio: FP32; losango vazio: INT8; os pontos pequenos são as seeds 43 e 44, onde houver. Sob cada bloco estão os MACs do 3\by3 e, abaixo, os do 2\by2; entre parênteses, a parte que um acelerador Winograd executa (a regra da Tabela~\ref{tab:winograd}). A Fire 3\by3 com um bloco por estágio é a Fire do estudo principal.}
+\includegraphics[width=\textwidth]{phase_13_bottleneck_fire/01_bottleneck_fire.png}
+\caption{Blocos Bottleneck e Fire no corpo de stride 1 (AlexNet com GAP e BN, seed 42; variação de um treino: $\pm$0,8 p.p. em FP32). À esquerda, um bloco por estágio; à direita, dois. Só o FP32 aparece (a legenda dá a distância do INT8); os pontos pequenos são as seeds 43 e 44, onde houver. Sob cada bloco estão os MACs do 3\by3 e, abaixo, os do 2\by2; entre parênteses, a parte que um acelerador Winograd executa (a regra da Tabela~\ref{tab:winograd}). A Fire 3\by3 com um bloco por estágio é a Fire do estudo principal.}
 \label{fig:unidades}
 \end{figure*}
 

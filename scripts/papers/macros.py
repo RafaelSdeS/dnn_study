@@ -119,6 +119,13 @@ def _share(layers, macs_eff_m):
     return 100 * sum(mac for _, mac in _eligible(layers)) / (macs_eff_m * 1e6)
 
 
+def _engine(layers, macs_eff_m, m):
+    """Multiplications per image (millions) on a Winograd engine with m x m output tiles: an eligible k x k conv needs
+    (m+k-1)^2 per tile instead of (m k)^2 (Lavin & Gray 2016), every other MAC stays one multiplication.
+    ponytail: the tile arithmetic only; transforms, edge tiles and an engine's cycles are not modelled."""
+    return macs_eff_m - sum(mac * (1 - (m + k - 1) ** 2 / (m * k) ** 2) for k, mac in _eligible(layers)) / 1e6
+
+
 def _train(A, key):
     """Last-epoch training accuracy (augmentation and Dropout on), mean over the key's seeds, from each FP32 log."""
     from scripts.phase11.analyze_geometry import LOG_EPOCH
@@ -472,6 +479,23 @@ def kernel():
 
     assert math.isclose(tiled(k("3x3"), {3: 2}), wino(k("3x3"))) and math.isclose(tiled(k("2x2"), {2: 2}), wino(k("2x2")))
     assert math.isclose(tiled(k("2x2"), {2: 3}), wino(k("2x2")))  # F(3,2) with whole tiles = F(2,2) on these maps
+    # tab:engine: direct MACs, the eligible share and the multiplications with m x m output tiles for both kernels (_engine,
+    # as paper 3); the AlexNets' eligible maps (16, 8) are multiples of 2 and 4, so whole tiles cost exactly that
+    eng = lambda exp, key, t: _engine(_layers(exp, key), m(key, "macs_eff_m"), t)  # noqa: E731
+    for kk in ("3x3", "2x2"):
+        for t in (2, 4):
+            assert math.isclose(tiled(k(kk), {int(kk[0]): t}), eng("kernel_head_bn", k(kk), t))
+    four = eng("kernel_head_bn", k("3x3"), 4) / eng("kernel_head_bn", k("2x2"), 4)
+    assert four < wino(k("3x3")) / wino(k("2x2"))  # the text: the advantage shrinks further with 4x4 tiles
+    put(("winoRatioFour", f(four, 1)))
+    rows = [("AlexNet \\mbox{11-5-3-3-3}", "kernel_head_bn", k("11-5-3")), ("AlexNet $3\\times3$", "kernel_head_bn", k("3x3")),
+            ("AlexNet alternating 3-2", "kernel_head_bn", k("alt3-2")), ("AlexNet $2\\times2$", "kernel_head_bn", k("2x2")),
+            ("VGG16 $3\\times3$", "vgg_kernel_head", "vgg16_k3x3_stride1_5pool2x2_map2_gap_bn"),
+            ("MobileNetV2$^\\dagger$", "families", "mobilenetv2_scratch")]
+    assert all(A[A.key == key].seed.nunique() == (1 if "dagger" in name else 3) for name, _, key in rows)  # the caption's seeds
+    put(("engRows", "\n".join(
+        f"{name} & {f(m(key))} & {i(m(key, 'macs_eff_m'))} & {f(share(exp, key), 1)} & {i(eng(exp, key, 2))} & "
+        f"{i(eng(exp, key, 4))} \\\\" for name, exp, key in rows)))
     # Cycles of the 3x3 net's eligible convs on the group's F(2,3) engine (bit-exact xsim, 64 px; the gate64 copy that
     # scripts/phase14/throughput_64px.py reads), and the 2x2 net's if a tile cost the same in the F(3,2) mode: per conv,
     # cycles * ceil(side / 3)^2 / ceil(side / 2)^2 -- an upper bound on the gain, as a conv's fixed cost does not shrink.
@@ -535,6 +559,7 @@ def recovery():
     band3 = alex / math.sqrt(3)
     put(("bandAlex", f(alex, 1)))
     put(("bandMean", f(band3)))
+    put(("itersK", i(math.ceil(500 * math.ceil(100_000 * 0.9 / 128) / 1000))))  # as kernel()
     two_body = "stacked|residual"
 
     # Fig. 1: the path (scripts/phase13/hybrids.py:PATH), from the unadapted AlexNet to the best hybrid
@@ -659,6 +684,13 @@ def recovery():
     put(("vggMacs", i(m(H, vgg, "macs_eff_m"))))
     put(("paramsRatio", f(acc(m(H, vgg, "params_m")) / acc(m(H, best["Plain"], "params_m")), 1)))  # of the printed values
     put(("macsShare", i(100 * m(H, best["Plain"], "macs_eff_m") / m(H, vgg, "macs_eff_m"))))
+    # the same two on a Winograd engine with m x m output tiles for both kernels: a 2x2 kernel saves less there than a 3x3
+    lay2, layv = _layers("hybrids", best["Plain"], phase="phase_13_"), _layers("vgg_kernel_head", vgg)
+    eng = {t: 100 * _engine(lay2, m(H, best["Plain"], "macs_eff_m"), t) / _engine(layv, m(H, vgg, "macs_eff_m"), t)
+           for t in (2, 4, 6)}
+    assert eng[2] < 100 < eng[6] and abs(eng[4] - 100) < 5, eng  # the text: "about as many multiplications" with 4x4 tiles
+    for name, t in (("Two", 2), ("Four", 4), ("Six", 6)):
+        put((f"engineVgg{name}", i(eng[t])))
     put(("plainThreeFP", f(m(H, h("3x3", "stacked", 1), n=3))))
     put(("skipThreeFP", f(m(H, h("3x3", "residual", 1), n=3))))
     assert m(H, vgg) - m(H, h("3x3", "stacked", 1)) > band3 and abs(m(H, h("3x3", "residual", 1)) - m(H, vgg)) < band3  # below / ties VGG16
@@ -699,6 +731,7 @@ def recovery():
         put((f"fire{name}INT", f(m(B, fire, "int8", n=3))))
         put((f"fire{name}PlainINT", f(m(B, plain, "int8", n=3))))
         put((f"fire{name}DiffINT", s(m(B, fire, "int8") - m(B, plain, "int8"))))
+        assert abs(m(B, fire) - m(B, plain)) < 1  # the conclusion: "within a point of the plain body"
         put((f"fire{name}Cost", i(100 * m(B, fire, "macs_eff_m") / m(B, plain, "macs_eff_m"))))
         put((f"fire{name}Share", f(m(B, fire, "winograd_pct"), 1)))
     bot = lambda kk: twos[(twos.factor == "conv → Bottleneck") & (twos.kernel == kk)].d_fp32.iloc[0]  # noqa: E731
@@ -811,6 +844,7 @@ def recovery():
     put(("kdGapAfter", f(a["fp32_kd_3x3"] - a["fp32_kd_2x2"])))
     put(("kdGapAfterINT", f(a["int8_kd_3x3"] - a["int8_kd_2x2"])))
     put(("kdUnder", f(a["fp32_base_3x3"] - a["fp32_kd_2x2"])))
+    assert m(H, h("2x2"), n=3) > a["fp32_kd_2x2"]  # the text: the 2x2 GAP net without a teacher beats the distilled 2x2 FC one
     put(("kdHardClosed", s(hard.fp32_gap_closed)))
     put(("kdHardLo", s(hs.min())))
     put(("kdHardHi", s(hs.max())))
@@ -945,6 +979,7 @@ def winograd():
         assert (ls_ < fs).all()
         put((f"firstMean{name}", f(fs.mean())))
         put((f"lastMean{name}", f(ls_.mean())))
+        assert top.f63c[net] > fs.mean() > ls_.mean()  # the text: calibrated shifts on every conv beat either worst-case half
         put((f"halfGap{name}", f(fs.mean() - ls_.mean(), 1)))
         if net == R:  # the seed spread only where the halves differ
             assert ls_.max() - ls_.min() > fs.max() - fs.min()  # "the second half also varies more across seeds"

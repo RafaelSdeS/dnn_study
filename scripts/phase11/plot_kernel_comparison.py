@@ -57,7 +57,7 @@ FIGURES = {  # file: (title, [(panel title, factor filter)], baseline key, basel
     "27_large_stem.png": (
         "Conv1 grande + corpo de kernel pequeno (AlexNet de layout 64px, com BatchNorm): a vantagem do 11-5-3-3-3 vem da conv1 11×11?\n"
         + SEEDS_NOTE,
-        [(f"{'GAP' if h == 'gap' else 'FC + Dropout'} · com BN", {**PX64, "head": h, "bn": True, "dropout": h == "fc"})
+        [(f"AlexNet 64 px · {'GAP' if h == 'gap' else 'FC + Dropout'} · com BN", {**PX64, "head": h, "bn": True, "dropout": h == "fc"})
          for h in ("gap", "fc")],
         BASE_KEY, BASE_LABEL, 2, ["k11-5-3", "k11-3", "k3x3", "k11-2", "k2x2"]),
     "28_resnet_kernel_stem.png": (
@@ -127,7 +127,8 @@ def fig_kernel(df, filename, title, panels, base_key, base_label, ncols, kernels
         ax.axis("off")
     for ax in axes[:, 0]:
         ax.set_ylabel("Top-1 (%)")
-    rest = (precision_handles() + ([early_handle("hatch")] if flagged else []) + ([early_handle("ring")] if ringed else [])
+    rest = (precision_handles() + [Line2D([], [], ls="", label="números: FP32 em cima, INT8 embaixo")]  # the two labels over a pair
+            + ([early_handle("hatch")] if flagged else []) + ([early_handle("ring")] if ringed else [])
             + reference_handles(df, base_key, base_label))
     if seeded:
         rest.append(Line2D([], [], marker="o", color="k", ls="", ms=4, label="uma seed (42/43/44)"))

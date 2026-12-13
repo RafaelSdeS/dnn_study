@@ -573,7 +573,7 @@ def fig_curves(df, figs, note, panels=None, kernels=K4, name="18_training_curves
     if panels is None:
         d = grid_cells(df)
         # grid_cells' FC level is the reference nets' head, FC + Dropout (as figure 19 says)
-        panels = [(f"{'GAP' if head == 'gap' else 'FC + Dropout'} · {'com BN' if bn else 'sem BN'}",
+        panels = [(f"AlexNet 64 px · {'GAP' if head == 'gap' else 'FC + Dropout'} · {'com BN' if bn else 'sem BN'}",  # the net, in the figure
                    d[(d["head"] == head) & (d.bn.astype(bool) == bn)]) for head, bn in CURVE_PANELS]
     b = baseline(df) if base else None
     cb = curve(b) if b is not None else None  # the baseline's validation curve, in black in every panel
@@ -801,7 +801,8 @@ def fig_controls(df, figs, note):
     axb.set_xlim(-0.5, 3.5)
     axb.margins(y=0.15)
     line = Line2D([], [], color="k", lw=1.2, label="liga as médias FP32: (a) mesmos MACs, (b) 2×2 → 3×3 → 5×5")
-    fig.legend(handles=SEED_HANDLES + [line] + ([early_handle("ring")] if ringed else []), loc="outside lower center", ncol=2, fontsize=9)
+    fig.legend(handles=SEED_HANDLES + [line] + ([early_handle("ring")] if ringed else []), loc="outside lower center", ncol=2, fontsize=9,
+               title="AlexNet 64 px com GAP + BN", title_fontsize=9)  # the net, in the figure: the English copy drops the suptitle
     fig.suptitle("Controles do kernel: custo de cálculo igual e kernel maior (AlexNet, layout 64px, GAP + BN)\n" + note, fontsize=11)
     savefig(fig, "26_kernel_controls.png", figs)
 

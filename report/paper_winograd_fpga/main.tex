@@ -51,10 +51,11 @@ change against FP32 is \medTwo\,pp for $F(2,3)$, \medFour\,pp for $F(4,3)$ and \
 of $F(6,3)$ convolutions: the activation observers grow with the error until the fixed shift of the transformed input
 zeroes almost every transformed value, leaving QAT no signal to start from. Exact convolutions in between stop it, and so do the shifts
 calibrated for the synthesized circuits, with which the medians are \medFourC\,pp for $F(4,3)$ and \medSixC\,pp for
-$F(6,3)$, and no network collapses. Placement matters too: on ResNet-18, $F(6,3)$ costs \halfGapRes\,pp more in the second
-half of the network than in the first, and a convolution's own error does not predict it. In simulated time at 64-px inputs,
-$F(2,3)$ is the fastest engine on \fastTwo\ of the \nNets\ networks, and $F(6,3)$ on none, because of its higher clock: the
-larger tiles need fewer cycles on most networks.
+$F(6,3)$, and no network collapses. With worst-case shifts placement matters too: on ResNet-18, $F(6,3)$ costs \halfGapRes\,pp
+more in the second half of the network than in the first, and a convolution's own error does not predict it; calibrated
+shifts on every convolution still beat either half. In simulated time at 64-px inputs, $F(2,3)$ is the fastest engine on
+\fastTwo\ of the \nNets\ networks, and $F(6,3)$ on none: the larger tiles need fewer cycles on most networks, but $F(2,3)$
+closes timing at a higher clock (\fmaxTwo\ against \fmaxFour\ and \fmaxSix\,MHz).
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -66,7 +67,8 @@ Winograd convolution, fixed-point arithmetic, quantization-aware training, FPGA,
 Winograd minimal filtering \cite{winograd1980,lavin_gray_2016} computes an $m\by m$ tile of a $3\by3$ convolution with
 $(m+2)^2$ multiplications instead of $9m^2$, a saving that grows with the tile: $2.25\by$ for $F(2,3)$, $4\by$ for $F(4,3)$
 and $5.06\by$ for $F(6,3)$. FPGA accelerators turn that saving into throughput
-\cite{lu_fccm_2017,li_winogen_2024,schmitz_sbcci_2026,schmitz_iscas_2027}. The price is numerical: the transform matrices of
+\cite{lu_fccm_2017,li_winogen_2024,schmitz_sbcci_2026,schmitz_iscas_2027}; some also run $2\by2$ kernels with $F(m,2)$
+\cite{li_winogen_2024,schmitz_iscas_2027}, which this study leaves out. The price is numerical: the transform matrices of
 larger tiles have larger entries, so the transformed values need more bits and the error of the algorithm grows with the
 tile \cite{barabasz_error_2020}. An engine that packs two products into one DSP48E2 \cite{xilinx_wp486_2016,schmitz_iscas_2027} must
 therefore shift the transformed inputs and weights back into fixed widths, and how much of the signal survives that shift
@@ -148,8 +150,8 @@ each position of $M$ is shifted back left by $s_u+s_v-a$, where $a$, common to a
 the inverse transform of $F(6,3)$ applies its power-of-two fractions as truncating shifts. The bias, a rounded
 power-of-two shift and saturation to INT8 (to $[0,127]$ with ReLU) follow. In the \emph{worst-case} arms, $s_u$ is the
 netlists' own bound for the full INT8 input range and the largest growth of the transform, and $s_v$ follows each
-layer's $V$ (its largest $|V|$ at each position), recomputed at every step; since the netlists fix $s_v$ at its worst
-case too, these arms bound their accuracy from above. In the \emph{calibrated} arms, $s_u$, $s_v$ and $a$ are the
+layer's $V$ (its largest $|V|$ at each position), recomputed at every step, so the worst case applies to $s_u$ only; since the netlists fix $s_v$ at its worst case too, the
+accuracy of these arms is an upper bound on that of the netlists' own worst-case shifts. In the \emph{calibrated} arms, $s_u$, $s_v$ and $a$ are the
 constants of the synthesized $F(4,3)$ and $F(6,3)$ netlists, chosen on an ImageNet VGG16 from the largest $|U|$ per
 position on 500 images and the largest $|V|$ over its filters, with a margin in bits set on a validation split.
 
@@ -161,16 +163,16 @@ each tile with the same schedule, so that the arms of a network differ in the ar
 
 \subsection{Networks and training}
 
-The \nNets\ networks have $3\by3$ convolutions: eight AlexNet variants (two with a $3\by3$ body under AlexNet's own layout
-or a fully connected classifier, one with two convolutions per stage, and five with Bottleneck or Fire units, with or
+The \nNets\ networks have $3\by3$ convolutions: eight AlexNet variants (a $3\by3$ one in AlexNet's own layout, a $3\by3$ one
+with a fully connected classifier, one with two convolutions per stage, and five with Bottleneck or Fire units, with or
 without skips \cite{he_resnet_2016,iandola_squeezenet_2016}), a VGG-style network, VGG-13 and VGG16
 \cite{simonyan_vgg_2015}, ResNet-18 \cite{he_resnet_2016}, RepVGG-A0 \cite{ding_repvgg_2021}, WRN-16-4 and WRN-28-2
 \cite{zagoruyko_wrn_2016}, and GoogLeNet \cite{szegedy_googlenet_2015}. All are trained from scratch on Tiny ImageNet-200
-\cite{le_tiny_2015} ($64\by64$ pixels, 200 classes) under one recipe, whose values a companion study \cite{souza_kernelcost_2026} cites: 500 epochs of
-SGD with momentum 0.9, learning rate 0.01, weight decay $5\by10^{-4}$, batch 128, a cosine schedule, label smoothing 0.1,
-AutoAugment \cite{cubuk_autoaugment_2019}, He initialization \cite{he_delving_2015}, and no early stopping. Each network is the
+\cite{le_tiny_2015} ($64\by64$ pixels, 200 classes) under one recipe: 500 epochs of SGD with momentum 0.9, learning rate 0.01, weight decay $5\by10^{-4}$ and batch 128
+\cite{krizhevsky_imagenet_2012,simonyan_vgg_2015}, a cosine schedule \cite{he_bag_2019}, label smoothing 0.1
+\cite{szegedy_inception_2016}, AutoAugment \cite{cubuk_autoaugment_2019}, He initialization \cite{he_delving_2015}, and no early stopping. Each network is the
 group's accelerator version, in which stride-2 convolutions and stems become stride-1 $3\by3$ convolutions followed by
-pooling, so that the engines can run them; RepVGG-A0 trains with its branches unmerged, and only its stride-1 $3\by3$
+pooling, so that the engines can run them (ResNet-18 and VGG16 thus keep their layers but not their ImageNet geometry); RepVGG-A0 trains with its branches unmerged, and only its stride-1 $3\by3$
 branches run through the datapath. Accuracy is top-1 on the official 10\,000-image validation set, used as test set.
 
 \subsection{QAT through the datapath}
@@ -180,7 +182,8 @@ cosine \cite{wu_integer_2020}, with INT8 activations whose observers follow an e
 \cite{jacob_quant_2018}. In an arm, every stride-1 $3\by3$ convolution runs through a bit-accurate model of the packed
 datapath of Section~II-C, with $F(2,3)$, $F(4,3)$ or $F(6,3)$, and the other layers, BatchNorm included, stay in FP32; gradients pass straight through their rounding and shifts \cite{bengio_ste_2013}. Five arms per network
 (the three tiles with worst-case shifts, and $F(4,3)$ and $F(6,3)$ with calibrated ones) make 80 arms; the cost of an arm
-is its test accuracy minus that of the network's FP32 weights.
+is its test accuracy minus that of the network's FP32 weights. That cost also holds INT8 and the 50 extra epochs; since
+$F(2,3)$, which rounds nothing in $V$, moves the median by only \medTwo\,pp, what the larger tiles lose beyond it is their arithmetic's.
 
 \subsection{Probes at the start of QAT}
 
@@ -245,18 +248,19 @@ also continues its training.}
 
 \begin{table}[!t]
 \caption{Arm minus FP32 over the \nNets\ networks (pp): median [minimum, maximum], and time per image relative to
-$F(2,3)$ (median); the best median of each column in bold}
+$F(2,3)$ (median); the best median of each column in bold. Mult./out.: multiplications per output (9 in a direct
+$3\by3$ convolution)}
 \label{tab:cost}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lccc@{}}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-Tile & Worst-case shifts & Calibrated shifts & Time \\
+Tile & Mult./out. & Worst-case shifts & Calibrated shifts & Time \\
 \midrule
-$F(2,3)$ & \best{\medTwo}\ [\minTwo, \maxTwo] & -- & \best{1} \\
-$F(4,3)$ & \medFour\ [\minFour, \maxFour] & \best{\medFourC}\ [\minFourC, \maxFourC] & \relFour \\
-$F(6,3)$ & \medSix\ [\minSix, \maxSix] & \medSixC\ [\minSixC, \maxSixC] & \relSix \\
+$F(2,3)$ & 4 & \best{\medTwo}\ [\minTwo, \maxTwo] & -- & \best{1} \\
+$F(4,3)$ & 2.25 & \medFour\ [\minFour, \maxFour] & \best{\medFourC}\ [\minFourC, \maxFourC] & \relFour \\
+$F(6,3)$ & 1.78 & \medSix\ [\minSix, \maxSix] & \medSixC\ [\minSixC, \maxSixC] & \relSix \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -274,8 +278,9 @@ does better than with the worst-case shifts at both tile sizes, and none collaps
 \fpRes\% in FP32. The larger tile still costs more: $F(4,3)$ stays above $F(6,3)$ on every network ($F(6,3)$ minus
 $F(4,3)$: median \sixMinusFour\,pp), and $F(2,3)$ above calibrated $F(4,3)$ on \twoOverFourC\ of them.
 
-A companion study recommends for these engines an AlexNet with two $3\by3$ convolutions per stage and a stride-1 first layer
-\cite{souza_recovery_2026}, which is not among the \nNets\ networks. Run through the same arms (one seed), it changes by
+A companion study \cite{souza_recovery_2026} finds its best networks in an AlexNet with two convolutions per stage and a
+stride-1 first layer, with $2\by2$ kernels, which these $F(m,3)$ engines do not run; its $3\by3$ twin, not among the \nNets\
+networks, stands in for it here. Run through the same arms (one seed), it changes by
 \strideOneTwo\,pp with $F(2,3)$, \strideOneFourC\,pp with calibrated $F(4,3)$ and \strideOneSixC\,pp with calibrated $F(6,3)$,
 against \twinTwo, \twinFourC\ and \twinSixC\,pp for the AlexNet with two convolutions per stage above: the same cost with
 $F(2,3)$, and less with the larger calibrated tiles.
@@ -336,7 +341,8 @@ Position matters on ResNet-18. With $F(6,3)$ on the second half it reaches \last
 below the first half (\firstMeanRes\%), and it loses at every seed, by \halfGapLoRes\ to \halfGapHiRes\,pp; the second half
 also varies more across seeds (\lastLoRes--\lastHiRes\%, against \firstLoRes--\firstHiRes\%). On VGG-13 the second half
 reaches \lastMeanVgg\% against \firstMeanVgg\%: it loses at every seed, but by \halfGapVgg\,pp on average
-(\halfGapVggSFortyTwo\ at seed 42), under the 2\,pp fixed beforehand. The cost of the second half does not come from the
+(\halfGapVggSFortyTwo\ at seed 42), under the 2\,pp fixed beforehand. These are worst-case shifts: with calibrated ones,
+$F(6,3)$ on every convolution reaches \sixCRes\% and \sixCVgg\%, above either half of either network. The cost of the second half does not come from the
 last stage alone: with $F(6,3)$ only there, the networks reach \lastStageRes\% and \lastStageVgg\%, \lastStageOverRes\ and
 \lastStageOverVgg\,pp above the whole second half at seed 42. The number counts too: one in three (\everyThreeNRes\ and
 \everyThreeNVgg\ convolutions) reaches \everyThreeRes\% and \everyThreeVgg\%, \everyThreeOverRes\ and
@@ -417,7 +423,7 @@ $F(6,3)$ also costs more accuracy than $F(2,3)$ on all \sixBelowTwo\ networks, n
 Each network has one seed per arm, except the two $F(6,3)$ halves; the arithmetic is a bit-accurate model of the datapath,
 not the hardware, and covers only the Winograd convolutions; and the time per image comes from cycle counts at 64\,px, where boundary tiles weigh more than at the
 input sizes the circuits were designed for. The QAT arms run the tile on every stride-1 $3\by3$ convolution, while at
-64\,px the larger engines skip the smallest maps, so accuracy and time are not measured on exactly the same layers. Every network has $3\by3$ kernels, so the cost of $F(m,2)$ is not measured.
+64\,px the larger engines skip the smallest maps, so accuracy and time are not measured on exactly the same layers. Placement was measured with worst-case shifts only. Every network has $3\by3$ kernels, so the cost of $F(m,2)$ is not measured.
 
 \section{Conclusion}
 
@@ -425,7 +431,8 @@ The packed arithmetic of a Winograd engine costs little with $F(2,3)$ and grows 
 $F(6,3)$ breaks deep networks because the error compounds through chains of $F(6,3)$ convolutions until the fixed shift of
 the transformed input zeroes the signal; exact convolutions in between, or shifts calibrated on real activations, prevent
 it, and with the calibrated shifts the median change is \medFourC\,pp for $F(4,3)$ and \medSixC\,pp for $F(6,3)$. Where the large tiles run
-matters as well: in ResNet-18, early convolutions tolerate $F(6,3)$ better than late ones.
+matters as well with worst-case shifts: in ResNet-18, early convolutions tolerate $F(6,3)$ better than late ones, though
+calibrated shifts on every convolution do better than either half.
 
 For a designer, the calibration of the shifts is a design decision as important as the tile size, and at small inputs
 $F(2,3)$ is both the most accurate and, at the clocks reached, the fastest of the three engines on most networks.

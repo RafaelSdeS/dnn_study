@@ -12,7 +12,7 @@ from matplotlib.table import Table
 from matplotlib.text import Text
 
 PAPER_FIGS = {  # name -> paper (kernel cost | recovery | winograd), as in PAPERS_PLAN
-    "11_factorial_matched_pairs.png": "kernel", "26_kernel_controls.png": "kernel", "30_winograd_eligible.png": "kernel",
+    "11_factorial_matched_pairs.png": "kernel", "26_kernel_controls.png": "kernel",
     "03_kernel_vgg16.png": "kernel", "16_quantization_robustness.png": "kernel", "04_kernel_effect_everywhere.png": "kernel",
     "02_caminho.png": "recovery", "01_hybrids.png": "recovery", "01_distillation.png": "recovery",
     "27_large_stem.png": "recovery", "01_bottleneck_fire.png": "recovery", "18_training_curves.png": "kernel",
@@ -23,6 +23,23 @@ PAPER_FIGS = {  # name -> paper (kernel cost | recovery | winograd), as in PAPER
 
 # (Portuguese, English), applied in order as plain substrings: longer phrases first, so a short one never splits them
 PHRASES = [
+    ("AlexNet 64 px com GAP + BN: 24 redes = 2 strides × 2 primeiras camadas × 3 corpos × 2 kernels do corpo",
+     "64-px AlexNet with GAP + BN: 24 networks = 2 strides × 2 first layers × 3 bodies × 2 body kernels"),
+    ("AlexNet 64 px com GAP + BN, primeira camada com stride 1, sem atalho: convs trocadas por blocos Bottleneck ou Fire",
+     "64-px AlexNet with GAP + BN, first-layer stride 1, no skip: convolutions replaced by Bottleneck or Fire units"),
+    ("conv1 = kernel do corpo", "first layer = body kernel"),
+    ("conv1 11×11", "first layer 11×11"),
+    ("stride da primeira camada", "first-layer stride"),
+    ("seeds 43 e 44 (pontos grandes: 42)", "seeds 43 and 44 (large dots: 42)"),
+    ("MACs por imagem\n(parcela Winograd)", "MACs per image\n(Winograd share)"),
+    ("MACs\npor imagem", "MACs\nper image"),
+    ("números: FP32 em cima, INT8 embaixo", "numbers: FP32 above, INT8 below"),
+    ("VGG16 3×3 (GAP + BN), referência externa", "VGG16 3×3 (GAP + BN), external reference"),
+    ("AlexNet 64 px, kernels próprios 11-5-3-3-3 (GAP + BN)", "64-px AlexNet, its own 11-5-3-3-3 kernels (GAP + BN)"),
+    ("AlexNet 64 px com FC + Dropout + BN", "64-px AlexNet with FC + Dropout + BN"),
+    ("AlexNet 64 px com GAP + BN", "64-px AlexNet with GAP + BN"),
+    ("AlexNet 64 px", "64-px AlexNet"),
+    ("conv comum (ref.)", "plain conv (baseline)"),
     ("AlexNet original sem adaptar (mapa 1×1): a referência, a mesma em todos os painéis (só a validação)",
      "unadapted AlexNet (1×1 map): the reference, the same in every panel (validation only)"),
     ("treino: média da época, com aumento de dados (e Dropout ligado no classificador FC)",
@@ -60,7 +77,7 @@ PHRASES = [
     ("(b) kernel maior em todas as convoluções", "(b) larger kernel in every convolution"),
     ("F(6,3) no braço (à direita, top-1 no teste)", "F(6,3) in the arm (right: test top-1)"),
     ("passo · MACs por imagem (custo efetivo)", "step · MACs per image (effective cost)"),
-    ("um bloco por estágio (corpo de 5 convs)", "one block per stage (5-conv body)"),
+    ("um bloco por estágio (corpo de 5 convs)", "one unit per stage (5-conv body)"),
     ("cor = kernel (da 1ª à última conv)", "color = kernel (first to last conv)"),
     ("INT8 − FP32 (p.p.)\nnegativo = perde no INT8", "INT8 − FP32 (pp)\nnegative = lost in INT8"),
     ("Dropout 0 → 0,5 (só classificador FC)", "Dropout 0 → 0.5 (FC classifier only)"),
@@ -74,6 +91,11 @@ PHRASES = [
     ("Classificador FC (+ Dropout) → GAP", "FC classifier (+ Dropout) → GAP"),
     ("calibrado por conv e posição", "calibrated per conv and position"),
     ("escalas calibradas do circuito", "circuit's calibrated scales"),
+    ("shifts de pior caso", "worst-case shifts"),
+    ("mediana calibrada", "calibrated median"),
+    ("AlexNet FinalBottleneckResidual", "AlexNet Bottleneck + skip"),  # paper 3's names for these nets (tab:families)
+    ("AlexNet FinalFireResidual", "AlexNet Fire + skip"),
+    ("AlexNet FireBypass", "AlexNet Fire + bypass"),
     ("aprendido do pior caso", "learned (worst-case start)"),
     ("aprendido do circuito", "learned (circuit start)"),
     ("bits que U desce (su)", "bits U shifts down (su)"),
@@ -126,7 +148,7 @@ PHRASES = [
     ("conv1 profunda", "deep conv1"),
     ("conv1\ngrande", "large\nconv1"),
     ("corpo\nde 5", "5-conv\nbody"),
-    ("dois blocos por estágio", "two blocks per stage"),
+    ("dois blocos por estágio", "two units per stage"),
     ("dois por\nestágio", "two per\nstage"),
     ("2 por\nestágio", "2 per\nstage"),
     ("dois 2×2 por estágio", "two 2×2 per stage"),
@@ -134,6 +156,7 @@ PHRASES = [
     ("dois por estágio", "two per stage"),
     ("2 por estágio", "2 per stage"),
     ("+ atalho", "+ skip"),
+    ("mesmos MACs de convolução", "same convolution MACs"),
     ("mesmos MACs", "same MACs"),
     ("Pré-treino ImageNet", "ImageNet pretraining"),
     ("pré-treino ImageNet", "ImageNet pretraining"),
@@ -168,6 +191,8 @@ PHRASES = [
     ("p.p.", "pp"),
 ]
 RULES = [  # (regex, replacement), after the phrases: word order and number format
+    (re.compile(r"INT8 \(não mostrado\): entre (\S+) e (\S+) pp do FP32 em cada rede"),  # hybrids.int8_note
+     r"INT8 (not shown): \1 to \2 pp from FP32 in every network"),
     (re.compile(r"\bpar (AlexNet|VGG16|ResNet-18)\b"), r"\1 pair"),
     (re.compile(r"mapa final (\d+×\d+)"), r"\1 final map"),
     (re.compile(r"mapa\s(\d+×\d+)"), r"\1 map"),

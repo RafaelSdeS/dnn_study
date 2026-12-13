@@ -151,7 +151,7 @@ CVK = "vgg16_{}_stride1_5pool2x2_map1_gap_bn_in32".format
 AFK = "alexnet_{}_stride2_2pool2x2_map8_fcdrop_bn".format  # FC + Dropout + BN (2026-12-11): does the FC penalty recur?
 CAFK = "alexnet_{}_stride2_2pool2x2_map4_fcdrop_bn_in32".format
 # short labels (2026-11-11: they took half the printed width): Tiny ImageNet unless a row says CIFAR-100, as the caption does
-SMALL, ORIG, SAME = "3×3 → 2×2", "original → 3×3", "3×3 → 2×2, mesmos MACs"
+SMALL, ORIG, SAME = "3×3 → 2×2", "original → 3×3", "3×3 → 2×2, mesmos MACs de convolução"  # with FC the totals differ
 
 
 def everywhere_rows(p11, p12):
@@ -173,8 +173,9 @@ def everywhere_rows(p11, p12):
             rows += fc
         if group == SMALL:
             rows.append((group, "VGG16, CIFAR-100", at("cifar100")(CVK(a)), at("cifar100")(CVK(b))))
-    rows += [(SAME, "2×2, canais ×1,5", tiny(AK("k3x3")), tiny(AK("k2x2") + "_w150")),
-             (SAME, "3×3, canais ×0,67", tiny(AK("k3x3") + "_w67"), tiny(AK("k2x2")))]
+    for h, K in (("", AK), (" FC", AFK)):  # the FC width controls too: the FC loss stays at equal convolution cost
+        rows += [(SAME, f"AlexNet{h}, 2×2 canais ×1,5", tiny(K("k3x3")), tiny(K("k2x2") + "_w150")),
+                 (SAME, f"AlexNet{h}, 3×3 canais ×0,67", tiny(K("k3x3") + "_w67"), tiny(K("k2x2")))]
     return [r for r in rows if len(r[2]) and len(r[3])]
 
 

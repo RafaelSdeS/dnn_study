@@ -4,8 +4,8 @@ add up? A factorial on the 64px GAP + BN AlexNet: body (5 convs / two per stage 
 5 convs or two per stage) are read from its runs as references, never retrained; the 18 others are phase_13_hybrids. Phase
 11's figures and tables never read these runs.
 
-    01_hybrids.png   one panel per conv1 stride; per conv1 the three bodies, 3x3 and 2x2 side by side, FP32 / INT8, seed 42;
-                     a cell's other seeds (43 / 44) as small FP32 dots beside it
+    01_hybrids.png   one panel per conv1 stride; per conv1 the three bodies, 3x3 and 2x2 on the same x, FP32 at seed 42
+                     (INT8's range from it in the legend); a cell's other seeds (43 / 44) as small dots on it
     02_caminho.png   the article's path in one figure: from the unadapted AlexNet to the best hybrid, one factor per step
                      (PATH), FP32 / INT8 averaged over every seed a cell has, MACs under each step
     contrasts.csv    every matched pair of the 24 cells (one factor changed, B - A), seed 42
@@ -23,13 +23,14 @@ import pandas as pd
 from matplotlib.lines import Line2D
 
 from ml.plotting import BLUE, NEUTRAL, TEXT_SECONDARY, apply_report_style
-from scripts.phase11.analyze_geometry import ROOT, RUNS, band_for, early_handle, early_ring, load, noise_bands, savefig
-from scripts.phase11.design_figures import KCOLOR, LIVE_NOTE, frame, legend_kernels
+from scripts.phase11.analyze_geometry import ROOT, RUNS, early_handle, early_ring, load, savefig
+from scripts.phase11.design_figures import KCOLOR
 
 FIGS = ROOT / "results/figures_generated/phase_13_hybrids"
 TABLES = ROOT / "results/phase_13_hybrids"
 BODIES = [("", "corpo\nde 5"), ("stacked", "2 por\nestágio"), ("residual", "2 por\nestágio\n+ atalho")]  # short: \textwidth, 12 ticks
 VGG_REF = "vgg16_k3x3_stride1_5pool2x2_map2_gap_bn"  # the reference line: VGG16 3x3 + BN + GAP, Phase 11
+ALEX_REF = "alexnet_k11-5-3_stride2_2pool2x2_map8_gap_bn"  # the lower line: AlexNet's own kernels, 64-px layout, GAP + BN
 # (cell, what changed to reach it): each step changes one factor of the one before
 PATH = [("alexnet_k11-5-3_stride4_3pool3x3_map1_fcdrop_nobn", "AlexNet original\nsem adaptar"),
         ("alexnet_k11-5-3_stride2_2pool2x2_map8_fcdrop_nobn", "layout\n64 px"),
@@ -79,62 +80,68 @@ def contrasts_by_seed(df, pairs=contrasts):
     return pd.concat([p for p in parts if "factor" in p], ignore_index=True)
 
 
-def fig_hybrids(s42, bands, figs, reps=None):
-    """One panel per conv1 stride; per conv1 (the body's kernel / 11x11) the three bodies left to right, 3x3 and 2x2 side by
-    side (FP32 filled, INT8 hollow), a line through each kernel's FP32 across the bodies, VGG16 3x3 GAP + BN dashed. `reps`: the
-    runs at other seeds, drawn as small FP32 dots beside their cell."""
+GROUP = 3.6  # x offset of the 11x11-conv1 group in each panel of 01_hybrids
+SEEDS_HANDLE = dict(marker="o", color=TEXT_SECONDARY, alpha=0.5, ls="", ms=4, label="seeds 43 e 44 (pontos grandes: 42)")
+
+
+def int8_note(cells):
+    """The cell figures (01_hybrids, bottleneck_fire's) draw FP32 only: this legend line gives INT8's range from it."""
+    d = cells.int8 - cells.fp32
+    return Line2D([], [], ls="", label=f"INT8 (não mostrado): entre {d.min():+.1f} e {d.max():+.1f} p.p. do FP32 em cada rede")
+
+
+def fig_hybrids(s42, figs, reps=None):
+    """One panel per conv1 stride, one group per conv1 (the body's kernel / 11x11), the three bodies left to right; at each
+    body the 3x3 and 2x2 cells on the same x, FP32 at seed 42 (INT8 lies within seed noise of it: a legend line gives the
+    range), a line through each kernel across the bodies, each cell's MACs under it in the kernel's colour, AlexNet's own
+    kernels dotted and VGG16 3x3 dashed, both named on the plot. The legend's title says what the 24 cells are, so the
+    figure reads without its caption. `reps`: the runs at other seeds, small dots on their cell."""
     v = s42.set_index("key")
     extra = {k: g.fp32.tolist() for k, g in reps.groupby("key")} if reps is not None and len(reps) else {}
-    kernels = ((3, -0.14), (2, 0.14))
-    fig, axes = plt.subplots(1, 2, figsize=(8.9, 4.2), sharey=True, layout="constrained")  # printed at \textwidth
-    queued, ringed = 0, False
+    fig, axes = plt.subplots(1, 2, figsize=(8.9, 4.4), sharey=True, layout="constrained")  # printed at \textwidth
     for ax, s in zip(axes, (2, 1)):
-        ticks = []
+        under = ax.get_xaxis_transform()  # x in data, y in axes fraction: the header over each group, the MACs under each tick
         for gi, big in enumerate((False, True)):
-            for bi, (body, blabel) in enumerate(BODIES):
-                x, macs = 3.6 * gi + bi, []
-                for k, dx in kernels:
-                    key = GRID[(k, big, body, s)]
+            for row, k in enumerate((3, 2)):
+                c, pts = KCOLOR[f"k{k}x{k}"], []
+                for bi, (body, _) in enumerate(BODIES):
+                    key, x = GRID[(k, big, body, s)], GROUP * gi + bi
                     if key not in v.index:
-                        queued += 1
                         continue
-                    r, c = v.loc[key], KCOLOR[f"k{k}x{k}"]
-                    ax.scatter(x + dx, r.fp32, s=60, color=c, zorder=3)
-                    ax.scatter(x + dx, r.int8, s=60, marker="D", facecolors="white", edgecolors=c, lw=1.6, zorder=3)
-                    for y in extra.get(key, []):
-                        ax.scatter(x + dx, y, s=18, color=c, alpha=0.5, zorder=2)
-                    if r.early_best:
-                        early_ring(ax, x + dx, r.int8)
-                        ringed = True
-                    macs.append(f"{r.macs_eff_m:.0f}")
-                ticks.append((x, f"{blabel}\n" + ("\n".join(f"{m}M" for m in macs) if macs else "pendente")))
-            for k, dx in kernels:  # each kernel's FP32 across the three bodies
-                pts = [(3.6 * gi + bi + dx, v.loc[GRID[(k, big, body, s)], "fp32"]) for bi, (body, _) in enumerate(BODIES)
-                       if GRID[(k, big, body, s)] in v.index]
-                if len(pts) > 1:
-                    ax.plot(*zip(*pts), color=KCOLOR[f"k{k}x{k}"], lw=1, alpha=0.6, zorder=2)
-            ax.text(3.6 * gi + 1, 1.01, "conv1 11×11" if big else "conv1 = kernel do corpo", transform=ax.get_xaxis_transform(),
+                    pts.append((x, v.loc[key, "fp32"]))
+                    ax.scatter([x] * len(extra.get(key, [])), extra.get(key, []), s=16, color=c, alpha=0.5, lw=0, zorder=2)
+                    ax.text(x, -0.235 - 0.06 * row, f"{v.loc[key, 'macs_eff_m']:.0f}M", transform=under, ha="center", va="top",
+                            fontsize=9, color=c)
+                if pts:
+                    ax.plot(*zip(*pts), color=c, lw=1.4, alpha=0.7, zorder=2)
+                    ax.scatter(*zip(*pts), s=55, color=c, edgecolors="white", lw=0.8, zorder=3)
+            ax.text(GROUP * gi + 1, 1.01, "conv1 11×11" if big else "conv1 = kernel do corpo", transform=under,
                     ha="center", va="bottom", fontsize=9, weight="bold")
-        if VGG_REF in v.index:
-            ax.axhline(v.loc[VGG_REF, "fp32"], color=NEUTRAL, ls="--", lw=1, zorder=1)
-        ax.set_xticks([t for t, _ in ticks])
-        ax.set_xticklabels([t for _, t in ticks], fontsize=9)
-        ax.set_title(f"conv1 stride {s} (mapa final {8 if s == 2 else 16}×{8 if s == 2 else 16})", fontsize=9, pad=18)
-        ax.margins(x=0.06, y=0.12)
-    axes[0].set_ylabel("Top-1 (%)")
-    handles = legend_kernels(["k3x3", "k2x2"]) + [
-        Line2D([], [], marker="o", color=TEXT_SECONDARY, ls="", ms=8, label="FP32"),
-        Line2D([], [], marker="D", mfc="white", mec=TEXT_SECONDARY, ls="", ms=8, label="INT8"),
-        Line2D([], [], color=NEUTRAL, ls="--", label="VGG16 3×3 (GAP + BN)")]
-    if extra:
-        handles.append(Line2D([], [], marker="o", color=TEXT_SECONDARY, alpha=0.5, ls="", ms=4, label="seeds 43 e 44 (FP32)"))
-    fig.legend(handles=handles + ([early_handle("ring")] if ringed else []), loc="outside lower center", ncol=3, fontsize=9)
-    band = band_for(bands, "alexnet", True)["fp32"]
-    fig.suptitle("Híbridos: profundidade, atalho residual, conv1 11×11 e stride 1 somam? (AlexNet, 2 max-pools 2×2, GAP + BN)\n"
-                 "sob cada corpo: MACs por imagem do 3×3 e, abaixo, do 2×2\n" + LIVE_NOTE
-                 + (f" · ruído entre seeds (GAP + BN): ±{band:.1f} p.p. FP32" if pd.notna(band) else "")
-                 + (f"\nainda na fila: {queued} de 24 células" if queued else ""), fontsize=11)
+        ax.axvline(GROUP - 0.8, color=NEUTRAL, lw=0.6, alpha=0.4)  # between the two first layers
+        for ref, ls in ((VGG_REF, "--"), (ALEX_REF, ":")):
+            if ref in v.index:
+                ax.axhline(v.loc[ref, "fp32"], color=NEUTRAL, ls=ls, lw=1.1, zorder=1)
+        ax.set_xticks([GROUP * gi + bi for gi in (0, 1) for bi in range(len(BODIES))], [b for _ in (0, 1) for _, b in BODIES],
+                      fontsize=9)
+        ax.set_xlim(-0.6, GROUP + 2.6)
+        ax.set_title(f"stride da primeira camada {s} (mapa final {8 if s == 2 else 16}×{8 if s == 2 else 16})", fontsize=10, pad=18)
+    # each reference named on the plot, in the panel where the data leave it room
+    for ax, ref, label in ((axes[0], VGG_REF, "VGG16 3×3 (GAP + BN), referência externa"),
+                           (axes[1], ALEX_REF, "AlexNet 64 px, kernels próprios 11-5-3-3-3 (GAP + BN)")):
+        if ref in v.index:
+            ax.text(-0.5, v.loc[ref, "fp32"] + 0.15, label, fontsize=8.5, color=TEXT_SECONDARY, va="bottom")
+    axes[0].text(-0.75, -0.235, "MACs\npor imagem", transform=axes[0].get_xaxis_transform(), ha="right", va="top", fontsize=9,
+                 color=TEXT_SECONDARY)
+    axes[0].set_ylabel("Top-1 FP32 no teste (%)")
+    handles = [Line2D([], [], marker="o", color=KCOLOR[f"k{k}x{k}"], lw=1.4, ms=7, label=f"corpo {k}×{k}") for k in (3, 2)]
+    handles += ([Line2D([], [], **SEEDS_HANDLE)] if extra else []) + [int8_note(v.loc[v.index.intersection(list(GRID.values()))])]
+    fig.legend(handles=handles, loc="outside upper center", ncol=len(handles), fontsize=9, handletextpad=0.4, title_fontsize=10,
+               title="AlexNet 64 px com GAP + BN: 24 redes = 2 strides × 2 primeiras camadas × 3 corpos × 2 kernels do corpo")
     savefig(fig, "01_hybrids.png", figs)
+
+
+def seeds(n):
+    return f"{n} seed" + ("s" if n > 1 else "")
 
 
 def fig_path(df, figs):
@@ -159,11 +166,10 @@ def fig_path(df, figs):
                 ha="center", va="bottom", fontsize=9)
     if VGG_REF in m.index:
         ax.axhline(m.loc[VGG_REF, "fp32"], color=NEUTRAL, ls="--", lw=1, zorder=1)
-        ax.text(0, m.loc[VGG_REF, "fp32"] + 0.3, f"VGG16 3×3 (GAP + BN): {m.loc[VGG_REF, 'fp32']:.1f}%", fontsize=9, color=TEXT_SECONDARY,
-                va="bottom")
+        ax.text(0, m.loc[VGG_REF, "fp32"] + 0.3, f"VGG16 3×3 (GAP + BN): {m.loc[VGG_REF, 'fp32']:.1f}% ({seeds(m.loc[VGG_REF, 'n'])})",
+                fontsize=9, color=TEXT_SECONDARY, va="bottom")
     ax.set_xticks(list(xs))
-    ax.set_xticklabels([f"{label}\n{m.loc[k, 'macs']:.0f}M" + ("" if m.loc[k, "n"] > 1 else "\n(1 seed)") for k, label in steps],
-                       fontsize=9)
+    ax.set_xticklabels([f"{label}\n{m.loc[k, 'macs']:.0f}M\n({seeds(m.loc[k, 'n'])})" for k, label in steps], fontsize=9)
     ax.set_ylabel("Top-1 no teste (%)")
     ax.set_xlabel("passo · MACs por imagem (custo efetivo)", fontsize=9)
     ax.set_ylim(min(fp32) - 4, max(fp32) + 5)
@@ -189,7 +195,7 @@ def main():
     c = contrasts(s42)
     c.to_csv(TABLES / "contrasts.csv", index=False)
     contrasts_by_seed(df).to_csv(TABLES / "contrasts_by_seed.csv", index=False)
-    fig_hybrids(s42, noise_bands(frame()), FIGS, df[df.seed != 42])
+    fig_hybrids(s42, FIGS, df[df.seed != 42])
     fig_path(df, FIGS)
     if len(c):
         print(c.groupby("factor", sort=False)[["d_fp32", "d_int8"]].agg(["median", "count"]).round(2).to_string())

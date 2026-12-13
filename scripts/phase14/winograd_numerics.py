@@ -182,15 +182,17 @@ def fig_numerics(df, figs):
         ax.grid(axis="x", alpha=0.3)
     axes[0][0].set_yticks(range(len(order)), [NAMES.get(n, n) for n in order], fontsize=9)
     axes[0][0].invert_yaxis()
-    handles = []
+    handles = [Line2D([], [], ls="none", marker="o", color=BLUE, label="shifts de pior caso"),
+               Line2D([], [], color=RED, lw=1.6, ls="--", label="mediana")]
     if df.variant.isin(CALIBRATED.values()).any():
         handles.append(Line2D([], [], ls="none", marker="o", mfc="none", mec=BLUE, label="escalas calibradas do circuito"))
+        handles.append(Line2D([], [], color=RED, lw=1.2, ls=":", label="mediana calibrada"))
     if df.early.any():
         ring = early_handle("ring")
         ring.set_label("simulação inflada pelo QAT (melhor época FP32 antes de 80% do treino)")
         handles.append(ring)
     if handles:
-        fig.legend(handles=handles, loc="outside lower center", frameon=False, fontsize=9, ncols=len(handles))
+        fig.legend(handles=handles, loc="outside lower center", frameon=False, fontsize=9, ncols=min(len(handles), 3))
     savefig(fig, "01_winograd_numerics.png", Path(figs))
 
 

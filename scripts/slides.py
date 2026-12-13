@@ -28,10 +28,11 @@ SHORT = {  # name -> [(text, slide text)], applied in order as plain substrings;
                                ("(b) kernel maior em todas as convoluções", "(b) kernel maior"),
                                ("liga as médias FP32: (a) mesmos MACs, (b) 2×2 → 3×3 → 5×5", "liga as médias"),
                                ("média FP32 das seeds", "média FP32"), (" (uma seed por ponto)", ", cada seed"),
-                               ("canais ×", "canais\n×"), ("M MACs", "M")],
+                               ("canais ×", "canais\n×"), ("M MACs", "M"), ("AlexNet 64 px com GAP + BN", "")],
     "02_caminho.png": [("Da AlexNet original à melhor rede, um fator por vez\n(média das seeds; entre parênteses, o ganho do passo em p.p.)", ""),
                        ("passo · MACs por imagem (custo efetivo)", ""), ("VGG16 3×3 (GAP + BN): ", "VGG16: "),
-                       ("\n(melhor época FP32 antes de 80% do treino)", ""), ("AlexNet original\n", "AlexNet\n"), ("\n(1 seed)", " (1 seed)")],
+                       ("\n(melhor época FP32 antes de 80% do treino)", ""), ("AlexNet original\n", "AlexNet\n"), ("\n(1 seed)", " (1 seed)"),
+                       ("\n(3 seeds)", ""), (" (3 seeds)", "")],  # the paper's seed counts (2026-12-13): the slide marks only 1 seed
     "01_distillation.png": [("Top-1 FP32 no teste (%)", "Top-1 FP32 (%)")],
     "16_quantization_robustness.png": [("\nnegativo = perde no INT8", "")],
     "02_f63_placement.png": [("entrada → saída", ""), ("top-1 no teste (%)", ""), (" (19 convs)", ""), (" (10 convs)", "")],

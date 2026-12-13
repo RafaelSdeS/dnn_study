@@ -95,7 +95,8 @@ def fig_distillation(g, figs):
                Line2D([], [], color=KCOLOR["k3x3"], lw=2.4, label="aluno 3×3 (controle)"),
                Line2D([], [], color=TEXT_SECONDARY, lw=0.8, alpha=0.6, label="cada seed (42, 43, 44)"),
                Line2D([], [], color=TEXT_SECONDARY, lw=2.4, marker="o", label="média das 3 seeds")]
-    fig.legend(handles=handles, loc="outside lower center", ncol=4, fontsize=9)
+    fig.legend(handles=handles, loc="outside lower center", ncol=4, fontsize=9, title="AlexNet 64 px com FC + Dropout + BN",
+               title_fontsize=9)  # the network in the figure: the English copies drop the suptitle
     fig.suptitle("Destilar de uma 3×3 fecha a diferença do 2×2 com FC?\n"
                  "AlexNet com FC, Dropout e BN; professor: a 3×3 da mesma seed, já treinada\n"
                  "diferença fechada = ganho do aluno 2×2 − ganho do aluno 3×3", fontsize=11)
