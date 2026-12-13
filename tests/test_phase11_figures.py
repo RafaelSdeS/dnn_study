@@ -150,10 +150,10 @@ def test_the_design_has_every_contrast_and_no_orphan_cell():
     k64 = cells[(cells.family == "alexnet") & (cells.stride == 2) & (cells.pooling == "2pool2x2")
                 & cells.kernels.isin(["k11-5-3", "k3x3", "k2x2", "kalt3-2"]) & ~cells.pretrained]
     assert seeds[0] == seeds[1] == set(k64[(k64["head"] == "gap") & k64.bn].cell) | set(k64[k64.dropout].cell)
-    # VGG16: 3x3 and 2x2 x 3 seeds at its own head (FC + Dropout) and at GAP, the kernel blocks' regime (2026-10-17)
+    # VGG16: 3x3 and 2x2 x 3 seeds at its own head (FC + Dropout) and at GAP, the kernel blocks' regime (2026-10-17), and
+    # since 2026-12-13 FC without Dropout too (the paper's one-seed -1.12 pp): every from-scratch 3x3 / 2x2 head
     vgg = [set(load_config(f"experiments/phase_11_vgg_kernel_head_seed{s}.yaml")["models"]) for s in (43, 44)]
-    assert vgg[0] == vgg[1] == set(cells[(cells.family == "vgg16") & (cells.dropout | (cells["head"] == "gap")) & ~cells.pretrained
-                                         & cells.kernels.isin(["k3x3", "k2x2"])].cell)
+    assert vgg[0] == vgg[1] == set(cells[(cells.family == "vgg16") & ~cells.pretrained & cells.kernels.isin(["k3x3", "k2x2"])].cell)
 
 
 def test_every_phase_12_figure_renders(tmp_path, monkeypatch):

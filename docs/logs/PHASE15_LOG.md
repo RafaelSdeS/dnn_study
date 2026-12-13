@@ -135,3 +135,12 @@ the kernel**; otherwise = none resolvable at 3 seeds. Per kind, on FP32 and on I
   T = 4's seed-42 **2.90**. Neither beats T = 4 by more than 0.8 pp (both fall 0.9 pp short of it): by the rule **T = 4 stands**,
   no seeds 43 / 44. paper_recovery's limitations now say so (`kdTTwoClosed`, `kdTEightClosed`, `kdSeedFourClosed`, asserted in
   `scripts/papers/macros.py`); figure 01 unchanged; the long article stays frozen.
+
+- 2026-12-13 (plan, user; rule fixed before any number): **soft KD on the GAP + BN cells**, paper_recovery's limitation
+  "distillation was tried with FC only". `phase_15_kd_soft_gap{,_seed43,_seed44}`: students
+  `alexnet_k{2x2,3x3}_stride2_2pool2x2_map8_gap_bn`, teacher the 3x3 GAP + BN cell of the same seed
+  (`phase_11_kernel_head_bn*`, all three on PCAD), a = 0.9, T = 4; soft only (hard closed nothing with FC). 6 runs, ~5-6 h each.
+  The rule is this log's, unchanged ("Rule": gap closed = gain(2x2) - gain(3x3), 3-seed mean past 0.8 pp with the same sign in
+  3 of 3, FP32 and INT8); with GAP the whole 2x2 gap is 1.23 pp (52.58 vs 53.81 %), so "closes part" means 0.8 of those 1.23.
+  `distillation.py`: the reference filter takes both classifiers' cells, the verdict says "helps any GAP net" for this kind;
+  the kind goes to the tables, figure 01 keeps soft / hard.

@@ -2796,3 +2796,15 @@ cost at lr 0.005 (0.70) stays inside the single-run band, as the 2026-12-12 revi
 TODO listed (abstract, contribution (ii), setup, Sec. robustness, Fig. 4 caption, scope, conclusion, the linear probe after the
 generalization paragraph with `alain_probes_2016`); macros `lrFcCostLo/Hi`, `fcExcessLo/Hi`, `fcOrigLrLo/Hi`, `probeFc` /
 `probeGap`, each claim asserted. `nRuns` 224 -> 228, `nRunsAll` 419 -> 426 (with Phase 14's three k3x3stacked arms).
+
+- 2026-12-13 (plan, user: "inclua também algumas seeds daquelas que só têm 1"; rules fixed before any number): seeds 43 / 44 for
+  the Phase 11 cells whose single-seed contrasts carry a paper_kernel_cost claim past the 0.8 pp band but not by much.
+  (a) `phase_11_stacked_seed43/44` (new, the 4 nets): two convs per stage, 2x2 - 3x3 = FC -2.01 / GAP +1.38 pp at seed 42, the
+  paper's "depth alone does not remove the FC penalty". (b) `alexnet_k5x5_stride2_2pool2x2_map8_fcdrop_bn` added to
+  `phase_11_kernel_controls_seed43/44`: with FC, 5x5 is 1.46 pp above 3x3 (3 seeds already). (c) VGG16 FC without Dropout
+  (`vgg16_k{3x3,2x2}_stride1_5pool2x2_map2_fc_bn`) added to `phase_11_vgg_kernel_head_seed43/44`: 2x2 -1.12 pp at seed 42
+  (tests/test_phase11_figures.py now holds the VGG seeds to every from-scratch 3x3 / 2x2 head). 14 runs, ~4.7 h (AlexNet) /
+  ~7.2 h (VGG16) each on a 4090, ~75 GPU-h. The model lists are not protocol (`scripts/train.py:_protocol`), so the seed
+  files' finished runs are untouched. Rule, the same for each: a contrast keeps its seed-42 sign if its 3-seed mean has that sign and is past the band of a
+  3-seed mean (0.8 / sqrt(3) = 0.46 pp, PHASE11's pooled 2*sqrt(2)*SD over sqrt(3)); a mean inside it = a tie at 3 seeds;
+  the opposite sign past it = the seed-42 reading was wrong. FP32 and INT8 test top-1.

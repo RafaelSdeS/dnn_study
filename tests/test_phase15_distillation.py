@@ -9,7 +9,8 @@ matplotlib.use("Agg")
 
 SEEDS = ("", "_seed43", "_seed44")
 REF = [f"phase_11_kernel_head_bn{s}" for s in SEEDS]
-KD = [f"phase_15_kd_{k}{s}" for k in ("soft", "hard") for s in SEEDS] + ["phase_15_kd_soft_t2", "phase_15_kd_soft_t8"]  # T: seed 42
+KD = ([f"phase_15_kd_{k}{s}" for k in ("soft", "hard", "soft_gap") for s in SEEDS]
+      + ["phase_15_kd_soft_t2", "phase_15_kd_soft_t8"])  # T: seed 42
 
 
 def test_tables_and_figure(tmp_path, monkeypatch):
@@ -21,9 +22,9 @@ def test_tables_and_figure(tmp_path, monkeypatch):
         monkeypatch.setattr(d, name, value)
     d.main()
     g = pd.read_csv(tmp_path / "tables" / "gap_closed.csv")
-    assert len(g) == 12  # 2 kinds x (3 seeds + the mean) + soft_t2 / soft_t8 x (seed 42 + the mean)
-    assert set(g.kind) == {"soft", "hard", "soft_t2", "soft_t8"}
-    assert len(pd.read_csv(tmp_path / "tables" / "verdict.csv")) == 4  # 2 kinds x FP32 / INT8: no verdict below 3 seeds
+    assert len(g) == 16  # 3 kinds x (3 seeds + the mean) + soft_t2 / soft_t8 x (seed 42 + the mean)
+    assert set(g.kind) == {"soft", "hard", "soft_gap", "soft_t2", "soft_t8"}
+    assert len(pd.read_csv(tmp_path / "tables" / "verdict.csv")) == 6  # 3 kinds x FP32 / INT8: no verdict below 3 seeds
     assert (tmp_path / "figs" / "01_distillation.png").exists()
 
 

@@ -618,3 +618,11 @@ the runs are in.
   Article: "O que muda em relação ao trabalho anterior" (3-seed Fire / FireBypass / FBR, the bypass +0.74 pp instead of "dentro da
   variação"), `tab:blocos` "MobileNetV2 e redes de compensação" 19 (+6), an intro bullet and the seeds limitation; `tab:winograd`
   stays seed 42 (its caption says so).
+
+- 2026-12-13 (plan, user; rule fixed before any number): the two Bottleneck units per stage at seeds 43 / 44
+  (`alexnet_k{3x3,2x2}bottleneckstacked_stride1_2pool2x2_map16_gap_bn` added to `phase_13_bottleneck_fire_seed43/44`): the
+  plain bodies and the two-per-stage Fire already have 3 seeds, so paper_recovery's "with two units per stage Fire passes
+  Bottleneck" and Bottleneck vs the plain body (+0.40, a tie, at 3x3; -1.78 pp at 2x2; seed 42) become 3-seed contrasts. 4 runs,
+  ~3.6 h each on a 4090. Rule, the same for each: a contrast keeps its seed-42 sign if its 3-seed mean has that sign and is past the band of a
+  3-seed mean (0.8 / sqrt(3) = 0.46 pp, PHASE11's pooled 2*sqrt(2)*SD over sqrt(3)); a mean inside it = a tie at 3 seeds;
+  the opposite sign past it = the seed-42 reading was wrong. FP32 and INT8 test top-1.

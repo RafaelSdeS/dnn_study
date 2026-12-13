@@ -415,6 +415,10 @@ Status: `results/phase_11_geometry_analysis/design_status.csv`; findings: `docs/
   restricting the kernel (Phases 11 + 12, ready); 2. packed Winograd on the FPGA, accuracy and throughput per tile (Phase 14, ready:
   the su / ranked arms came in 2026-12-03); 3. recovering the loss with small kernels (Phase 13 + families + Phase 15, ready: the family seeds and
   the 12 KD runs came in 2026-12-06). Rationale, what each takes and what stays out: `docs/plans/PAPERS_PLAN.md`.
+- ✅ (2026-12-13) Content review of the three papers, no new runs (45186c9 and the follow-up): engine multiplications, kernel
+  Table III in place of the Winograd-share figure, the FC width controls in kernel Fig. 6, placement qualified as worst-case
+  only, one label per MACs row in recovery Figs. 3 / 5; slides updated the same day. PAPERS_PLAN "Revisão de 2026-12-13".
+  Page cuts wait for a venue (user).
 
 ## Runs for the papers' stated limitations (planned and submitted 2026-12-11, user)
 
@@ -430,12 +434,24 @@ Each rule is in its log, fixed before any number. Wave 1 ~250–290 GPU-h; then 
   vs 1.41 GAP-trained, 3/3 seeds); in paper_kernel_cost since 2026-12-13 (the frozen article stays without it).
 - [ ] Resolution: `phase_16_resolution_in{64,128}` (Tiny's 200 classes rebuilt from ImageNet, `scripts/phase16/export_imagenet200.py`
   first, a CPU job; 7 nets x 2 sides, seed 42, then 43 / 44); `docs/logs/PHASE16_LOG.md`.
-  Seed 42 running since 2026-12-13 (14 jobs 844789-844802; the 128 px smoke timed out in its INT8 stage under QOS short).
+  Seed 42 running since 2026-12-13 (14 jobs 844789-844802; the 128 px smoke timed out in its INT8 stage under QOS short);
+  2026-12-13 17:08: 1 of 14 done, 6 running, 7 pending (PHASE16_LOG). Seeds 43 / 44 yamls written 2026-12-13, submitted once seed 42 is read.
 - [x] KD at T = 2 / 8: `phase_15_kd_soft_t{2,8}` (4 runs, seed 42); PHASE15_LOG "2026-12-11". Done 2026-12-12: gap closed
   1.99 / 2.02 pp vs T = 4's 2.90 at seed 42, so T = 4 stands, no seeds 43 / 44; in paper_recovery's limitations.
 - [x] Phase 13's stride-1 two-per-stage 3x3 net on the accelerator: `phase_14_winograd_{f23,f43c,f63c}_k3x3stacked_pack` (3 QATs,
   FP32 copied from `phase_13_hybrids`); PHASE14_LOG "2026-12-11". Done 2026-12-13: +0.18 / +0.19 / -2.15 pp (f23 / f43c / f63c),
   the same cost as its stride-2 twin with F(2,3), less with the calibrated larger tiles; in paper_winograd_fpga and paper_recovery.
+
+## Wave 2 for the papers' limitations (planned 2026-12-13, user)
+
+Rules in the logs, fixed before any number; ~150 GPU-h now, plus Phase 16 seeds 43 / 44 above once seed 42 is in.
+
+- [ ] Placement with the netlist's calibrated scales: `phase_14_winograd_f63c_{firsthalf,lasthalf}_pack{,_seed43,_seed44}` and
+  `phase_14_winograd_f63c_pack_seed{43,44}` (16 QATs, resnet18_fpga / vgg13_fpga); PHASE14_LOG "2026-12-13".
+- [ ] Soft KD on the GAP + BN cells: `phase_15_kd_soft_gap{,_seed43,_seed44}` (6 runs); PHASE15_LOG "2026-12-13".
+- [ ] Seeds 43 / 44 of single-seed claims: `phase_11_stacked_seed43/44` (8), the 5x5 FC net in `phase_11_kernel_controls_seed43/44`
+  (2), VGG16 FC without Dropout in `phase_11_vgg_kernel_head_seed43/44` (4), two Bottleneck units per stage in
+  `phase_13_bottleneck_fire_seed43/44` (4); PHASE11_LOG / PHASE13_LOG "2026-12-13".
 
 ## Phase 10 — Extended Architecture Search (Future)
 

@@ -41,7 +41,7 @@ def test_placement_arms(tmp_path):
     still out is absent; the F(4,3) halves go to the table, not the F(6,3) figure."""
     runs, out = tmp_path / "runs", tmp_path / "out"
     for arm, top1 in [("f63", 0.5), ("f63_every2", 44.0), ("f63_firsthalf", 51.0), ("f63_firsthalf_f23rest", 50.0),
-                      ("f63_laststage", 1.0), ("f43_lasthalf", 55.0)]:
+                      ("f63_laststage", 1.0), ("f43_lasthalf", 55.0), ("f63c_lasthalf", 52.0)]:
         _arm(runs, arm, "resnet18_fpga", top1, 0.5, fp32_correct=6)  # FP32 60.0
     _arm(runs, "f63_notlaststage", "vgg13_fpga", 50.0, 0.6, fp32_correct=5)  # FP32 50.0
     _arm(runs, "f63_firsthalf", "resnet18_fpga", 49.0, 0.5, fp32_correct=7, suffix="_seed43")  # own FP32 70.0
@@ -54,9 +54,11 @@ def test_placement_arms(tmp_path):
     assert (p[p.arm != "f63_firsthalf"].seed == 42).all()
     p = p[p.seed == 42].set_index(["net", "arm"])
     assert p.n_wino.to_dict() == {(r, "f63"): 19, (r, "f63_every2"): 10, (r, "f63_firsthalf"): 10, (r, "f63_firsthalf_f23rest"): 10,
-                                  (r, "f63_laststage"): 4, (r, "f43_lasthalf"): 10, ("vgg13_fpga", "f63_notlaststage"): 8}
+                                  (r, "f63_laststage"): 4, (r, "f43_lasthalf"): 10, (r, "f63c_lasthalf"): 10,
+                                  ("vgg13_fpga", "f63_notlaststage"): 8}
     assert p.loc[(r, "f63_firsthalf_f23rest"), "rest"] == "f23" and p.loc[(r, "f63_firsthalf"), "rest"] == "exact"
     assert p.loc[(r, "f43_lasthalf"), "variant"] == "f43"
+    assert p.loc[(r, "f63c_lasthalf"), "variant"] == "f63c"  # calibrated: placement.csv only, never figure 02's f63 rows
     assert p.loc[("vgg13_fpga", "f63_notlaststage"), "fp32"] == 50.0
 
 

@@ -84,7 +84,10 @@ PLACEMENT = {"f63": ("todas", "all", None), "f63_notlaststage": ("menos o últim
              "f63_ranked": ("menor erro próprio", f"only:{RANKED}", None),
              "f63_ranked_f23rest": ("menor erro próprio, resto F(2,3)", f"only:{RANKED}", "f23"),
              "f63_every3": ("1 a cada 3", "every3", None), "f63_laststage": ("só o último estágio", f"only:{LAST}", None),
-             "f43_firsthalf": ("F(4,3) 1ª metade", "firsthalf", None), "f43_lasthalf": ("F(4,3) 2ª metade", "lasthalf", None)}
+             "f43_firsthalf": ("F(4,3) 1ª metade", "firsthalf", None), "f43_lasthalf": ("F(4,3) 2ª metade", "lasthalf", None),
+             # 2026-12-13: the netlist's calibrated scales, all convs (seeds 43 / 44 here) and the halves; placement.csv only
+             "f63c": ("calibradas: todas", "all", None), "f63c_firsthalf": ("calibradas: 1ª metade", "firsthalf", None),
+             "f63c_lasthalf": ("calibradas: 2ª metade", "lasthalf", None)}
 # Winograd-eligible convs in module order: the arms' Slurm .err (PHASE14_LOG 2026-11-29)
 ELIGIBLE = {
     "resnet18_fpga": ["conv1.0", "conv1.3", "conv1.6"] + [f"layer1.{b}.conv{c}" for b in (0, 1) for c in (1, 2)]
@@ -208,7 +211,7 @@ def collect_placement(runs):
             for summary in sorted(runs.glob(f"phase_14_winograd_{arm}_pack*/{net}/results/{net}_qat_wino_summary.json")):
                 exp = summary.parents[2].name
                 rows.append(dict(net=net, arm=arm, seed=int(exp.rsplit("_seed", 1)[1]) if "_seed" in exp else 42,
-                                 variant=arm[:3], n_wino=len(wino_keep(names, mode)), n_eligible=len(names),
+                                 variant=arm.split("_")[0], n_wino=len(wino_keep(names, mode)), n_eligible=len(names),
                                  rest=rest or "exact", top1=json.loads(summary.read_text())["test_eval"]["top1"],
                                  fp32=fp32_top1(summary.parent / f"{net}_fp32_test_logits.npz")))
     return pd.DataFrame(rows, columns=["net", "arm", "seed", "variant", "n_wino", "n_eligible", "rest", "top1", "fp32"])

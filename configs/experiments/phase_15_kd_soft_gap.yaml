@@ -1,0 +1,16 @@
+# Phase 15 (2026-12-13, docs/logs/PHASE15_LOG.md): phase_15_kd_soft with GAP + BN cells: does a 3x3 teacher close the 2x2
+# net's gap when the classifier is GAP? There the whole gap is 1.23 pp (52.58 vs 53.81 %, 3 seeds, phase_11_kernel_head_bn*),
+# against 5.03 with FC, where soft KD closed 2.76. Teacher: the 3x3 GAP + BN cell of the same seed; students: the 2x2 cell and
+# the 3x3 itself (self-distillation control). Soft only (hard closed nothing with FC); a = 0.9, T = 4 as phase_15_kd_soft.
+# Decision rule in PHASE15_LOG "2026-12-13", the same as phase_15_kd_soft's; tests/test_config.py checks the rest.
+# PCAD (the teacher's *_best.pth is there only):
+#   python -m scripts.cluster submit --experiment phase_15_kd_soft_gap --runtime pcad --slurm tupi_4090 --model <m>
+extends: _protocols/no_patience
+name: phase_15_kd_soft_gap
+models:
+  - alexnet_k2x2_stride2_2pool2x2_map8_gap_bn
+  - alexnet_k3x3_stride2_2pool2x2_map8_gap_bn
+training:
+  distill_teacher: phase_11_kernel_head_bn/alexnet_k3x3_stride2_2pool2x2_map8_gap_bn
+  distill_alpha: 0.9
+  distill_temperature: 4.0

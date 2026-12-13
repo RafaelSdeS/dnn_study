@@ -15,6 +15,7 @@ resnet18_fpga,f63_every3,42,f63,7,19,exact,53.6,59.21
 resnet18_fpga,f63_laststage,42,f63,4,19,exact,52.29,59.21
 resnet18_fpga,f43_firsthalf,42,f43,10,19,exact,56.5,59.21
 resnet18_fpga,f43_lasthalf,42,f43,10,19,exact,57.6,59.21
+resnet18_fpga,f63c,42,f63c,19,19,exact,54.66,59.21
 vgg13_fpga,f63,42,f63,10,10,exact,0.48,58.39
 vgg13_fpga,f63_notlaststage,42,f63,8,10,exact,4.0,58.39
 vgg13_fpga,f63_every2,42,f63,5,10,exact,46.17,58.39
@@ -31,3 +32,4 @@ vgg13_fpga,f63_every3,42,f63,4,10,exact,51.41,58.39
 vgg13_fpga,f63_laststage,42,f63,2,10,exact,56.92,58.39
 vgg13_fpga,f43_firsthalf,42,f43,5,10,exact,55.12,58.39
 vgg13_fpga,f43_lasthalf,42,f43,5,10,exact,55.68,58.39
+vgg13_fpga,f63c,42,f63c,10,10,exact,53.78,58.39

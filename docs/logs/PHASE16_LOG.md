@@ -61,3 +61,8 @@ of the export only, not a rule.
   844796-844802 on `tupi_4090_short` (QOS short, its own 10-running cap; ~5 h = at most one requeue), then `scontrol update
   Partition=tupi,beagle MinMemoryNode=16384` (844796 started on beagle). Watch the 128 px stride-1 runs (~21 h+ with the INT8
   stage): one that times out inside INT8 is resubmitted. Seeds 43 / 44 wait for seed 42 (user).
+- 2026-12-13 17:08: 1 of 14 done (`k11-5-3_..._map16_gap_bn_in128`, FP32 -> QAT -> INT8). Running: four 128 px nets
+  (844789, 844790, 844792, 844793, 7 h 40 of 24 h) and two 64 px (844798 on tupi3, 844799 on beagle). Pending: 128 px 844794 /
+  844795 (Priority) and 64 px 844796 / 844797 / 844800-844802. Nothing synced yet.
+- 2026-12-13 (later): `phase_16_resolution_in{64,128}_seed{43,44}.yaml` written (tests/test_config.py: only the seed differs).
+  Submitted once seed 42's 14 runs are in and `scripts.phase16.resolution` reads them (user).

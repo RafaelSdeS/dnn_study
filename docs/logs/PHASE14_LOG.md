@@ -731,3 +731,15 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   0.34 pp = **the same cost**; f43c by 1.26 and f63c by 3.89 = **the stride-1 net costs less** with the calibrated larger tiles.
   In paper_winograd_fpga (a paragraph after the calibrated arms, macros `strideOne*` / `twin*`) and paper_recovery (Sec. best,
   macros `packed*`, citing the packed-Winograd companion); the 16-net medians do not move.
+
+- 2026-12-13 (plan, user; rule fixed before any number): **the halves with the netlist's calibrated scales.** The papers can
+  state the position effect (resnet18: the second half costs 13.65 pp more, 3 seeds) for worst-case shifts only.
+  `phase_14_winograd_f63c_{firsthalf,lasthalf}_pack` (base f63c + `wino_on`; `hw_params` and `wino_on` combine with no code
+  change, only `rest_variant` refuses `hw_params`), their `_seed43/44`, and `phase_14_winograd_f63c_pack_seed43/44` (f63c on
+  every conv, so the reference has 3 seeds too), on resnet18_fpga and vgg13_fpga, each on its same-seed FP32: 16 QATs,
+  1.1-3.2 h each (the worst-case halves), ~35-45 GPU-h. `winograd_numerics`: PLACEMENT gains f63c / f63c_firsthalf /
+  f63c_lasthalf with `variant` = the slug's first part, so they land in `placement.csv` as `f63c` and stay out of figure 02;
+  rerun on the current tree it only adds the two seed-42 f63c rows (macros unchanged). Rule, the halves' own
+  ("2026-11-30 (later)"): with calibrated scales, **"the second half costs more"** for a net if lasthalf - firsthalf has the
+  same sign at 3 of 3 seeds and the 3-seed mean is past 2 pp; same sign within 2 pp = "a position effect under 2 pp"; signs
+  differ = "none resolvable at 3 seeds". Descriptive: each calibrated half against f63c on every conv (3-seed means) and FP32.

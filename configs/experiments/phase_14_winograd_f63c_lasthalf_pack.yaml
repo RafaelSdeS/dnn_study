@@ -1,0 +1,27 @@
+# Phase 14 (2026-12-13, docs/logs/PHASE14_LOG.md): phase_14_winograd_f63c_pack (the netlist's calibrated scales) with F(6,3)
+# on the last ceil(n/2) eligible convs in module order, in a row (resnet18_fpga 10 of 19, vgg13_fpga 5 of 10); the others go back to exact FP32 convs, as in phase_14_winograd_f63_lasthalf_pack. The worst-case halves showed
+# a position effect (resnet18: the second half costs 13.65 pp more, 3 seeds) that the papers can only state for worst-case
+# shifts; this arm and its twin ask whether it survives calibrated ones. Decision rule in PHASE14_LOG "2026-12-13".
+# Everything else is phase_14_winograd_f63c_pack's, tests/test_config.py checks it. Before submitting a net, copy its FP32
+# run in, as phase_14_winograd_f63_pack.yaml's header shows (src = outputs/pcad/phase_14_winograd_fp32/$m), with
+# dst=outputs/pcad/phase_14_winograd_f63c_lasthalf_pack/$m.
+# Submit with WINOGRAD_FPGA_ROOT=~/winograd_bridge_m7/avaliacao_redes (bridge f44da9a).
+extends: _protocols/no_patience
+name: phase_14_winograd_f63c_lasthalf_pack
+stages:
+  - qat_wino
+qat_wino:
+  epochs: 50
+  lr: 1.0e-4
+  eta_min: 1.0e-6
+  weight_decay: 5.0e-4
+  variant: f63
+  pack: true
+  u_w: 9
+  v_w: 8
+  k_dsp: 2
+  hw_params: f63c
+  wino_on: lasthalf
+models:
+  - resnet18_fpga
+  - vgg13_fpga

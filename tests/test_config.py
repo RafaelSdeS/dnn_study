@@ -151,7 +151,7 @@ def test_phase_14_runs_the_phase_11_recipe_on_the_winograd_numerics():
     assert arms == [f"phase_14_winograd_f{v}_pack" for v in (
         "23_k3x3stacked", 23, "43_firsthalf", "43_lasthalf", 43, "43c_k3x3stacked", "43c", "63_every2", "63_every3", "63_firsthalf_f23rest", "63_firsthalf",
         "63_lasthalf", "63_laststage", "63_notlaststage", 63, "63_ranked_f23rest", "63_ranked", "63_sucal", "63_sulearned",
-        "63_sushared", "63c_k3x3stacked", "63c")]
+        "63_sushared", "63c_firsthalf", "63c_k3x3stacked", "63c_lasthalf", "63c")]
     # the placement arms (2026-11-24 on, PHASE14_LOG): their base arm with Winograd on some eligible convs only (wino_on),
     # the others exact (or F(2,3): rest_variant), on the two nets that collapse
     from scripts.phase14.winograd_numerics import RANKED
@@ -164,7 +164,9 @@ def test_phase_14_runs_the_phase_11_recipe_on_the_winograd_numerics():
                  "f43_firsthalf": ("f43", "firsthalf", {}), "f43_lasthalf": ("f43", "lasthalf", {}),
                  # 2026-12-01: the half with the least F(6,3) error alone (tests/test_phase14_winograd.py checks the list)
                  "f63_ranked": ("f63", f"only:{RANKED}", {}),
-                 "f63_ranked_f23rest": ("f63", f"only:{RANKED}", {"rest_variant": "f23"})}
+                 "f63_ranked_f23rest": ("f63", f"only:{RANKED}", {"rest_variant": "f23"}),
+                 # 2026-12-13: the halves with the netlist's calibrated scales (base f63c)
+                 "f63c_firsthalf": ("f63c", "firsthalf", {}), "f63c_lasthalf": ("f63c", "lasthalf", {})}
     for a, (b, mode, extra) in placement.items():
         base, arm = (load_config(f"experiments/phase_14_winograd_{x}_pack.yaml") for x in (b, a))
         assert arm.pop("name") == f"phase_14_winograd_{a}_pack"
@@ -214,22 +216,25 @@ def test_phase_14_runs_the_phase_11_recipe_on_the_winograd_numerics():
 
 def test_phase_15_distills_on_the_phase_11_recipe():
     """Phase 15 (distillation, 2026-12-01, PHASE15_LOG): the Phase 11 recipe plus training.distill_* only. Both students
-    learn from the 3x3 FC + BN cell of their own seed (the seed also sets the 90/10 split it trained on), a Phase 11 run."""
+    learn from the 3x3 cell with their own classifier (FC + BN, or GAP + BN for soft_gap) and seed (the seed also sets the 90/10 split it trained on), a Phase 11 run."""
     reference = load_config("experiments/phase_11_kernel_head_bn.yaml")
     for key in ("name", "models", "seed"):
         reference.pop(key)
     kinds = {"soft": {"distill_alpha": 0.9, "distill_temperature": 4.0}, "hard": {"distill_alpha": 0.5},
              # 2026-12-11 (PHASE15_LOG): soft at another temperature, seed 42 only until the log's rule promotes one
              "soft_t2": {"distill_alpha": 0.9, "distill_temperature": 2.0},
-             "soft_t8": {"distill_alpha": 0.9, "distill_temperature": 8.0}}
+             "soft_t8": {"distill_alpha": 0.9, "distill_temperature": 8.0},
+             # 2026-12-13 (PHASE15_LOG): soft on the GAP + BN cells, from the 3x3 GAP + BN cell of the same seed
+             "soft_gap": {"distill_alpha": 0.9, "distill_temperature": 4.0}}
     names = [n for n in _experiment_names() if n.startswith("phase_15_")]
     assert names == sorted(f"phase_15_kd_{k}{s}" for k in kinds for s in (("",) if "_t" in k else ("", "_seed43", "_seed44")))
-    teacher = "alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn"
     for name in names:
+        head = "gap" if "_gap" in name else "fcdrop"
+        teacher = f"alexnet_k3x3_stride2_2pool2x2_map8_{head}_bn"
         cfg = load_config(f"experiments/{name}.yaml")
         sfx = name.rsplit("_seed", 1)[1] if "_seed" in name else ""
         assert (cfg.pop("name"), cfg.pop("seed")) == (name, int(sfx) if sfx else 42)
-        assert cfg.pop("models") == ["alexnet_k2x2_stride2_2pool2x2_map8_fcdrop_bn", teacher]
+        assert cfg.pop("models") == [f"alexnet_k2x2_stride2_2pool2x2_map8_{head}_bn", teacher]
         t_exp = "phase_11_kernel_head_bn" + (f"_seed{sfx}" if sfx else "")
         assert cfg["training"].pop("distill_teacher") == f"{t_exp}/{teacher}", name
         assert teacher in load_config(f"experiments/{t_exp}.yaml")["models"]

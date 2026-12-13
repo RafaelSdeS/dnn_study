@@ -8,3 +8,5 @@ models:
   - alexnet_k2x2_stride2_2pool2x2_map8_gap_bn_w150
   - alexnet_k3x3_stride2_2pool2x2_map8_gap_bn_w67
   - alexnet_k5x5_stride2_2pool2x2_map8_gap_bn
+  # 2026-12-13 (PHASE11_LOG "2026-12-13"): the 5x5 FC + Dropout + BN net, 1.46 pp above 3x3 at seed 42 alone
+  - alexnet_k5x5_stride2_2pool2x2_map8_fcdrop_bn

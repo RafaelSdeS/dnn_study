@@ -32,7 +32,8 @@ BAND = 0.8  # the rule's threshold: 2x the 0.41 pp seed band of these cells (PHA
 def runs():
     """One row per (kind, seed, student): fp32 / int8 undistilled (Phase 11) and distilled (Phase 15)."""
     ref = load(*RUNS)
-    ref = ref[ref.exp.str.match(r"kernel_head_bn(_seed4[34])?$") & ref.key.isin(STUDENTS.values())].set_index(["key", "seed"])
+    cells = [v.replace("fcdrop", h) for v in STUDENTS.values() for h in ("fcdrop", "gap")]  # soft_gap: the GAP + BN cells
+    ref = ref[ref.exp.str.match(r"kernel_head_bn(_seed4[34])?$") & ref.key.isin(cells)].set_index(["key", "seed"])
     kd = load(*RUNS, prefix="phase_15_")
     rows = []
     for r in kd.itertuples():
@@ -65,7 +66,7 @@ def verdict(g):
             if abs(mean) > BAND and ((closed > 0).all() or (closed < 0).all()):
                 v = "closes part of the 2x2 gap" if mean > 0 else "widens the 2x2 gap"
             elif abs(mean) <= BAND and gains > BAND:  # ponytail: "gains alike" read as both past the same band
-                v = "helps any FC net, not the kernel"
+                v = f"helps any {'GAP' if 'gap' in kind else 'FC'} net, not the kernel"
             else:
                 v = "none resolvable at 3 seeds"
             rows.append(dict(kind=kind, precision=p, mean_gap_closed=mean, same_sign=int(max((closed > 0).sum(), (closed < 0).sum())),

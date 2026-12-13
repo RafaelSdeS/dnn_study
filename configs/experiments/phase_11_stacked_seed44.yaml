@@ -1,0 +1,13 @@
+# Replicates of phase_11_stacked.yaml, seed 44 (2026-12-13, docs/logs/PHASE11_LOG.md "2026-12-13"): the kernel-cost paper
+# reads "depth alone does not remove the FC penalty" from these four nets at seed 42 alone (2x2 - 3x3: FC -2.01, GAP +1.38 pp,
+# past the 0.8 pp single-run band but not by much). Same protocol as every Phase 11 run (_protocols/no_patience.yaml), only the
+# seed differs (it also moves the 90/10 split); tests/test_config.py checks it.
+#   python -m scripts.cluster submit --experiment phase_11_stacked_seed44 --runtime pcad --slurm tupi_4090 --model <m>
+extends: _protocols/no_patience
+seed: 44
+name: phase_11_stacked_seed44
+models:
+  - alexnet_k3x3stacked_stride2_2pool2x2_map8_gap_bn
+  - alexnet_k3x3stacked_stride2_2pool2x2_map8_fcdrop_bn
+  - alexnet_k2x2stacked_stride2_2pool2x2_map8_gap_bn
+  - alexnet_k2x2stacked_stride2_2pool2x2_map8_fcdrop_bn

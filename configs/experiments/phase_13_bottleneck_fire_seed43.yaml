@@ -11,3 +11,7 @@ name: phase_13_bottleneck_fire_seed43
 models:
   - alexnet_k2x2firestacked_stride1_2pool2x2_map16_gap_bn
   - alexnet_k3x3firestacked_stride1_2pool2x2_map16_gap_bn
+  # 2026-12-13 (PHASE13_LOG "2026-12-13"): two Bottleneck units per stage, seed 42 alone so far (the paper's "Fire
+  # above Bottleneck with two units per stage" and Bottleneck vs the plain body, -1.78 pp at 2x2)
+  - alexnet_k3x3bottleneckstacked_stride1_2pool2x2_map16_gap_bn
+  - alexnet_k2x2bottleneckstacked_stride1_2pool2x2_map16_gap_bn

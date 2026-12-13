@@ -14,3 +14,6 @@ models:
   - vgg16_k2x2_stride1_5pool2x2_map2_fcdrop_bn
   - vgg16_k3x3_stride1_5pool2x2_map2_gap_bn
   - vgg16_k2x2_stride1_5pool2x2_map2_gap_bn
+  # 2026-12-13 (PHASE11_LOG "2026-12-13"): FC without Dropout, 2x2 1.12 pp below 3x3 at seed 42 alone
+  - vgg16_k3x3_stride1_5pool2x2_map2_fc_bn
+  - vgg16_k2x2_stride1_5pool2x2_map2_fc_bn
