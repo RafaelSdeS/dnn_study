@@ -75,7 +75,7 @@ residual skips and
 Bottleneck units \cite{he_resnet_2016}, Fire units with a bypass \cite{iandola_squeezenet_2016}, depthwise separable
 convolutions \cite{howard_mobilenets_2017,sandler_mobilenetv2_2018}, and training the small network against a teacher
 \cite{hinton_distilling_2015}. Each was proposed against its own baseline and trained under its own recipe, and a recipe
-alone can reorder architectures \cite{bello_revisiting_2021,wightman_resnet_2021}. In our earlier report
+alone can reorder architectures \cite{bello_revisiting_2021}. In our earlier report
 \cite{souza_relatorio_2026}, a bypass around a Fire block seemed to gain more than 6\,pp, but the networks compared had
 been trained under different protocols, including different numbers of epochs.
 
@@ -112,8 +112,8 @@ its ImageNet accuracy \cite{zeiler_visualizing_2014}. Even kernels have no cente
 A Bottleneck unit wraps a $k\by k$ convolution between two $1\by1$ ones \cite{he_resnet_2016}; a Fire unit squeezes the
 channels with a $1\by1$ convolution and expands them with parallel $1\by1$ and $3\by3$ ones, and SqueezeNet adds a bypass
 around some of them \cite{iandola_squeezenet_2016}. Depthwise separable convolutions \cite{howard_mobilenets_2017},
-inverted residuals \cite{sandler_mobilenetv2_2018}, $1\by3$/$3\by1$ factorization \cite{szegedy_inception_2016}, dilation
-\cite{yu_dilated_2016} and grouping \cite{krizhevsky_imagenet_2012} also cut parameters or MACs. All of them move work into
+inverted residuals \cite{sandler_mobilenetv2_2018}, $1\by3$/$3\by1$ factorization \cite{szegedy_inception_2016} and
+grouping \cite{krizhevsky_imagenet_2012} also cut parameters or MACs. All of them move work into
 the convolutions a Winograd engine does not accelerate.
 
 \subsection{Knowledge distillation}
@@ -417,7 +417,7 @@ the teacher lies in the probabilities it gives the other classes, not in the cor
 
 Most comparisons rest on one seed: \cellsOne\ of the 24 cells, \unitsOne\ of the \unitsN\ unit cells and all family
 networks but the three marked in Table~\ref{tab:families}. The recipe is one, not the best for each network
-\cite{bello_revisiting_2021,wightman_resnet_2021}. The distillation used one $\alpha$, and one $T$ over three seeds: at seed 42, $T=2$ and
+\cite{bello_revisiting_2021}. The distillation used one $\alpha$, and one $T$ over three seeds: at seed 42, $T=2$ and
 $T=8$ closed \kdTTwoClosed\ and \kdTEightClosed\,pp of the FP32 gap against \kdSeedFourClosed\,pp for $T=4$, so neither does
 better (in INT8 the three lie within \kdTIntSpread\,pp). The teacher was trained with label smoothing, which tends to make worse teachers
 \cite{muller_labelsmoothing_2019}; another $\alpha$ or teacher may close more of the gap. The images have 64\,px, and the Winograd share counts eligible convolutions, not the cycles of a
@@ -438,8 +438,8 @@ stage and on resolution rather than on larger kernels or $1\by1$ units, and a la
 network keeps an FC classifier.
 
 \section*{Acknowledgment}
-R.~S.~de Souza: CNPq Fellow -- Brazil. Some experiments in this work used the PCAD infrastructure, \url{http://pcad.inf.ufrgs.br}, at INF/UFRGS, including nodes funded by FAPERGS (16/2551-0000348-8) and Petrobras
-(TC 5900.0111175.19.9, 2020/00182-5).
+R.~S.~de Souza: CNPq Fellow -- Brazil. Some experiments in this work used the PCAD infrastructure, \url{http://pcad.inf.ufrgs.br}, at INF/UFRGS. Its tupi nodes
+were funded by FAPERGS (16/2551-0000348-8) and Petrobras (TC 5900.0111175.19.9, 2020/00182-5).
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

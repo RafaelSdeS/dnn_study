@@ -191,7 +191,7 @@ narrowed $3\times3$ one $0.67\times$ as large.
 
 When the final map is smaller than the $6\times6$ the FC classifier expects ($7\times7$ in VGG16), the resize computes those
 positions linearly from fewer values, so its first layer folds exactly into one that reads only the original
-positions~\cite{jacob_quant_2018} and computes the same function with fewer weights. The \emph{effective cost} counts that folded layer (the unadapted AlexNet has \unadaptedParams{}M parameters,
+positions~\cite{bendror_layerfolding_2022} and computes the same function with fewer weights. The \emph{effective cost} counts that folded layer (the unadapted AlexNet has \unadaptedParams{}M parameters,
 \unadaptedParamsEff{}M of them effective) and is the cost reported in the figures.
 
 \begin{figure*}[!t]
@@ -465,8 +465,8 @@ Geometry and BN weigh more than the kernel, and INT8 weighs almost nothing once 
 Winograd engines, large kernels are not needed for accuracy, provided the geometry and the classifier are chosen for it.
 
 \section*{Acknowledgment}
-R.~S.~de Souza: CNPq Fellow -- Brazil. Some experiments in this work used the PCAD infrastructure, \url{http://pcad.inf.ufrgs.br}, at INF/UFRGS, including nodes funded by FAPERGS (16/2551-0000348-8) and Petrobras
-(TC 5900.0111175.19.9, 2020/00182-5).
+R.~S.~de Souza: CNPq Fellow -- Brazil. Some experiments in this work used the PCAD infrastructure, \url{http://pcad.inf.ufrgs.br}, at INF/UFRGS. Its tupi nodes
+were funded by FAPERGS (16/2551-0000348-8) and Petrobras (TC 5900.0111175.19.9, 2020/00182-5).
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
