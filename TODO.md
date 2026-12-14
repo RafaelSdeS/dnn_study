@@ -454,11 +454,11 @@ Rules in the logs, fixed before any number; ~150 GPU-h now, plus Phase 16 seeds 
   (2), VGG16 FC without Dropout in `phase_11_vgg_kernel_head_seed43/44` (4), two Bottleneck units per stage in
   `phase_13_bottleneck_fire_seed43/44` (4); PHASE11_LOG / PHASE13_LOG "2026-12-13".
 
-## Wave 3 for the papers' limitations (prepared 2026-12-14, user; nothing submitted)
+## Wave 3 for the papers' limitations (prepared and submitted 2026-12-14, user)
 
-Yamls, code and tests done; rules in the logs before any number. Submission waits for the user's OK, each set behind a gate run.
+Rules in the logs before any number. `~/wave3_chain.sh` on PCAD: gates 845054 (bnfold) and 845053 (f32), teacher 845052; the seeds wait for the B1 rule.
 
-- [ ] Seeds of f23 and B1: `phase_14_winograd_{f23_pack,f23_nopack}_seed{43,44}` (8 QATs, resnet18_fpga / vgg13_fpga), only if
+- [ ] Seeds of f23 and B1 (rule met 2026-12-14, median 0.14 pp; feeder started): `phase_14_winograd_{f23_pack,f23_nopack}_seed{43,44}` (8 QATs, resnet18_fpga / vgg13_fpga), only if
   the seed-42 median |f23 - B1| is within 0.8 pp; PHASE14_LOG "2026-12-14 (wave 3)".
 - [ ] BN folded into the weights: `phase_14_winograd_{f23,f43c,f63c}_bnfold_pack`, `f23_nopack_bnfold` (56 QATs, 14 nets,
   bridge `_m7`); PHASE14_LOG "2026-12-14 (wave 3)".

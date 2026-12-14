@@ -66,3 +66,7 @@ of the export only, not a rule.
   844795 (Priority) and 64 px 844796 / 844797 / 844800-844802. Nothing synced yet.
 - 2026-12-13 (later): `phase_16_resolution_in{64,128}_seed{43,44}.yaml` written (tests/test_config.py: only the seed differs).
   Submitted once seed 42's 14 runs are in and `scripts.phase16.resolution` reads them (user).
+- 2026-12-14 16:00: 12 of 14 done (all seven 64 px, five 128 px). 844794 (`k3x3_..._map16_fcdrop_bn_in128`) running on tupi6;
+  844795 (`k3x3_..._map16_gap_bn_in128`) sat behind the QOS-short Phase 14 arms (sprio: short 30000, normal 300) while beagle
+  was idle, so it was moved there (`scontrol update Partition=tupi,beagle MinMemoryNode=16384`, user's OK; started on beagle
+  at once). Nothing synced yet.

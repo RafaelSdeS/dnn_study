@@ -814,3 +814,15 @@ split. The user asked for everything on one recipe, so this phase reruns them on
     (sibling 9610a4d2). Rule: the paper says the 2x2 mode costs what F(2,3) costs if the median
     (f32_pack - f32_nopack) is within bandAlex of the median (f23_pack - f23_nopack); one seed. Direct 2x2-vs-3x3 contrast
     only on the stacked pair (f23_k3x3stacked exists). Gate: f32_pack/alexnet_k2x2stacked logs "converted 10 conv".
+- 2026-12-14 (wave 3 submitted, user's OK; PCAD at 2dcf276): `~/winograd_bridge_f32` = the sibling's package script at
+  9610a4d2 plus `validate_transforms_f23_multifilter.py` (the script does not ship it; 22 files md5-identical to the sibling,
+  BRIDGE_COMMIT.json clean). FP32 copied into the 72 run dirs (56 bnfold, 8 f32, 8 seeds) from each source run per the
+  headers -- not from the base arms, whose summaries now hold their qat_wino results -- every file `cmp`-equal to its source,
+  best.pth and FP32 test logits equal to the base arm's copies (`~/wave3_copy_fp32.sh`). `~/wave3_chain.sh` submitted the
+  gates **845054** (f23_bnfold_pack/resnet18_fpga, bridge _m7: "folded 19 BatchNorm" + "converted 19 conv" start the feeder
+  of `~/queue_wave3_bnfold.txt`, 55) and **845053** (f32_pack/alexnet_k2x2stacked, bridge _f32: "converted 10 conv" starts
+  `~/queue_wave3_f32.txt`, 7), QOS short, MAX 15. The seeds (`~/queue_wave3_seeds.txt`, 8) wait for the B1 rule.
+- 2026-12-14 16:01 (wave 3, B1 rule): f23_nopack done on 14 of 16 nets (wrn_16_4 / wrn_28_2, 845022 / 845023, still pending):
+  |f23 - f23_nopack| at seed 42 has median **0.14 pp** over the 14 (all within 0.49 pp), and the two missing nets cannot lift
+  the 16-net median past bandAlex (0.8 pp) -> rule met; the seeds' feeder (`~/queue_wave3_seeds.txt`, 8 QATs, QOS short,
+  MAX 15, bridge `_m7`) started with the user's OK. The gates passed: 845053 (f32) 12:50, 845054 (bnfold) 13:50.

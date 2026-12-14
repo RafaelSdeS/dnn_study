@@ -154,3 +154,7 @@ the kernel**; otherwise = none resolvable at 3 seeds. Per kind, on FP32 and on I
   the nolsteacher students wait for the teacher's best.pth (`~/kd_nols_chain.sh` on PCAD). `tests/test_config.py` checks all
   three. Rule (the T = 2 / 8 one): a setting goes to seeds 43 / 44 only if its seed-42 FP32 gap closed beats alpha 0.9 / T 4's
   seed-42 2.90 by more than 0.8 pp (BAND); otherwise the papers say it did not do better at one seed.
+- 2026-12-14 (wave 3 submitted, user's OK): `~/wave3_chain.sh` submitted the teacher without label smoothing, **845052**
+  (phase_15_teacher_nols, QOS normal), and started the feeder of the two alpha-0.5 students (`~/queue_wave3_kd_a05.txt`,
+  MAX 8); when 845052 is COMPLETED with `"label_smoothing": 0.0` in its resolved_config and a best.pth, it feeds the two
+  nolsteacher students (`~/queue_wave3_kd_nols.txt`).
