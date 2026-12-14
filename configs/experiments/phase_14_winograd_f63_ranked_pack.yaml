@@ -8,7 +8,7 @@
 # Everything else is phase_14_winograd_f63_pack's, tests/test_config.py checks it. Before submitting a net, copy its FP32
 # run in, as phase_14_winograd_f63_pack.yaml's header shows (src = outputs/pcad/phase_14_winograd_fp32/$m),
 # with dst=outputs/pcad/phase_14_winograd_f63_ranked_pack/$m.
-# Submit with WINOGRAD_FPGA_ROOT=~/winograd_bridge_m7/avaliacao_redes (bridge f44da9a).
+# Submit with WINOGRAD_FPGA_ROOT=~/winograd_bridge_m7/avaliacao_redes (bridge 7e4b8723; its BRIDGE_COMMIT.json said f44da9a until 2026-12-13, PHASE14_LOG).
 extends: _protocols/no_patience
 name: phase_14_winograd_f63_ranked_pack
 stages:

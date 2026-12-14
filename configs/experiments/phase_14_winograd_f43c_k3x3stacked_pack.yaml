@@ -7,7 +7,7 @@
 #   dst=outputs/pcad/phase_14_winograd_f43c_k3x3stacked_pack/$m
 #   mkdir -p $dst/checkpoints $dst/results && cp -n $src/checkpoints/${m}_best.pth $dst/checkpoints/ \
 #     && cp -n $src/results/${m}_fp32_{val,test}_logits.npz $src/results/${m}_summary.json $dst/results/
-# Submit with WINOGRAD_FPGA_ROOT=~/winograd_bridge_m7/avaliacao_redes (bridge f44da9a).
+# Submit with WINOGRAD_FPGA_ROOT=~/winograd_bridge_m7/avaliacao_redes (bridge 7e4b8723; its BRIDGE_COMMIT.json said f44da9a until 2026-12-13, PHASE14_LOG).
 extends: _protocols/no_patience
 name: phase_14_winograd_f43c_k3x3stacked_pack
 stages:

@@ -743,3 +743,29 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   ("2026-11-30 (later)"): with calibrated scales, **"the second half costs more"** for a net if lasthalf - firsthalf has the
   same sign at 3 of 3 seeds and the 3-seed mean is past 2 pp; same sign within 2 pp = "a position effect under 2 pp"; signs
   differ = "none resolvable at 3 seeds". Descriptive: each calibrated half against f63c on every conv (3-seed means) and FP32.
+
+- 2026-12-13 (bridge stamp corrected; datapath of paper_winograd_fpga reviewed against the code that ran): PCAD's
+  `~/winograd_bridge_m7/BRIDGE_COMMIT.json` now says **7e4b8723** (the old one kept beside it as `BRIDGE_COMMIT.json.stale_f44da9a`),
+  before the wave-2 f63c QATs (smoke 844918 still pending) record it. All 18 bridge files there are md5-identical to sibling
+  7e4b8723 (2026-10-27). `git diff f44da9a 7e4b8723 -- qat_wino.py` touches only the `hw_params` path (`su` taken from the netlist's
+  `SU_FLAT` instead of refusing one that differs), so the worst-case arms have the same numerics under either commit; the
+  calibrated arms (f43c / f63c / *c_k3x3stacked) need 7e4b8723 (f44da9a would have refused `params_f63c.txt`). Their summaries keep
+  the stale "f44da9a" (raw outputs are not rewritten); the yaml comments now name 7e4b8723.
+  Datapath text vs `qat_wino.py` (7e4b8723): right as written -- per-tensor INT8, exact U, `su` / 9-bit and `sv` / 8-bit saturation,
+  per-position realignment less a common `align_base`, worst-case `su` = the netlists' `SU_FLAT`, per-layer `sv` (an upper bound on
+  the netlists), K = 2, no truncation of M (`M_OUT_W=0`), `u_w + 2 v_w + ceil(log2 K) + 1 = 27` (S = 18). To fix in the paper:
+  V drops 8 bits between its two stages (G at 10 / 12 fraction bits in F(4,3) / F(6,3); F(2,3)'s 2G exact), not "8 fraction bits";
+  F(6,3)'s inverse uses floor shifts, not truncation; the output shift comes from the 99.5th percentile of |Y| (EMA) and saturates to
+  [-128, 127] here (BN sits between conv and ReLU, FP32); between convs each Winograd conv requantizes its input with its own float
+  EMA scale and BN is not folded (deployment would fold it into per-tensor INT8 weights: not modelled); and packed F(2,3) is not
+  lossless (analytic `su` = 1 bit of U at every position; `sv` 2 bits of V for Gaussian INT8 weights, up to 4 when the weights align), so it does not isolate "INT8 + 50 epochs" -- the `pack: false` F(2,3)
+  arm would: `phase_14_winograd_f23_nopack.yaml` (the f23 arm with `pack: false`, 16 nets; `test_config` checks it differs in
+  `pack` alone) and `test_unpacked_f23_is_a_direct_int8_conv` (bit-exact against `F.conv2d` on the integers, passes) are written,
+  not submitted (waits for an OK); `winograd_numerics.ARMS` gets it when its runs land. No source in either repo for "calibrated on an ImageNet VGG16,
+  500 images, margin on a validation split": to confirm with Thomas.
+- Time at 224 px, without new runs: the sibling's 48 bit-exact xsim records of 2026-10-28 (`results_gate224/{f23,f43v3,f63c}`, no
+  `--pad-wpr`: no map falls under a tile there) copied md5-checked into `results/phase_14_winograd_numerics/gate224/`, with
+  `gops_por_rede_224.csv` from its `gops_por_rede.py --build` (same netlists and verified Fmax as at 64 px);
+  `scripts/phase14/throughput_64px.py` now writes `throughput_224px.csv` too (the 64 px csv unchanged, `cmp`). The order of the
+  engines flips: F(4,3) fastest on 15 of 16 nets (median 0.80x F(2,3)'s time, 0.90x per DSP), F(6,3) at 1.02x, against
+  F(2,3) fastest on 11 of 16 at 64 px (F(4,3) 1.13x). Into the Winograd paper's tab:cost and text.

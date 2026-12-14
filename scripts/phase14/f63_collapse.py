@@ -43,7 +43,7 @@ replayed bit for bit (PHASE14_LOG 2026-11-24). Every JSON records torch_seed and
 
 -> results/phase_14_winograd_numerics/f63_collapse.json. Checkpoints are gitignored and the laptop keeps none: rsync the two
 `<net>_best.pth` from PCAD to the same relpaths first (CLAUDE.md "Artifacts"), or pass --new / --old. Export
-WINOGRAD_FPGA_ROOT = the bridge the arms ran (f44da9a, PCAD ~/winograd_bridge_m7/avaliacao_redes). CPU only, a few minutes.
+WINOGRAD_FPGA_ROOT = the bridge the arms ran (7e4b8723, PCAD ~/winograd_bridge_m7/avaliacao_redes). CPU only, a few minutes.
 
     python -m scripts.phase14.f63_collapse [--net vgg13_fpga --new <dir> --old <dir>] [--hw-params f63=f63c --out <json>]
 """

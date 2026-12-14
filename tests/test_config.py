@@ -148,6 +148,11 @@ def test_phase_14_runs_the_phase_11_recipe_on_the_winograd_numerics():
         assert rep == base, name
         names.remove(name)
     arms = [n for n in names if n != "phase_14_winograd_fp32"]
+    # the INT8 baseline (2026-12-13): the f23 arm without packing, nothing else changed
+    base, nopack = (load_config(f"experiments/phase_14_winograd_{x}.yaml") for x in ("f23_pack", "f23_nopack"))
+    assert nopack.pop("name") == "phase_14_winograd_f23_nopack" and nopack["qat_wino"].pop("pack") is False
+    assert {k: x for k, x in base.items() if k != "name"} == nopack | {"qat_wino": {**nopack["qat_wino"], "pack": True}}
+    arms.remove("phase_14_winograd_f23_nopack")
     assert arms == [f"phase_14_winograd_f{v}_pack" for v in (
         "23_k3x3stacked", 23, "43_firsthalf", "43_lasthalf", 43, "43c_k3x3stacked", "43c", "63_every2", "63_every3", "63_firsthalf_f23rest", "63_firsthalf",
         "63_lasthalf", "63_laststage", "63_notlaststage", 63, "63_ranked_f23rest", "63_ranked", "63_sucal", "63_sulearned",

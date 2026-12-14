@@ -3,7 +3,7 @@
 # phase_14_winograd_f63_pack.yaml's header shows, with src=outputs/pcad/phase_14_winograd_fp32_seed44/$m and
 # dst=outputs/pcad/phase_14_winograd_f63_lasthalf_pack_seed44/$m (never its resolved_config.json: scripts/train.py refuses
 # a run dir whose config differs). tests/test_config.py: only name and seed differ from the base arm.
-# Submit with WINOGRAD_FPGA_ROOT=~/winograd_bridge_m7/avaliacao_redes (bridge f44da9a).
+# Submit with WINOGRAD_FPGA_ROOT=~/winograd_bridge_m7/avaliacao_redes (bridge 7e4b8723; its BRIDGE_COMMIT.json said f44da9a until 2026-12-13, PHASE14_LOG).
 extends: _protocols/no_patience
 seed: 44
 name: phase_14_winograd_f63_lasthalf_pack_seed44

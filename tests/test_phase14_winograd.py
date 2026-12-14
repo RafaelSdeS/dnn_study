@@ -277,3 +277,29 @@ def test_learned_su_arms_barely_moved():
             assert len(su) == len(wn.ELIGIBLE[net]) and (su == su[0]).all(), (arm, net)
             moved = su[0] - su0
             assert np.abs(moved).max() <= 1 and np.count_nonzero(moved) == {"sulearned": 0, "sushared": 4}[arm], (arm, net)
+
+
+def test_unpacked_f23_is_a_direct_int8_conv():
+    """The INT8 baseline arm (phase_14_winograd_f23_nopack): F(2,3) without packing gives a direct INT8 3x3 convolution,
+    bit for bit. Integer input and weights (scales 1), post_shift = the filter transform's own scale (2G: 2 bits), so the
+    output is the integer convolution saturated to INT8."""
+    import pytest
+    import torch
+
+    from ml.winograd_bridge import bridge_root, import_bridge_module
+    if not (bridge_root() / "qat_wino.py").exists():
+        pytest.skip("Winograd-FPGA bridge not found (WINOGRAD_FPGA_ROOT)")
+    qw = import_bridge_module("qat_wino")
+    ps = qw.variant_consts("f23")["POST_SHIFT"]
+    g = torch.Generator().manual_seed(0)
+    x = torch.randint(-3, 4, (2, 4, 13, 13), generator=g).double()  # small: most outputs unsaturated; odd: a partial tile
+    w = torch.randint(-3, 4, (6, 4, 3, 3), generator=g).double()
+    x.view(-1)[0], w.view(-1)[0] = 127.0, 127.0  # absmax 127: scales exactly 1
+    m = qw.make_wino_conv("f23", pack=False)(4, 6, bias=False, post_shift=ps).double().eval()
+    m.weight.data.copy_(w)
+    m.act_absmax.fill_(127.0)
+    with torch.no_grad():
+        y = m(x)
+    ref = torch.nn.functional.conv2d(x, w, padding=1).clamp(-128, 127)
+    assert ref.abs().lt(127).float().mean() > 0.5  # mostly unsaturated (else the check is vacuous)
+    assert torch.equal(y, ref)
