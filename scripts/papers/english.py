@@ -28,6 +28,7 @@ PHRASES = [
     ("AlexNet 64 px com GAP + BN, primeira camada com stride 1, sem atalho: convs trocadas por blocos Bottleneck ou Fire",
      "64-px AlexNet with GAP + BN, first-layer stride 1, no skip: convolutions replaced by Bottleneck or Fire units"),
     ("conv1 = kernel do corpo", "first layer = body kernel"),
+    ("conv1 11×11 +\n", "first layer\n11×11 +\n"),  # a wrapped panel title (22_effective_receptive_field): one more break
     ("conv1 11×11", "first layer 11×11"),
     ("stride da primeira camada", "first-layer stride"),
     ("seeds 43 e 44 (pontos grandes: 42)", "seeds 43 and 44 (large dots: 42)"),

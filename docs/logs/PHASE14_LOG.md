@@ -761,7 +761,13 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   lossless (analytic `su` = 1 bit of U at every position; `sv` 2 bits of V for Gaussian INT8 weights, up to 4 when the weights align), so it does not isolate "INT8 + 50 epochs" -- the `pack: false` F(2,3)
   arm would: `phase_14_winograd_f23_nopack.yaml` (the f23 arm with `pack: false`, 16 nets; `test_config` checks it differs in
   `pack` alone) and `test_unpacked_f23_is_a_direct_int8_conv` (bit-exact against `F.conv2d` on the integers, passes) are written,
-  not submitted (waits for an OK); `winograd_numerics.ARMS` gets it when its runs land. No source in either repo for "calibrated on an ImageNet VGG16,
+  submitted 2026-12-13 on the user's OK (PCAD at 825e190): FP32 copied into each net's dir per the yaml header, best.pth
+  and FP32 test logits md5-identical to the f23 arm's copies -- except the AlexNet 3x3 Phase 11 cell, whose
+  phase_11_dropout_pretraining logits were re-evaluated after 11-05 (same best.pth): its nopack dir takes the f23 arm's
+  logits, so every arm shares one FP32 reference (summary from Phase 11, FP32 only). 844948 (resnet18_fpga, QOS short)
+  is the smoke; `~/nopack_chain.sh` starts the feeder of the other 15 (`~/queue_phase14_nopack.txt`, QOS short, MAX 15)
+  when it is COMPLETED and logged `pack=False` and 19 converted convs. `winograd_numerics.ARMS` gets the arm when the
+  runs land. No source in either repo for "calibrated on an ImageNet VGG16,
   500 images, margin on a validation split": to confirm with Thomas.
 - Time at 224 px, without new runs: the sibling's 48 bit-exact xsim records of 2026-10-28 (`results_gate224/{f23,f43v3,f63c}`, no
   `--pad-wpr`: no map falls under a tile there) copied md5-checked into `results/phase_14_winograd_numerics/gate224/`, with
