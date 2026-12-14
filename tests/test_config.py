@@ -153,6 +153,29 @@ def test_phase_14_runs_the_phase_11_recipe_on_the_winograd_numerics():
     assert nopack.pop("name") == "phase_14_winograd_f23_nopack" and nopack["qat_wino"].pop("pack") is False
     assert {k: x for k, x in base.items() if k != "name"} == nopack | {"qat_wino": {**nopack["qat_wino"], "pack": True}}
     arms.remove("phase_14_winograd_f23_nopack")
+    # wave 3 (2026-12-14, PHASE14_LOG): BN folded into the convs (fold_bn) on the base arm's nets that have BN; F(3,2), the
+    # F(2,3) engine's 2x2 mode, on four 2x2 nets (FP32 from Phase 11 / 13), packed as f23_pack and not
+    no_bn = {"alexnet_3x3_fc_fpga", "alexnet_k3x3_stride4_3pool3x3_map1_fcdrop_nobn"}
+    for b, a in (("f23_pack", "f23_bnfold_pack"), ("f43c_pack", "f43c_bnfold_pack"), ("f63c_pack", "f63c_bnfold_pack"),
+                 ("f23_nopack", "f23_nopack_bnfold")):
+        base, arm = (load_config(f"experiments/phase_14_winograd_{x}.yaml") for x in (b, a))
+        assert arm.pop("name") == f"phase_14_winograd_{a}" and arm["qat_wino"].pop("fold_bn") is True
+        assert arm.pop("models") == [m for m in base.pop("models") if m not in no_bn], a
+        base.pop("name")
+        assert base == arm, a
+        arms.remove(f"phase_14_winograd_{a}")
+    two = ["alexnet_k2x2_stride2_2pool2x2_map8_fcdrop_bn", "alexnet_k2x2_stride2_2pool2x2_map8_gap_bn",
+           "alexnet_k2x2stacked_stride1_2pool2x2_map16_gap_bn", "alexnet_k2x2residual_stride1_2pool2x2_map16_gap_bn"]
+    assert set(two[:2]) <= set(load_config("experiments/phase_11_kernel_head_bn.yaml")["models"])
+    assert set(two[2:]) <= set(load_config("experiments/phase_13_hybrids.yaml")["models"])
+    base = {k: x for k, x in load_config("experiments/phase_14_winograd_f23_pack.yaml").items() if k not in ("name", "models")}
+    for pack in (True, False):
+        a = f"phase_14_winograd_f32_{'pack' if pack else 'nopack'}"
+        arm = load_config(f"experiments/{a}.yaml")
+        assert arm.pop("name") == a and arm.pop("models") == two
+        assert arm["qat_wino"].pop("variant") == "f32" and arm["qat_wino"].pop("pack") is pack
+        assert base == arm | {"qat_wino": {**arm["qat_wino"], "variant": "f23", "pack": True}}, a
+        arms.remove(a)
     assert arms == [f"phase_14_winograd_f{v}_pack" for v in (
         "23_k3x3stacked", 23, "43_firsthalf", "43_lasthalf", 43, "43c_k3x3stacked", "43c", "63_every2", "63_every3", "63_firsthalf_f23rest", "63_firsthalf",
         "63_lasthalf", "63_laststage", "63_notlaststage", 63, "63_ranked_f23rest", "63_ranked", "63_sucal", "63_sulearned",
@@ -230,9 +253,20 @@ def test_phase_15_distills_on_the_phase_11_recipe():
              "soft_t2": {"distill_alpha": 0.9, "distill_temperature": 2.0},
              "soft_t8": {"distill_alpha": 0.9, "distill_temperature": 8.0},
              # 2026-12-13 (PHASE15_LOG): soft on the GAP + BN cells, from the 3x3 GAP + BN cell of the same seed
-             "soft_gap": {"distill_alpha": 0.9, "distill_temperature": 4.0}}
+             "soft_gap": {"distill_alpha": 0.9, "distill_temperature": 4.0},
+             # 2026-12-14 (wave 3, PHASE15_LOG): soft at alpha 0.5; soft from a teacher trained without label smoothing
+             "soft_a05": {"distill_alpha": 0.5, "distill_temperature": 4.0},
+             "soft_nolsteacher": {"distill_alpha": 0.9, "distill_temperature": 4.0}}
+    one_seed = ("soft_t2", "soft_t8", "soft_a05", "soft_nolsteacher")
     names = [n for n in _experiment_names() if n.startswith("phase_15_")]
-    assert names == sorted(f"phase_15_kd_{k}{s}" for k in kinds for s in (("",) if "_t" in k else ("", "_seed43", "_seed44")))
+    # the teacher without label smoothing: the Phase 11 3x3 FC + BN cell with label smoothing 0, nothing else changed
+    teacher_nols = load_config("experiments/phase_15_teacher_nols.yaml")
+    assert teacher_nols.pop("name") == names.pop(names.index("phase_15_teacher_nols"))
+    assert teacher_nols.pop("models") == ["alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn"]
+    assert teacher_nols.pop("seed") == 42 and teacher_nols["training"].pop("label_smoothing") == 0.0
+    assert {**teacher_nols, "training": {**reference["training"], **teacher_nols["training"]}} == reference
+    assert reference["training"].get("label_smoothing", 0.1) == 0.1  # the recipe's, from training.yaml
+    assert names == sorted(f"phase_15_kd_{k}{s}" for k in kinds for s in (("",) if k in one_seed else ("", "_seed43", "_seed44")))
     for name in names:
         head = "gap" if "_gap" in name else "fcdrop"
         teacher = f"alexnet_k3x3_stride2_2pool2x2_map8_{head}_bn"
@@ -240,7 +274,7 @@ def test_phase_15_distills_on_the_phase_11_recipe():
         sfx = name.rsplit("_seed", 1)[1] if "_seed" in name else ""
         assert (cfg.pop("name"), cfg.pop("seed")) == (name, int(sfx) if sfx else 42)
         assert cfg.pop("models") == [f"alexnet_k2x2_stride2_2pool2x2_map8_{head}_bn", teacher]
-        t_exp = "phase_11_kernel_head_bn" + (f"_seed{sfx}" if sfx else "")
+        t_exp = ("phase_15_teacher_nols" if "nolsteacher" in name else "phase_11_kernel_head_bn") + (f"_seed{sfx}" if sfx else "")
         assert cfg["training"].pop("distill_teacher") == f"{t_exp}/{teacher}", name
         assert teacher in load_config(f"experiments/{t_exp}.yaml")["models"]
         kind = kinds[re.sub(r"^phase_15_kd_|_seed4[34]$", "", name)]

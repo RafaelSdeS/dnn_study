@@ -454,6 +454,19 @@ Rules in the logs, fixed before any number; ~150 GPU-h now, plus Phase 16 seeds 
   (2), VGG16 FC without Dropout in `phase_11_vgg_kernel_head_seed43/44` (4), two Bottleneck units per stage in
   `phase_13_bottleneck_fire_seed43/44` (4); PHASE11_LOG / PHASE13_LOG "2026-12-13".
 
+## Wave 3 for the papers' limitations (prepared 2026-12-14, user; nothing submitted)
+
+Yamls, code and tests done; rules in the logs before any number. Submission waits for the user's OK, each set behind a gate run.
+
+- [ ] Seeds of f23 and B1: `phase_14_winograd_{f23_pack,f23_nopack}_seed{43,44}` (8 QATs, resnet18_fpga / vgg13_fpga), only if
+  the seed-42 median |f23 - B1| is within 0.8 pp; PHASE14_LOG "2026-12-14 (wave 3)".
+- [ ] BN folded into the weights: `phase_14_winograd_{f23,f43c,f63c}_bnfold_pack`, `f23_nopack_bnfold` (56 QATs, 14 nets,
+  bridge `_m7`); PHASE14_LOG "2026-12-14 (wave 3)".
+- [ ] F(3,2) for the 2x2 nets: `phase_14_winograd_f32_{pack,nopack}` (8 QATs, bridge `~/winograd_bridge_f32` from sibling
+  9610a4d2); PHASE14_LOG "2026-12-14 (wave 3)".
+- [ ] KD alpha 0.5 and a teacher without label smoothing: `phase_15_kd_soft_a05`, `phase_15_teacher_nols` ->
+  `phase_15_kd_soft_nolsteacher` (5 runs of 500 epochs, QOS normal); PHASE15_LOG "2026-12-14 (wave 3)".
+
 ## Phase 10 — Extended Architecture Search (Future)
 
 Note: unrelated to `notebooks/phase_10_final_summary/` / `results/phase_10_final_summary/` (a completed cross-project rollup);

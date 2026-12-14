@@ -1,7 +1,7 @@
 # Phase 14 (2026-12-13, docs/logs/PHASE14_LOG.md): the INT8 baseline of the packed arms -- phase_14_winograd_f23_pack with
 # pack: false. Unpacked, F(2,3) computes U and V exactly (2G is integer) and its inverse transform is integer, so it is
 # bit-exact to a direct INT8 convolution with the same per-tensor scales and power-of-two requantization
-# (tests/test_phase14_winograd.py::test_unpacked_f23_is_a_direct_int8_conv): arm - this = what the packing and the tile cost,
+# (tests/test_phase14_winograd.py::test_unpacked_winograd_is_a_direct_int8_conv[f23-3]): arm - this = what the packing and the tile cost,
 # this - FP32 = the INT8 quantization of these convolutions and the 50 QAT epochs. Same nets, FP32 copy and submission as
 # the f23 arm (its header below). u_w / v_w / k_dsp only matter with packing; kept so the two files differ in pack alone.
 #

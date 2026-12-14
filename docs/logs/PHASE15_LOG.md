@@ -144,3 +144,13 @@ the kernel**; otherwise = none resolvable at 3 seeds. Per kind, on FP32 and on I
   3 of 3, FP32 and INT8); with GAP the whole 2x2 gap is 1.23 pp (52.58 vs 53.81 %), so "closes part" means 0.8 of those 1.23.
   `distillation.py`: the reference filter takes both classifiers' cells, the verdict says "helps any GAP net" for this kind;
   the kind goes to the tables, figure 01 keeps soft / hard.
+
+- 2026-12-14 (wave 3, plan, user; rule fixed before any number; nothing submitted yet): two more soft settings for the papers'
+  "one setting of alpha" and "the teacher was trained with label smoothing". `phase_15_kd_soft_a05`: `phase_15_kd_soft` with
+  alpha 0.5 (half the loss on the labels). `phase_15_teacher_nols`: Phase 11's 3x3 FC + BN cell with label smoothing 0 and
+  nothing else (FP32 -> QAT -> INT8; label smoothing erases the class similarity the soft targets carry, Mueller et al.
+  2019), and `phase_15_kd_soft_nolsteacher`: `phase_15_kd_soft` distilled from it (the students keep the recipe's 0.1 on their
+  label term). Seed 42, both students each (2x2 cell + 3x3 self-distillation control): 5 runs of 500 epochs, QOS normal;
+  the nolsteacher students wait for the teacher's best.pth (`~/kd_nols_chain.sh` on PCAD). `tests/test_config.py` checks all
+  three. Rule (the T = 2 / 8 one): a setting goes to seeds 43 / 44 only if its seed-42 FP32 gap closed beats alpha 0.9 / T 4's
+  seed-42 2.90 by more than 0.8 pp (BAND); otherwise the papers say it did not do better at one seed.

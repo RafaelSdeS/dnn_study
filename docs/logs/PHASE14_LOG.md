@@ -787,3 +787,30 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   a QAT-only arm copies in, so a Phase 14 arm can never pass a smoke (B1's gate was a real run). `~/wave2_chain2.sh` started
   the normal feeder (KD smoke 844919 had passed) and submitted the first real f63c_lasthalf/resnet18_fpga run, 845039, as the
   gate for the other 15 short QATs (same 19 / 9 conv check).
+- 2026-12-14 (wave 3, written before any number; nothing submitted yet). Three Phase 14 sets for the papers' limitations,
+  yamls checked by `tests/test_config.py`, QAT only, QOS short, each released by a gate that is its first real run (no smoke:
+  entry above).
+  - Seeds of f23 and B1: `phase_14_winograd_{f23_pack,f23_nopack}_seed{43,44}` (8 QATs) on resnet18_fpga and vgg13_fpga, the
+    only nets with FP32 at seeds 43 / 44 (`phase_14_winograd_fp32_seed4N`). Rule: submitted only if the 16-net median
+    |f23 - f23_nopack| at seed 42 is within bandAlex (0.8 pp); a larger packing cost already stands out of the seed noise.
+  - BN folded into the weights (`qat_wino.fold_bn`, `ml.winograd_bridge.fold_batchnorms`): every BN whose input is a conv's
+    output (forward hooks; the registry's fuse_maps miss most of them) is folded with `fuse_conv_bn_eval` before the
+    conversion, as a deployed net runs; a BN after a pool or a residual add, or RepVGG's identity BN, stays in FP32. Folded
+    per net: vgg_style 10/10, alexnet_stacked 9/10, repvgg_a0 44/61, vgg13 10/10, fire 15/15, fire_bypass 15/15, bottleneck
+    14/15, final_fire_residual 13/13, final_bottleneck_residual 13/13, googlenet 59/59, resnet18 19/22 (layers 2-4 open with
+    conv -> MaxPool -> BN), wrn_16_4 14/16, wrn_28_2 26/28, vgg16 13/13. Arms `phase_14_winograd_{f23,f43c,f63c}_bnfold_pack`
+    and `f23_nopack_bnfold` (56 QATs): their base arm + `fold_bn: true` on its 14 nets with BN, bridge `_m7` (the fold is this
+    repo's). `test_fold_bn_keeps_fp32_outputs` checks the FP32 outputs stay on the 14 nets with random BN statistics.
+    A measurement, no promotion: the papers report the median (bnfold - base arm) per arm, one seed. Gate:
+    f23_bnfold_pack/resnet18_fpga logs "folded 19 BatchNorm(s)" and "converted 19 conv".
+  - F(3,2) for the 2x2 nets: the F(2,3) engine's 2x2 mode (the f23mf line, port `k2x2`) from Thomas's golden
+    `scripts/validate_transforms_f23_multifilter.py` (origin/winograd_f23_multifilter, unchanged): the same B^T,
+    G' = A^T(F23)^T exact, A'^T = G2(F23)^T, POST_SHIFT 2. `qat_wino` gets the variant `f32` (`VARIANTS_2X2`), the kernel
+    from the tile (IN_TILE - OUT_TILE + 1), the replaced conv's zero padding, and selftest item [2d] (unpacked F(3,2) == a
+    direct INT8 2x2 conv, bit for bit; selftest PASS). Its 3x3 lines stay bitwise 7e4b8723's (forward, gradient and state
+    over 4 training steps + eval: f23 packed and not, f43, f63, f43v3, f63c). Arms `phase_14_winograd_f32_{pack,nopack}`
+    (8 QATs) on the two map8 2x2 cells (FP32 phase_11_kernel_head_bn) and the 2x2 stacked / residual hybrids (FP32
+    phase_13_hybrids): 4, 4, 10 and 10 stride-1 2x2 convs, the stride-2 stems exact. Bridge `~/winograd_bridge_f32`
+    (sibling 9610a4d2). Rule: the paper says the 2x2 mode costs what F(2,3) costs if the median
+    (f32_pack - f32_nopack) is within bandAlex of the median (f23_pack - f23_nopack); one seed. Direct 2x2-vs-3x3 contrast
+    only on the stacked pair (f23_k3x3stacked exists). Gate: f32_pack/alexnet_k2x2stacked logs "converted 10 conv".

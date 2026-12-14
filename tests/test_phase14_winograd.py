@@ -3,6 +3,7 @@ import json
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from scripts.phase14 import winograd_numerics as wn
 
@@ -279,27 +280,56 @@ def test_learned_su_arms_barely_moved():
             assert np.abs(moved).max() <= 1 and np.count_nonzero(moved) == {"sulearned": 0, "sushared": 4}[arm], (arm, net)
 
 
-def test_unpacked_f23_is_a_direct_int8_conv():
-    """The INT8 baseline arm (phase_14_winograd_f23_nopack): F(2,3) without packing gives a direct INT8 3x3 convolution,
-    bit for bit. Integer input and weights (scales 1), post_shift = the filter transform's own scale (2G: 2 bits), so the
-    output is the integer convolution saturated to INT8."""
-    import pytest
+@pytest.mark.parametrize("variant,k", [("f23", 3), ("f32", 2)])
+def test_unpacked_winograd_is_a_direct_int8_conv(variant, k):
+    """The INT8 baseline arms (phase_14_winograd_f23_nopack, and f32_nopack for the 2x2 nets, 2026-12-14): F(2,3) and its
+    2x2 mode F(3,2) without packing give a direct INT8 convolution (3x3 'same', 2x2 'valid'), bit for bit. Integer input
+    and weights (scales 1), post_shift = the transforms' own scale (2 bits), so the output is the integer convolution
+    saturated to INT8."""
     import torch
 
     from ml.winograd_bridge import bridge_root, import_bridge_module
     if not (bridge_root() / "qat_wino.py").exists():
         pytest.skip("Winograd-FPGA bridge not found (WINOGRAD_FPGA_ROOT)")
     qw = import_bridge_module("qat_wino")
-    ps = qw.variant_consts("f23")["POST_SHIFT"]
+    ps = qw.variant_consts(variant)["POST_SHIFT"]
     g = torch.Generator().manual_seed(0)
     x = torch.randint(-3, 4, (2, 4, 13, 13), generator=g).double()  # small: most outputs unsaturated; odd: a partial tile
-    w = torch.randint(-3, 4, (6, 4, 3, 3), generator=g).double()
+    w = torch.randint(-3, 4, (6, 4, k, k), generator=g).double()
     x.view(-1)[0], w.view(-1)[0] = 127.0, 127.0  # absmax 127: scales exactly 1
-    m = qw.make_wino_conv("f23", pack=False)(4, 6, bias=False, post_shift=ps).double().eval()
+    m = qw.make_wino_conv(variant, pack=False)(4, 6, bias=False, post_shift=ps).double().eval()
     m.weight.data.copy_(w)
     m.act_absmax.fill_(127.0)
     with torch.no_grad():
         y = m(x)
-    ref = torch.nn.functional.conv2d(x, w, padding=1).clamp(-128, 127)
+    ref = torch.nn.functional.conv2d(x, w, padding=(k - 1) // 2).clamp(-128, 127)
     assert ref.abs().lt(127).float().mean() > 0.5  # mostly unsaturated (else the check is vacuous)
     assert torch.equal(y, ref)
+
+
+def test_fold_bn_keeps_fp32_outputs():
+    """fold_bn (2026-12-14): every BN a conv feeds is folded into that conv on the 14 nets of the bnfold arms, the FP32
+    outputs stay (random BN statistics, eval), and no conv -> BN pair is left. resnet18_fpga folds 19 of its 22 (the gate's
+    count): the first block of layers 2-4 runs conv -> MaxPool -> BN, a BN no conv feeds, which stays in FP32."""
+    import torch
+
+    from configs.loader import load_config
+    from ml.model_registrations import MODEL_REGISTRY
+    from ml.winograd_bridge import fold_batchnorms
+
+    x = torch.randn(2, 3, 64, 64, generator=torch.Generator().manual_seed(0))
+    for name in load_config("experiments/phase_14_winograd_f23_bnfold_pack.yaml")["models"]:
+        torch.manual_seed(0)
+        net = MODEL_REGISTRY[name]["ctor"]().eval()
+        for bn in (m for m in net.modules() if isinstance(m, torch.nn.BatchNorm2d)):
+            for t in (bn.running_mean, bn.weight, bn.bias):
+                t.data.normal_(0, 0.5)
+            bn.running_var.data.uniform_(0.2, 2.0)
+        with torch.no_grad():
+            ref = net(x)
+            folded = fold_batchnorms(net, torch.zeros(1, 3, 64, 64))
+            out = net(x)
+        assert folded and fold_batchnorms(net, torch.zeros(1, 3, 64, 64)) == [], name
+        assert torch.allclose(out, ref, rtol=1e-4, atol=1e-4 * ref.abs().max().item()), (name, (out - ref).abs().max())
+        if name == "resnet18_fpga":
+            assert len(folded) == 19 and not any(n.endswith(".0.bn1") and n[5] in "234" for n in folded)

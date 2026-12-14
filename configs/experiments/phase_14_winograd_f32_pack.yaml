@@ -1,0 +1,28 @@
+# Phase 14 (2026-12-14, docs/logs/PHASE14_LOG.md "2026-12-14 (wave 3)"): the 2x2 networks on the accelerator's 2x2 mode, F(3,2)
+# on the F(2,3) engine (the f23mf line, port k2x2; Thomas's golden scripts/validate_transforms_f23_multifilter.py): the same
+# input transform B^T, G' = A^T(F23)^T exact, A'^T = G2(F23)^T with F(2,3)'s POST_SHIFT 2. With packing (2 multiplications per DSP, (u_w, v_w) = (9, 8), the worst-case U shift and V's per layer, as phase_14_winograd_f23_pack).
+# Its stride-1 2x2 convs (padding 0: each net pads with SymmetricPad2d before them) take F(3,2); the stride-2 stems stay exact.
+# The papers' limitation "the F(m,2) arithmetic the 2x2 networks need was not measured". tests/test_config.py: f23_pack with
+# variant f32 and these nets. FP32 = each net's seed-42 run, copied in as phase_14_winograd_f23_pack.yaml's header
+# shows, from outputs/pcad/phase_11/phase_11_kernel_head_bn/$m (the two map8 cells) or outputs/pcad/phase_13_hybrids/$m.
+# Submit with WINOGRAD_FPGA_ROOT=~/winograd_bridge_f32/avaliacao_redes (sibling 9610a4d2, which adds f32; its 3x3 lines are
+# bitwise 7e4b8723's, PHASE14_LOG 2026-12-14).
+extends: _protocols/no_patience
+name: phase_14_winograd_f32_pack
+stages:
+  - qat_wino
+qat_wino:
+  epochs: 50
+  lr: 1.0e-4
+  eta_min: 1.0e-6
+  weight_decay: 5.0e-4
+  variant: f32
+  pack: true
+  u_w: 9
+  v_w: 8
+  k_dsp: 2
+models:
+  - alexnet_k2x2_stride2_2pool2x2_map8_fcdrop_bn
+  - alexnet_k2x2_stride2_2pool2x2_map8_gap_bn
+  - alexnet_k2x2stacked_stride1_2pool2x2_map16_gap_bn
+  - alexnet_k2x2residual_stride1_2pool2x2_map16_gap_bn

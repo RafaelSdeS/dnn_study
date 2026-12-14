@@ -86,7 +86,7 @@ class QATWinoConfig(QATConfig):
     `qat_wino:` do YAML do experimento, que é o mecanismo que o resto do repo já
     usa.
     """
-    variant: str = "f43"      # f23 | f43 | f63
+    variant: str = "f43"      # f23 | f43 | f63 | f32 (F(3,2): the F(2,3) engine's 2x2 mode, its 2x2 convs; 2026-12-14)
     pack: bool = False        # 2 mult/DSP, com requantização por posição
     u_w: int = 9              # largura do campo de U dentro do DSP
     v_w: int = 8              # largura do campo de V
@@ -107,6 +107,10 @@ class QATWinoConfig(QATConfig):
     # layer_cal (por camada, da faixa observada de U) | layer_learned (por camada, aprendido, TQT) | shared_learned (um
     # só para a rede, aprendido, sobre o sv / ALIGN_BASE do netlist: exige hw_params). Braços phase_14_winograd_f63_su*_pack.
     su_mode: Optional[str] = None
+    # Fold each BatchNorm fed straight by a conv into that conv's weights and bias before the conversion, as a deployed
+    # network would (ml.winograd_bridge.fold_batchnorms; the accelerator adds the bias in its inverse transform). False =
+    # BN stays in FP32 between the convs, every arm until 2026-12-14. Arms phase_14_winograd_*_bnfold* (PHASE14_LOG).
+    fold_bn: bool = False
 
 
 @dataclass

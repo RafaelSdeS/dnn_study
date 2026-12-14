@@ -1,0 +1,12 @@
+# Phase 15 (2026-12-14, docs/logs/PHASE15_LOG.md "2026-12-14 (wave 3)"): a teacher without label smoothing. Phase 15's teacher
+# is Phase 11's 3x3 FC + BN cell, trained with label smoothing 0.1, which makes worse teachers (Mueller et al. 2019: it
+# erases the similarity between classes that the soft targets carry). This is that cell on the same recipe with label
+# smoothing 0 and nothing else changed (tests/test_config.py); phase_15_kd_soft_nolsteacher distils from it. Full pipeline
+# (FP32 -> QAT -> INT8) like every Phase 11 cell; seed 42.
+# PCAD: python -m scripts.cluster submit --experiment phase_15_teacher_nols --runtime pcad --slurm tupi_4090
+extends: _protocols/no_patience
+name: phase_15_teacher_nols
+models:
+  - alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn
+training:
+  label_smoothing: 0.0

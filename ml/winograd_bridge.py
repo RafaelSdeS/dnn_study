@@ -153,6 +153,46 @@ def bridge_provenance() -> dict[str, Any]:
     return {"root": str(root), "git_hash": git_hash, "git_dirty": git_dirty}
 
 
+def fold_batchnorms(model: torch.nn.Module, example: torch.Tensor) -> list[str]:
+    """Fold every BatchNorm2d whose input is exactly a Conv2d's output into that conv (its running statistics, as a
+    deployed network does), in place; the BN becomes Identity. The pairs come from one eval forward of `example` with
+    hooks, not from module order: the registry's fuse_maps miss most of them in the nested nets (resnet18_fpga: 6 of 22).
+    A BN fed by anything else (RepVGG's identity branch, a BN after a pool or a residual add) stays. Returns the folded
+    BNs' names.
+    ponytail: assumes the BN is the conv output's only consumer (hooks do not see functional uses such as an add); the
+    bnfold arms' nets are checked output for output (tests/test_phase14_winograd.py::test_fold_bn_keeps_fp32_outputs),
+    a new net needs that check too."""
+    from torch.nn.utils.fusion import fuse_conv_bn_eval
+
+    mods = dict(model.named_modules())
+    out_of, pairs, hooks = {}, [], []  # out_of keeps each conv output alive, so no later tensor can reuse its id
+    for name, m in mods.items():
+        if isinstance(m, torch.nn.Conv2d):
+            hooks.append(m.register_forward_hook(lambda _m, _i, o, n=name: out_of.__setitem__(id(o), (n, o))))
+        elif isinstance(m, torch.nn.BatchNorm2d):
+            hooks.append(m.register_forward_hook(
+                lambda _m, i, _o, n=name: pairs.append((out_of.get(id(i[0]), (None,))[0], n))))
+    was_training = model.training
+    model.eval()
+    try:
+        with torch.no_grad():
+            model(example)
+    finally:
+        for h in hooks:
+            h.remove()
+    folded, convs = [], set()
+    for conv, bn in pairs:
+        if conv is None or bn in folded or conv in convs:  # not fed by a conv / a BN called twice / a conv feeding two BNs
+            continue
+        convs.add(conv)
+        for path, new in ((conv, fuse_conv_bn_eval(mods[conv], mods[bn])), (bn, torch.nn.Identity())):
+            parent, _, attr = path.rpartition(".")
+            setattr(model.get_submodule(parent), attr, new)
+        folded.append(bn)
+    model.train(was_training)
+    return folded
+
+
 def load_qat_wino_model(model_name: str, spec: dict[str, Any], checkpoints_dir: Path, device,
                         cfg=None):
     """FP32 best checkpoint -> qat_wino.convert() in place.
@@ -171,6 +211,11 @@ def load_qat_wino_model(model_name: str, spec: dict[str, Any], checkpoints_dir: 
     """
     qat_wino = import_bridge_module("qat_wino")
     model = load_best_model(model_name, spec["ctor"], checkpoints_dir, device, eval_mode=False)
+    if getattr(cfg, "fold_bn", False):
+        # ponytail: a 64-px probe, Phase 14's only size; pass the input size here when another resolution folds
+        folded = fold_batchnorms(model, torch.zeros(1, 3, 64, 64, device=next(model.parameters()).device))
+        logging.getLogger(f"pcad_runner.{model_name}").info("folded %d BatchNorm(s) into their convs: %s",
+                                                            len(folded), folded)
     kw: dict[str, Any] = {}
     if cfg is not None:
         kw["variant"] = cfg.variant
@@ -198,19 +243,20 @@ def load_qat_wino_model(model_name: str, spec: dict[str, Any], checkpoints_dir: 
     logging.getLogger(f"pcad_runner.{model_name}").info(
         "qat_wino.convert(%s)", ", ".join(f"{k}={v!r}" for k, v in kw.items()))
     trocadas = qat_wino.convert(model, **kw)
+    ks = 2 if kw.get("variant") == "f32" else 3  # F(3,2), the F(2,3) engine's 2x2 mode, takes the 2x2 convs
     if not trocadas:
-        raise RuntimeError(f"{model_name}: qat_wino.convert() found no eligible 3x3 conv to replace")
+        raise RuntimeError(f"{model_name}: qat_wino.convert() found no eligible {ks}x{ks} conv to replace")
     # Safety net for the class of bug this stage almost shipped with: convert()
     # silently SKIPS any 3x3 conv with stride/groups/dilation != 1 (see its own
     # "nao elegivel: converta antes (SS4)" comment) rather than erroring. A model
     # registered without custom_model(convert=True) would train qat_wino fine with
     # that layer silently left un-Winograd'd -- no exception, just a wrong number.
     ineligible = [n for n, m in model.named_modules()
-                  if isinstance(m, torch.nn.Conv2d) and m.kernel_size[0] == 3
+                  if isinstance(m, torch.nn.Conv2d) and m.kernel_size[0] == ks
                   and (m.stride[0] != 1 or m.groups != 1 or m.dilation[0] != 1)]
     if ineligible:
         logging.getLogger(f"pcad_runner.{model_name}").warning(
-            "%s: %d 3x3 conv(s) left un-Winograd'd by qat_wino.convert() "
+            f"%s: %d {ks}x{ks} conv(s) left un-Winograd'd by qat_wino.convert() "
             "(stride/groups/dilation not eligible): %s -- expected for host-bound s2+pool "
             "convs (alexnet_3x3_fc's conv1, the final_* stems) and raw RepVGG's stride-2 "
             "blocks; anything else needs ml.winograd_bridge.custom_model(convert=True)",

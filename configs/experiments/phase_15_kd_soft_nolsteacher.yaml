@@ -1,0 +1,16 @@
+# Phase 15 (2026-12-14, docs/logs/PHASE15_LOG.md "2026-12-14 (wave 3)"): phase_15_kd_soft from the teacher trained without
+# label smoothing (phase_15_teacher_nols) instead of Phase 11's, nothing else changed (tests/test_config.py): alpha 0.9, T 4,
+# the students keep the recipe's label smoothing 0.1 on their label term. The papers' limitation "the teacher was trained with
+# label smoothing ... another teacher may close more of the gap". Both students (the 2x2 cell and the 3x3 self-distillation
+# control) distil from it, so the gap closed stays 2x2 gain - 3x3 gain. Seed 42; seeds 43 / 44 only by the log's rule.
+# PCAD: only after phase_15_teacher_nols has its best.pth (~/kd_nols_chain.sh waits for it):
+#   python -m scripts.cluster submit --experiment phase_15_kd_soft_nolsteacher --runtime pcad --slurm tupi_4090 --model <m>
+extends: _protocols/no_patience
+name: phase_15_kd_soft_nolsteacher
+models:
+  - alexnet_k2x2_stride2_2pool2x2_map8_fcdrop_bn
+  - alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn
+training:
+  distill_teacher: phase_15_teacher_nols/alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn
+  distill_alpha: 0.9
+  distill_temperature: 4.0

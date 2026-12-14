@@ -138,6 +138,8 @@ ml/                       # Core package — notebooks and scripts import everyt
                           #   its Fase 2.5), the qat_wino stage (load_qat_wino_model(..., cfg=QATWinoConfig)
                           #   passes variant/pack/u_w/v_w/k_dsp through to qat_wino.convert(); cfg=None keeps the
                           #   old F(4,3)-no-pack behavior), bridge_provenance (its commit)
+                          #   2026-12-14: fold_batchnorms (cfg.fold_bn: each BN a conv feeds folded before convert, hooks) and
+                          #   variant f32 (F(3,2), the F(2,3) engine's 2x2 mode: the 2x2 convs; needs the sibling with f32)
   yolov2.py               # YOLOv2-VOC (416 px) for the Winograd-FPGA ISCAS paper (2026-09-29), no phase: Darknet weights,
                           #   VOC2007 mAP, --numerics fp32|int8|f23|f43|f63 (the accelerator convs swapped for qat_wino's packed
                           #   numerics, fixed netlist scales via --hw-params); `python ml/yolov2.py --weights ...`

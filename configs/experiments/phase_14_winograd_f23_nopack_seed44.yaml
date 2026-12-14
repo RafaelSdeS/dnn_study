@@ -1,0 +1,25 @@
+# Phase 14 seed replicate (2026-12-14, docs/logs/PHASE14_LOG.md "2026-12-14 (wave 3)"): phase_14_winograd_f23_nopack at seed 44, on
+# the FP32 of phase_14_winograd_fp32_seed44 (same seed, same 90/10 split; the only nets with an FP32 at seeds 43 / 44).
+# With its twin (f23_pack_seed44) it gives the QAT seed spread of f23 - B1, the packing's cost on F(2,3).
+# Submitted only by the log's rule (the 16-net median |f23 - f23_nopack| at seed 42 within bandAlex). Before submitting a net,
+# copy that FP32 in as phase_14_winograd_f23_pack.yaml's header shows, with src=outputs/pcad/phase_14_winograd_fp32_seed44/$m and
+# dst=outputs/pcad/phase_14_winograd_f23_nopack_seed44/$m. tests/test_config.py: only name, seed and a subset of models differ from the base arm.
+# Submit with WINOGRAD_FPGA_ROOT=~/winograd_bridge_m7/avaliacao_redes (bridge 7e4b8723, PHASE14_LOG 2026-12-13).
+extends: _protocols/no_patience
+seed: 44
+name: phase_14_winograd_f23_nopack_seed44
+stages:
+  - qat_wino
+qat_wino:
+  epochs: 50
+  lr: 1.0e-4
+  eta_min: 1.0e-6
+  weight_decay: 5.0e-4
+  variant: f23
+  pack: false
+  u_w: 9
+  v_w: 8
+  k_dsp: 2
+models:
+  - resnet18_fpga
+  - vgg13_fpga
