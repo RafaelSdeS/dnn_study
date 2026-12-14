@@ -183,7 +183,7 @@ def savefig(fig, name, figs=None):
     dpi, pad = 150, 0.1
     if os.environ.get("FIG_LANG") == "en":  # the papers' English copies, beside these (scripts/papers/english.py)
         from scripts.papers.english import english
-        figs = english(fig, name, figs)
+        figs, dpi = english(fig, name, figs), 300  # IEEE asks 300 dpi for raster figures
         if figs is None:  # not in a paper: no English copy
             plt.close(fig)
             return

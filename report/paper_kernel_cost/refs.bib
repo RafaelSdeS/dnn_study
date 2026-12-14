@@ -93,7 +93,7 @@
 }
 
 @techreport{souza_relatorio_2026,
-  author      = {Rafael Silva de Souza and Mateus Grellert},
+  author      = {{\ifanon Anonymous\else R.~S. de Souza and M. Grellert\fi}},
   title       = {Restri{\c{c}}{\~a}o do tamanho de kernel em {CNNs} para acelera{\c{c}}{\~a}o {Winograd} (in Portuguese)},
   institution = {Institute of Informatics, Federal University of Rio Grande do Sul},
   type        = {Research report},
@@ -353,7 +353,7 @@
 % ---- the companion papers (2026-12-06 text review)
 
 @unpublished{souza_recovery_2026,
-  author = {Rafael Silva de Souza and Mateus Grellert},
+  author = {{\ifanon Anonymous\else R.~S. de Souza and M. Grellert\fi}},
   title  = {Recovering What Small Convolution Kernels Lose: Depth, Stride, Cheap Units and Distillation},
   note   = {Manuscript in preparation},
   year   = {2026}
@@ -361,7 +361,7 @@
 
 % author order to confirm with the accelerator group (report/paper_winograd_fpga/main.tex marks it)
 @unpublished{souza_packedwino_2026,
-  author = {Rafael Silva de Souza and Thomas Henrique Schmitz and Pedro T. L. Pereira and Mateus Grellert},
+  author = {{\ifanon Anonymous\else R.~S. de Souza, T.~H. Schmitz, P.~T.~L. Pereira, and M. Grellert\fi}},
   title  = {What Packed {Winograd} Costs in Accuracy: {$F(2,3)$}, {$F(4,3)$} and {$F(6,3)$} Across 16 {CNNs}},
   note   = {Manuscript in preparation},
   year   = {2026}
@@ -380,4 +380,32 @@
   title        = {Understanding Intermediate Layers Using Linear Classifier Probes},
   howpublished = {arXiv:1610.01644},
   year         = {2016}
+}
+
+@inproceedings{fernandez_winoaware_2020,
+  author    = {J. Fernandez-Marques and P. N. Whatmough and A. Mundy and M. Mattina},
+  title     = {Searching for {Winograd}-aware quantized networks},
+  booktitle = {Proc. Machine Learning and Systems (MLSys)},
+  year      = {2020}
+}
+
+@inproceedings{tan_mnasnet_2019,
+  author    = {Mingxing Tan and Bo Chen and Ruoming Pang and Vijay Vasudevan and Mark Sandler and Andrew Howard and Quoc V. Le},
+  title     = {{MnasNet}: Platform-Aware Neural Architecture Search for Mobile},
+  booktitle = {Proc. IEEE/CVF Conf. on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2019}
+}
+
+@inproceedings{cai_proxylessnas_2019,
+  author    = {Han Cai and Ligeng Zhu and Song Han},
+  title     = {{ProxylessNAS}: Direct Neural Architecture Search on Target Task and Hardware},
+  booktitle = {Proc. Int. Conf. on Learning Representations (ICLR)},
+  year      = {2019}
+}
+
+@inproceedings{wu_fbnet_2019,
+  author    = {Bichen Wu and Xiaoliang Dai and Peizhao Zhang and Yanghan Wang and Fei Sun and Yiming Wu and Yuandong Tian and Peter Vajda and Yangqing Jia and Kurt Keutzer},
+  title     = {{FBNet}: Hardware-Aware Efficient {ConvNet} Design via Differentiable Neural Architecture Search},
+  booktitle = {Proc. IEEE/CVF Conf. on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2019}
 }

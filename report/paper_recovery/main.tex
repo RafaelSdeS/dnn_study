@@ -19,6 +19,7 @@
 \usepackage{url}
 \raggedbottom
 \newif\ifdraftnums \draftnumstrue
+\newif\ifanon \anonfalse  % \anontrue: the double-blind build (no authors, repository URL or acknowledgment)
 \newcommand{\TODO}[1]{\ifdraftnums\textcolor{red}{\textbf{[#1]}}\else #1\fi}
 \newcommand{\by}{\ensuremath{\times}}
 \graphicspath{{../../results/figures_generated_en/}}
@@ -28,32 +29,29 @@
 
 \title{Recovering What Small Convolution Kernels Lose:\\Depth, Stride, Cheap Units and Distillation}
 
-\author{%
+\author{\ifanon\IEEEauthorblockN{Anonymous authors}\else%
 \IEEEauthorblockN{Rafael Silva de Souza and Mateus Grellert}
 \IEEEauthorblockA{\textit{Institute of Informatics (INF)},
 \textit{Federal University of Rio Grande do Sul}, Porto Alegre, Brazil\\
 \{rassouza, mateus.grellert\}@inf.ufrgs.br}
-}
+\fi}
 
 \maketitle
 \thispagestyle{plain}
 \pagestyle{plain}
 
 \begin{abstract}
-Winograd accelerators run small convolution kernels efficiently, but an AlexNet restricted to $2\by2$ or $3\by3$ kernels
-can lose accuracy, \kdGap\,pp from $3\by3$ to $2\by2$ with a fully connected classifier, and the mechanisms proposed to recover it were each measured under its own training protocol. We re-measure
-them on Tiny ImageNet under one cited recipe, in FP32 and in INT8 after quantization-aware training, one factor at a time.
-On a 64-px AlexNet with global average pooling and BatchNorm, a 24-network factorial shows that a stride-1 first layer and
-two convolutions per stage always help, while a residual skip and an $11\by11$ first layer add little once each stage has
-two convolutions (over three seeds, the skip adds \skipThreeMean\,pp to the $3\by3$ body and nothing to the $2\by2$ one); the
-gains add only in part. With two convolutions per stage the $2\by2$ body overtakes the
-$3\by3$ one, and an all-$2\by2$ network reaches \bestPlainFP\% FP32 and \bestPlainINT\% INT8 (3 seeds), above VGG16
-(\vggFP\%) with $\paramsRatio\by$ fewer parameters and \macsShare\% of its MACs, \bestShare\% of them in convolutions a
-Winograd engine runs; on an engine with $4\by4$ output tiles, where a $2\by2$ kernel saves less than a $3\by3$ one, the two
-need about as many multiplications. Fire units on the two-per-stage bodies cut their MACs to \fireThreeCost\% ($3\by3$,
-\fireThreeDiff\,pp) and \fireTwoCost\% ($2\by2$, \fireTwoDiff\,pp), but move part of the work to $1\by1$ convolutions. Across \famN\ compensation networks, a Fire bypass once credited with more than
-6\,pp is worth \bypassMean\,pp. Finally, soft distillation from a $3\by3$ teacher closes \kdSoftClosed\ of the \kdGap\,pp
-that a $2\by2$ network with a fully connected classifier loses; hard distillation closes none.
+Winograd accelerators run small convolution kernels efficiently, but an AlexNet restricted to $2\by2$ kernels loses
+accuracy, \kdGap\,pp against $3\by3$ with a fully connected (FC) classifier. Many mechanisms promise to recover it, each
+measured under its own protocol. We re-measure them on Tiny ImageNet under one cited recipe, one factor at a time, in FP32
+and in INT8 after quantization-aware training. In a 24-network factorial on a 64-px AlexNet with global average pooling, a
+stride-1 first layer and two convolutions per stage help in every matched pair, while a residual skip and an $11\by11$ first
+layer add little once each stage has two convolutions. With both, the $2\by2$ body overtakes the $3\by3$ one: an all-$2\by2$
+network reaches \bestPlainFP\% (3 seeds), level with a WRN-28-2 trained under the same recipe, with \bestShare\% of its
+MACs in convolutions a Winograd engine runs. Fire and Bottleneck units cut MACs by moving work to $1\by1$ convolutions the
+engine does not accelerate. Across \famN\ compensation networks, the Fire bypass is worth \bypassMean\,pp, a quarter of the
+gain SqueezeNet reported. Soft distillation from a $3\by3$ teacher closes \kdSoftClosed\ of the \kdGap\,pp that the $2\by2$
+FC network loses; hard distillation closes none.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -77,17 +75,17 @@ residual skips and
 Bottleneck units \cite{he_resnet_2016}, Fire units with a bypass \cite{iandola_squeezenet_2016}, depthwise separable
 convolutions \cite{howard_mobilenets_2017,sandler_mobilenetv2_2018}, and training the small network against a teacher
 \cite{hinton_distilling_2015}. Each was proposed against its own baseline and trained under its own recipe, and a recipe
-alone can reorder architectures \cite{bello_revisiting_2021}. In our earlier report
-\cite{souza_relatorio_2026}, a bypass around a Fire block seemed to gain more than 6\,pp, but the networks compared had
-been trained under different protocols, including different numbers of epochs.
+alone can reorder architectures \cite{bello_revisiting_2021}. SqueezeNet's simple bypass added 2.9\,pp of ImageNet
+top-1 \cite{iandola_squeezenet_2016}, and an earlier report credited a bypass around a Fire block with more than 6\,pp,
+from networks trained under different protocols and numbers of epochs \cite{souza_relatorio_2026}.
 
 This paper re-measures these mechanisms under one recipe, on one base network, one factor at a time, and reports for each
 network the share of its multiply--accumulates (MACs) that a Winograd engine can run. Our contributions are: (i) a
 factorial of 24 networks crossing the body kernel, the first-layer kernel, the body's depth and skip, and the first-layer
-stride, which shows which gains are reliable and how far they add, and yields all-$2\by2$ networks that beat VGG16 with up to
-$\paramsRatio\by$ fewer parameters; (ii) Bottleneck and Fire units on the best body, with the share of their work left to the
-engine; (iii) the \famN\ compensation networks of the earlier report under the shared recipe, where the bypass gain shrinks by
-an order of magnitude; and (iv) a distillation test with a self-distillation control, whose decision rule was fixed before any run, in which a
+stride, which shows which gains are reliable and how far they add, and yields all-$2\by2$ networks that tie a WRN-28-2 trained
+under the same recipe; (ii) Bottleneck and Fire units on the best body, with the share of their work left to the
+engine; (iii) \famN\ compensation networks under the shared recipe, where the Fire bypass is worth a quarter of its published
+gain; and (iv) a distillation test with a self-distillation control, whose decision rule was fixed before any run, in which a
 $3\by3$ teacher recovers more than half of the FP32 loss of a $2\by2$ FC network, while hard labels from it recover nothing.
 
 \section{Background and Related Work}
@@ -157,16 +155,15 @@ engine can run remain open. We hold the recipe, the data and the base network fi
 
 \subsection{Data, recipe and INT8}
 
-All networks are trained from scratch on Tiny ImageNet-200 \cite{le_tiny_2015}: 100\,000 training images of $64\by64$
-pixels in 200 classes, of which a fixed 10\% only picks each run's best epoch; every accuracy is top-1 on the official
-10\,000-image validation set, used as test set. Every network goes through the same pipeline: 500 FP32 epochs under the
-recipe of Table~\ref{tab:recipe}, 50 epochs of quantization-aware training (QAT) from the best FP32 epoch, with per-tensor
-8-bit activations \cite{jacob_quant_2018} and per-channel symmetric 8-bit weights \cite{wu_integer_2020}, and conversion of
-the best QAT epoch to INT8. The INT8 network runs on CPU with exact 32-bit accumulation, and a run fails if its QAT and INT8
-answers agree on fewer than 90\% of the test images. Each value of the recipe is cited except the length, which is ours:
-500 epochs are \itersK{}k iterations, between long CIFAR schedules and AlexNet's ImageNet one, and no network is stopped
-before the others. It is not the best recipe for every network \cite{bello_revisiting_2021}, but the one under which all of
-them are compared.
+The networks are trained from scratch on Tiny ImageNet-200 \cite{le_tiny_2015}, 200 classes and 100\,000 training images
+of $64\by64$ pixels. A fixed tenth of the training images serves only to pick each run's best epoch, and the official
+10\,000-image validation set is the test set of every top-1 accuracy we report. Training follows Table~\ref{tab:recipe} for
+500 epochs (\itersK{}k iterations) with no early stopping; the recipe cites a source for every value but its length, and the
+same recipe \cite{souza_kernelcost_2026} serves every network, though it is not the best for each
+\cite{bello_revisiting_2021}. From the best FP32 epoch, 50 epochs of quantization-aware training (QAT) use per-tensor 8-bit
+activations \cite{jacob_quant_2018} and per-channel symmetric 8-bit weights \cite{wu_integer_2020}; the best QAT epoch is
+converted to INT8 and run on CPU with exact 32-bit accumulation, and a run is rejected if its QAT and INT8 predictions agree
+on fewer than 90\% of the test images.
 
 \begin{table}[!t]
 \caption{Training recipe}
@@ -235,7 +232,7 @@ the five followed by a second convolution of its width (ten in all, Table~\ref{t
 residual blocks, with identity shortcuts and $1\by1$ projections where the channels change \cite{he_resnet_2016}. The
 first-layer stride is 2, ending on $8\by8$, or 1, ending on $16\by16$. Each of the $2\by2\by3\by2=24$ combinations, a
 \emph{cell}, runs at seed 42; six of them, and the networks of the first four steps of Fig.~\ref{fig:path}, also appear in
-our study of kernel size \cite{souza_kernelcost_2026}. A \emph{matched pair} is two cells that differ in one factor, and
+a study of kernel size under the same recipe \cite{souza_kernelcost_2026}. A \emph{matched pair} is two cells that differ in one factor, and
 each factor is summarized by the median of B$-$A over its pairs (Table~\ref{tab:factors}). The three best cells, the two
 $3\by3$ cells they are compared with, and VGG16 also run at seeds 43 and 44, as do the four cells with an $11\by11$ first
 layer on the five-convolution $3\by3$ and $2\by2$ bodies at stride 2, with GAP and with an FC classifier with Dropout.
@@ -256,7 +253,7 @@ keeps only 53\% of a $3\by3$ Bottleneck's MACs and 75\% of a $3\by3$ Fire's (33\
 goes to $1\by1$ convolutions. The eight cells run at seed 42, and the two Fire cells with two units per stage at
 seeds 43 and 44 as well.
 
-The \emph{families} are the \famN\ compensation networks of our earlier report \cite{souza_relatorio_2026}
+The \emph{families} are the \famN\ compensation networks of an earlier report \cite{souza_relatorio_2026}
 (Table~\ref{tab:families}), each trained from scratch under the recipe at seed 42, and Fire, Fire with bypass and
 Bottleneck with skip at seeds 43 and 44 too. They differ from the base in more than one factor, some with an FC classifier
 or a stride-1 first layer, so they are compared as networks, not as factors.
@@ -384,10 +381,12 @@ alone. The advantage of two $2\by2$ convolutions per stage is thus firm without 
 The two largest gains do not add up in full. From the five-convolution $3\by3$ body at stride 2 (\addThreeBase\%), two
 convolutions per stage (\addThreeStack\,pp) and stride 1 (\addThreeStride\,pp) predict \addThreeSum\%, and the cell with
 both reaches \addThreeMeas\%. On the $2\by2$ body (\addTwoBase\%, \addTwoStack\ and \addTwoStride\,pp) the prediction is \addTwoSum\% and the
-cell reaches \addTwoMeas\%. The $2\by2$ body overtakes the $3\by3$ one because two convolutions per stage help it about
+cell reaches \addTwoMeas\%. These shortfalls, \addThreeInter\ and \addTwoInter\,pp, are interactions of four single
+runs, whose band is $\pm$\bandInter\,pp: the two gains are sub-additive on the $3\by3$ body and add within the noise on
+the $2\by2$ one. The $2\by2$ body overtakes the $3\by3$ one because two convolutions per stage help it about
 twice as much; it also loses less in the combination.
 
-\subsection{\texorpdfstring{All-$2\by2$}{All-2x2} networks above VGG16}
+\subsection{\texorpdfstring{All-$2\by2$}{All-2x2} networks against $3\by3$ references}
 \label{sec:best}
 
 The best cells combine a $2\by2$ body, two convolutions per stage and stride 1. Since three of them were picked as the top
@@ -399,10 +398,34 @@ seed of each (\bestPlainWorst\%, \bestSkipWorst\% and \bestStemWorst\% FP32) lie
 and \bestPlainMacs M MACs, against \vggParams M and \vggMacs M for VGG16, and \bestShare\% of its MACs are in stride-1
 $2\by2$ convolutions. On a Winograd engine the MAC advantage shrinks, since a $2\by2$ kernel saves less there than a $3\by3$
 one (Section~\ref{sec:bg}): with $m\by m$ output tiles for both kernels, the network needs \engineVggTwo\%, \engineVggFour\%
-and \engineVggSix\% of the multiplications of VGG16 for $m=2$, 4 and 6. The skip remains unresolved on the $2\by2$ body (mean \skipTwoMean\,pp, its sign changing across
+and \engineVggSix\% of the multiplications of VGG16 for $m=2$, 4 and 6. VGG16 keeps its ImageNet geometry and ends on a
+$2\by2$ map, however, which makes it a weak reference at 64\,px. Table~\ref{tab:refs} adds the strongest $3\by3$
+networks trained under the same recipe, in the versions adapted to the accelerator of \cite{souza_packedwino_2026}
+(stride-2 convolutions as stride 1 and pooling; one seed). The all-$2\by2$ network ties WRN-28-2 (\refWrnFP\%), which
+needs fewer parameters, and stays below GoogLeNet (\refGoogFP\%), which needs more and leaves only \refGoogShare\% of its
+MACs to the engine. With $4\by4$ output tiles, all three need fewer multiplications than the all-$2\by2$ network. Small
+kernels thus reach the accuracy of the best $3\by3$ networks of this recipe, but neither beyond it nor at a lower engine
+cost. The skip remains unresolved on the $2\by2$ body (mean \skipTwoMean\,pp, its sign changing across
 seeds); on the $3\by3$ body it is positive at all three seeds, \skipThreeMean\,pp on average, beyond the band of 3-seed means,
 though its size ranges from \skipThreeLo\ to \skipThreeHi\,pp. The $3\by3$ networks with two convolutions per stage do not beat
 VGG16: \plainThreeFP\% without skip is below it and \skipThreeFP\% with skip ties it.
+
+\begin{table}[!t]
+\caption{The all-$2\by2$ network against $3\by3$ networks trained under the same recipe: FP32 test top-1 (\%), parameters,
+MACs, Winograd share and multiplications with $4\by4$ output tiles ($^\ast$mean of 3 seeds; the others seed 42, in the
+versions adapted to the accelerator~\cite{souza_packedwino_2026})}
+\label{tab:refs}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Network & FP32 & Par.\,(M) & MACs\,(M) & Wino.\,(\%) & Mult.\,(M) \\
+\midrule
+\refRows
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Bottleneck and Fire units}
 
@@ -462,8 +485,9 @@ depthwise $3\by3$ and $1\by1$ convolutions, ending on $16\by16$. MobileNetV2: to
 \end{table}
 
 Under the shared recipe, Fire reaches \fireFP\% and Fire with bypass \bypassFP\% (3 seeds, Table~\ref{tab:families}): the
-bypass gains at all three seeds (\bypassLo\ to \bypassHi\,pp, mean \bypassMean\ FP32 and \bypassMeanINT\ INT8), an order
-of magnitude below the more than 6\,pp it seemed to be worth when the two networks had been trained under different
+bypass gains at all three seeds (\bypassLo\ to \bypassHi\,pp, mean \bypassMean\ FP32 and \bypassMeanINT\ INT8), a quarter
+of the 2.9\,pp that SqueezeNet's simple bypass, around four Fire modules rather than one, added on ImageNet
+\cite{iandola_squeezenet_2016}, and an order of magnitude below the more than 6\,pp the earlier report found under different
 protocols \cite{souza_relatorio_2026}. The Fire and Bottleneck networks without depthwise convolutions lie within
 \cheapLo--\cheapHi\%, and Bottleneck with skip stays ahead of Fire with bypass at three seeds (\fbrFP\%) with a third of
 its MACs (\fbrMacs M against \bypassMacs M), but only \fbrShare\% of its MACs are Winograd-eligible. The most accurate
@@ -518,12 +542,12 @@ that the $2\by2$ networks need was not measured.
 Under one recipe, the mechanisms that recover the accuracy of small kernels sort into three groups. Depth and
 resolution, two convolutions per stage and a stride-1 first layer, helped in every matched pair, and the convolutions they
 add are ones a Winograd engine runs; they are not cheap, since the stride-1 first layer alone quadruples the MACs. With
-both, an all-$2\by2$ AlexNet reaches \bestPlainFP\% and beats VGG16 with $\paramsRatio\by$ fewer parameters and
-\macsShare\% of its MACs, though about as many multiplications on an engine with $4\by4$ output tiles. A large first layer
+both, an all-$2\by2$ AlexNet reaches \bestPlainFP\%, above VGG16 with $\paramsRatio\by$ fewer parameters and level with
+the WRN-28-2 trained under the same recipe, with almost all of its MACs in convolutions the engine runs. A large first layer
 and a residual skip add little once each stage has two convolutions, and cheap units trade the engine's work for $1\by1$,
 depthwise or strided convolutions: two Fire units per stage stay within a point of the plain body at \fireThreeCost--\fireTwoCost\%
-of its MACs, but leave only \fireTwoShare--\fireThreeShare\% of what remains to the engine. The Fire bypass, once credited with more than
-6\,pp, is worth \bypassMean\,pp under the shared recipe. And training recovers part of what the kernel costs: soft
+of its MACs, but leave only \fireTwoShare--\fireThreeShare\% of what remains to the engine. The Fire bypass is worth \bypassMean\,pp under the
+shared recipe, a quarter of its published gain. And training recovers part of what the kernel costs: soft
 distillation from a $3\by3$ teacher closes \kdSoftClosed\ of the \kdGap\,pp that a $2\by2$ FC network loses, though
 replacing that classifier by GAP recovers more.
 
@@ -531,9 +555,11 @@ For a designer targeting a Winograd engine, the accuracy of a small-kernel netwo
 for in convolutions the engine runs; units built on $1\by1$ convolutions cut that bill only if the hardware also runs
 them well, and a larger-kernel teacher helps a network that must keep an FC classifier.
 
+\ifanon\else
 \section*{Acknowledgment}
 R.~S.~de Souza: CNPq Fellow -- Brazil. Some experiments in this work used the PCAD infrastructure, \url{http://pcad.inf.ufrgs.br}, at INF/UFRGS. Its tupi nodes
 were funded by FAPERGS (16/2551-0000348-8) and Petrobras (TC 5900.0111175.19.9, 2020/00182-5).
+\fi
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

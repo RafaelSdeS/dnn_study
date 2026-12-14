@@ -494,8 +494,8 @@ def kernel():
             ("MobileNetV2$^\\dagger$", "families", "mobilenetv2_scratch")]
     assert all(A[A.key == key].seed.nunique() == (1 if "dagger" in name else 3) for name, _, key in rows)  # the caption's seeds
     put(("engRows", "\n".join(
-        f"{name} & {f(m(key))} & {i(m(key, 'macs_eff_m'))} & {f(share(exp, key), 1)} & {i(eng(exp, key, 2))} & "
-        f"{i(eng(exp, key, 4))} \\\\" for name, exp, key in rows)))
+        f"{name} & {f(m(key))} & {i(m(key, 'macs_eff_m'))} & {f(share(exp, key), 1)} & {f(eng(exp, key, 2), 1)} & "
+        f"{f(eng(exp, key, 4), 1)} \\\\" for name, exp, key in rows)))  # one decimal: the text's ratios recompute from it
     # Cycles of the 3x3 net's eligible convs on the group's F(2,3) engine (bit-exact xsim, 64 px; the gate64 copy that
     # scripts/phase14/throughput_64px.py reads), and the 2x2 net's if a tile cost the same in the F(3,2) mode: per conv,
     # cycles * ceil(side / 3)^2 / ceil(side / 2)^2 -- an upper bound on the gain, as a conv's fixed cost does not shrink.
@@ -643,6 +643,13 @@ def recovery():
         add[kk] = (gs, base + gs + g1, base + gs + g1 - g42(h(kk, "stacked", 1)))  # stacking gain, prediction, combination loss
     # the text: stacking helps the 2x2 body about twice as much, the prediction already puts it ahead, and it also loses less
     assert add["2x2"][0] > 1.8 * add["3x3"][0] and add["2x2"][1] > add["3x3"][1] and add["2x2"][2] < add["3x3"][2]
+    # the shortfall is an interaction of four single runs (both - stack - stride + base): SD 2 sigma, so its band (2 SD) is
+    # sqrt(2) times a two-run difference's; the text: beyond it on the 3x3 body, inside it on the 2x2 one
+    band4 = alex * math.sqrt(2)
+    put(("bandInter", f(band4)))
+    put(("addThreeInter", s(-add["3x3"][2])))
+    put(("addTwoInter", s(-add["2x2"][2])))
+    assert add["3x3"][2] > band4 > add["2x2"][2]
 
     # the body kernel at stride 1, two per stage, at every seed
     by_seed = lambda factor, a: CS[(CS.factor == factor) & (CS.A == a)].sort_values("seed").d_fp32  # noqa: E731
@@ -683,7 +690,6 @@ def recovery():
     put(("vggParams", f(m(H, vgg, "params_m"))))
     put(("vggMacs", i(m(H, vgg, "macs_eff_m"))))
     put(("paramsRatio", f(acc(m(H, vgg, "params_m")) / acc(m(H, best["Plain"], "params_m")), 1)))  # of the printed values
-    put(("macsShare", i(100 * m(H, best["Plain"], "macs_eff_m") / m(H, vgg, "macs_eff_m"))))
     # the same two on a Winograd engine with m x m output tiles for both kernels: a 2x2 kernel saves less there than a 3x3
     lay2, layv = _layers("hybrids", best["Plain"], phase="phase_13_"), _layers("vgg_kernel_head", vgg)
     eng = {t: 100 * _engine(lay2, m(H, best["Plain"], "macs_eff_m"), t) / _engine(layv, m(H, vgg, "macs_eff_m"), t)
@@ -702,6 +708,28 @@ def recovery():
     put(("packedSixC", f(-K.d["f63c"])))
     assert min(K.d["f23"], K.d["f43c"]) > -alex and -K.d["f63c"] > alex  # "keeps its accuracy ... and loses packedSixC"
     put(("bestShare", f(m(B, best["Plain"], "winograd_pct"), 1)))
+    # the strongest 3x3 nets under the same recipe: Phase 14's accelerator versions (stride-2 convs -> stride 1 + pool, GAP),
+    # FP32 seed 42 (runs.csv, from each net's test logits); multiplications on a 4x4-tile engine as above
+    W = pd.read_csv(RES / "phase_14_winograd_numerics/runs.csv")
+    W = W[W.variant == "f23"].set_index("net").fp32
+    ref = []  # tab:refs: (name, FP32, params M, MACs M, Winograd share %, multiplications M with 4x4 tiles)
+    for name, key, lay in (("All-$2\\by2$ (Table~\\ref{tab:best})$^\\ast$", best["Plain"], lay2), ("VGG16$^\\ast$", vgg, layv)):
+        mm = m(H, key, "macs_eff_m")
+        ref.append((name, m(H, key, n=3), m(H, key, "params_m"), mm, _share(lay, mm), _engine(lay, mm, 4)))
+    for name, net in (("GoogLeNet", "googlenet_fpga"), ("WRN-28-2", "wrn_28_2_fpga"), ("ResNet-18", "resnet18_fpga")):
+        sm = _summary(f"*/phase_14_winograd_f23_pack/{net}/results/{net}_summary.json")
+        lay, mm = _layers("f23_pack", net, phase="phase_14_winograd_"), sm["macs"] / 1e6
+        ref.append((name, W[net], sm["params_m"], mm, _share(lay, mm), _engine(lay, mm, 4)))
+    put(("refRows", "\n".join(f"{n} & {f(a)} & {f(p)} & {i(mm)} & {f(sh, 1)} & {i(e4)} \\\\" for n, a, p, mm, sh, e4 in ref)))
+    R_ = {r[0]: r for r in ref}
+    best_r, goog, wrn, res = R_[ref[0][0]], R_["GoogLeNet"], R_["WRN-28-2"], R_["ResNet-18"]
+    put(("refGoogFP", f(goog[1])))
+    put(("refGoogShare", i(goog[4])))
+    put(("refWrnFP", f(wrn[1])))
+    # the text: GoogLeNet above (past a single run's band), WRN-28-2 tied, ResNet-18 below; WRN-28-2 with fewer parameters,
+    # GoogLeNet with more and more of its work outside the engine; all three need fewer 4x4-tile multiplications
+    assert goog[1] - best_r[1] > alex and abs(wrn[1] - best_r[1]) < alex and res[1] < best_r[1]
+    assert wrn[2] < best_r[2] < goog[2] and goog[4] < 80 < best_r[4] and max(r[5] for r in (goog, wrn, res)) < best_r[5]
 
     # D. Bottleneck and Fire units on the stride-1 body without skip
     one, twos = BC[BC.per_stage == 1], BC[BC.per_stage == 2]
@@ -1063,6 +1091,18 @@ def winograd():
     assert med.loc["f23"].median_d > max(med.loc["f43"].median_d, med.loc["f63"].median_d)
     assert med.loc["f43c"].median_d > med.loc["f63c"].median_d and min(rel.f43.median(), rel.f63.median()) > 1
     put(("relSix", f(rel.f63.median())))
+    # the same at 224 px (throughput_224px.csv: the sibling's bit-exact records of 2026-10-28, same netlists and verified
+    # Fmax): no map falls under a tile there, and the text says the order changes -- F(4,3) is the fastest
+    T2 = pd.read_csv(W / "throughput_224px.csv")
+    T2["net"] = T2.net.replace(GATE64_NAMES)
+    us2 = T2.pivot(index="net", columns="line", values="us_common")
+    assert set(us2.index) == set(D.index) and (T2.fmax_mhz.groupby(T2.line).first() == T.fmax_mhz.groupby(T.line).first()).all()
+    fast2 = us2.idxmin(axis=1).value_counts()
+    assert fast2.idxmax() == "f43" and fast2.get("f63", 0) == 0
+    rel2 = us2.div(us2.f23, axis=0)
+    put(("fastFourBig", i(fast2.get("f43", 0))))
+    put(("relFourBig", f(rel2.f43.median())))
+    put(("relSixBig", f(rel2.f63.median())))
     for line, name in (("f23", "Two"), ("f43", "Four"), ("f63", "Six")):
         fm = T[T.line == line].fmax_mhz.unique()
         assert len(fm) == 1
@@ -1084,6 +1124,12 @@ def winograd():
         put((f"uram{name}", i(u["uram"])))
     assert use["Two"]["dsp"] == use["Six"]["dsp"] < use["Four"]["dsp"]  # the text: F(4,3) has more DSPs than the other two
     put(("dspExtraFour", f(100 * (use["Four"]["dsp"] / use["Two"]["dsp"] - 1), 1)))
+    # time x DSPs relative to F(2,3) (the median time ratio times the DSP ratio, a constant): the text, F(4,3) still faster at
+    # 224 px per DSP, slower at 64 px
+    dr = use["Four"]["dsp"] / use["Two"]["dsp"]
+    assert rel.f43.median() * dr > 1 > rel2.f43.median() * dr
+    put(("relFourDsp", f(rel.f43.median() * dr)))
+    put(("relFourBigDsp", f(rel2.f43.median() * dr)))
     assert (D.f63c < D.f23).all()  # "on all 16 networks"
     put(("sixBelowTwo", i((D.f63c < D.f23).sum())))
     return out

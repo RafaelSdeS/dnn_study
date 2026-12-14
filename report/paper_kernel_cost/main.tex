@@ -17,6 +17,7 @@
 \usepackage{url}
 \raggedbottom
 \newif\ifdraftnums \draftnumstrue
+\newif\ifanon \anonfalse  % \anontrue: the double-blind build (no authors, repository URL or acknowledgment)
 \newcommand{\TODO}[1]{\ifdraftnums\textcolor{red}{\textbf{[#1]}}\else #1\fi}
 \newcommand{\by}{\ensuremath{\times}}
 \graphicspath{{../../results/figures_generated_en/}}
@@ -26,33 +27,30 @@
 
 \title{What Small Convolution Kernels Cost:\\A Single-Recipe Study for Winograd Accelerators}
 
-\author{%
+\author{\ifanon\IEEEauthorblockN{Anonymous authors}\else%
 \IEEEauthorblockN{Rafael Silva de Souza and Mateus Grellert}
 \IEEEauthorblockA{\textit{Institute of Informatics (INF)},
 \textit{Federal University of Rio Grande do Sul}, Porto Alegre, Brazil\\
 \{rassouza, mateus.grellert\}@inf.ufrgs.br}
-}
+\fi}
 
 \maketitle
 \thispagestyle{plain}
 \pagestyle{plain}
 
 \begin{abstract}
-Winograd minimal filtering cuts the multiplications of small convolutions, pushing accelerator-friendly CNNs toward
-$2\times2$ and $3\times3$ kernels, while AlexNet opens with $11\times11$ and $5\times5$. We measure what
-that restriction costs on Tiny ImageNet with \nRuns{} training runs under one cited recipe, changing one factor at a time, in FP32
-and INT8. Geometry outweighs the kernel: across matched pairs, halving the first-layer stride
-gains \medStride{}\,pp at \strideMacs\% more MACs and BatchNorm \medBN{}\,pp, while replacing AlexNet's \mbox{11-5-3-3-3} kernels by $3\times3$ changes accuracy by
-\medOrigThree{}\,pp and $3\times3$ by $2\times2$ by \medThreeTwo{}\,pp. With global average pooling (GAP) and BatchNorm, an
-all-$2\times2$ AlexNet stays \gapTwoBelowOrig{}\,pp below the original kernels with \gapTwoMacsCut\% fewer MACs, and its loss to
-$3\times3$ is capacity: at equal MACs and parameters the two tie (\ctrlSmallTwo\% and \ctrlSmallThree\%, 3 seeds). On a Winograd
-engine $2\times2$ saves less than its MACs suggest: \winoRatioFour--\winoRatio$\times$ fewer multiplications than $3\times3$ with
-$4\times4$ to $2\times2$ output tiles, against \directRatio$\times$ fewer MACs. With a fully
-connected (FC) classifier the $2\times2$ loses \fcGapTwoThree{}\,pp to $3\times3$, still \fcCtrlLo--\fcCtrlHi{}\,pp at equal convolution cost,
-and the loss is one of generalization: both networks fit \fcTrainLo--\fcTrainHi\% of the training set. With GAP the cost of
-$2\times2$ is \gapCostLo--\gapCostHi{}\,pp in AlexNet, VGG16 and ResNet-18 and recurs at a doubled learning rate and on
-CIFAR-100, while the FC loss recurs at halved and doubled rates and on CIFAR-100. INT8 changes accuracy by a median of
-\intMedian{}\,pp whatever the kernel; the only large INT8 gains come from networks whose FP32 training had not converged.
+Winograd minimal filtering makes small convolution kernels cheap on accelerators, pushing CNNs toward $2\times2$ and
+$3\times3$ kernels, while AlexNet opens with $11\times11$ and $5\times5$. We measure what that restriction costs on Tiny
+ImageNet with \nRuns{} training runs under one cited recipe, changing one factor at a time and taking every network through
+quantization-aware training to INT8. Geometry outweighs the kernel: halving AlexNet's first-layer stride, from 4 to 2, gains a median
+\medStride{}\,pp over matched pairs, against \medThreeTwo{}\,pp for replacing $3\times3$ kernels by $2\times2$. What the
+restriction costs depends on the classifier. With global average pooling (GAP) and BatchNorm, an all-$2\times2$ AlexNet is
+\gapTwoBelowOrig{}\,pp below the original kernels with \gapTwoMacsCut\% fewer MACs, and its gap to $3\times3$ is capacity: at
+equal MACs and parameters the two tie. With a fully connected classifier, $2\times2$ loses \fcGapTwoThree{}\,pp to $3\times3$,
+still \fcCtrlLo--\fcCtrlHi{}\,pp at equal convolution cost, though both fit \fcTrainLo--\fcTrainHi\% of the training set. Both costs recur on
+CIFAR-100 and at a doubled learning rate, and the GAP cost also in VGG16 and ResNet-18. On a Winograd engine, $2\times2$
+saves less than its MACs suggest, \winoRatioFour--\winoRatio$\times$ fewer multiplications than $3\times3$ against
+\directRatio$\times$ fewer MACs, and INT8 changes accuracy by a median of \intMedian{}\,pp whatever the kernel.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -73,8 +71,7 @@ How much that restriction costs is not settled. VGG showed that stacked $3\times
 larger kernel with fewer weights~\cite{simonyan_vgg_2015}, while recent designs recover accuracy with very large
 kernels~\cite{liu_convnext_2022,ding_replknet_2022}, through depthwise convolutions, which these engines do not run.
 Comparisons across papers also rarely hold the training recipe fixed, and the recipe alone can reorder
-architectures~\cite{bello_revisiting_2021}; our own earlier, unpublished comparison of AlexNet variants changed several
-factors at once and trained them for different numbers of epochs.
+architectures~\cite{bello_revisiting_2021}.
 
 This paper measures the cost directly. We train \nRuns{} networks on Tiny ImageNet and CIFAR-100 under one recipe, each choice of
 which is cited, and change one factor at a time---the kernels, the first-layer stride, the pooling, the classifier, BatchNorm,
@@ -121,7 +118,10 @@ to~\cite{bello_revisiting_2021,he_bag_2019}, and comparisons of design spaces fi
 reason~\cite{radosavovic_designspaces_2019}. The closest precedent in method varied one factor at a time in an AlexNet-derived
 network on 128-px ImageNet---activations, pooling, BatchNorm, the classifier and the learning parameters---in
 FP32~\cite{mishkin_systematic_2017}. Seed variance is itself a first-order source of differences between
-benchmarks~\cite{bouthillier_variance_2021}. What remains open is the cost of the kernel itself, with the recipe, the geometry and
+benchmarks~\cite{bouthillier_variance_2021}. Hardware-aware architecture search picks each layer's kernel, from $3\times3$
+to $7\times7$, under a latency budget~\cite{tan_mnasnet_2019,cai_proxylessnas_2019,wu_fbnet_2019}, and Winograd-aware
+search also picks, per layer, the Winograd tile and the bit width~\cite{fernandez_winoaware_2020}; both report the network
+they find, not what the restriction costs once everything else is held fixed. What remains open is the cost of the kernel itself, with the recipe, the geometry and
 the classifier held fixed and the network carried to INT8. We hold them fixed, vary one factor at a time, and measure the seed noise
 each comparison has to clear.
 
@@ -205,7 +205,7 @@ positions~\cite{bendror_layerfolding_2022} and computes the same function with f
 and its value B$-$A, colored by network: most pairs are AlexNet's, a few VGG16's or ResNet-18's; the diamond is the median of the pairs and the bar its 95\% bootstrap interval, absent with two pairs, which are
 then the GAP and the FC network with BN. The INT8 median and interval leave out ringed pairs, whose INT8 includes extra training.
 Hollow dots are within seed noise. On the right, the number of pairs and the median change in MACs (effective cost) and parameters.
-Rows 5--10, on depth and a large first convolution, belong to a companion study on recovering the accuracy of small kernels~\cite{souza_recovery_2026}.}
+Rows 5--10 vary depth and the first convolution, which~\cite{souza_recovery_2026} studies further.}
 \label{fig:pairs}
 \end{figure*}
 
@@ -242,15 +242,15 @@ left out of the INT8 medians.
 Seeds are fixed, convolutions deterministic, TF32 off, and each run records the code version, GPU, CPU and a dataset signature; the
 same seed on the same GPU retrains a GAP network bit for bit, while FC networks vary through a nondeterministic resize, which the
 seed band already includes. Code, configurations, per-run results and the scripts that write every table, figure and number of this
-paper are at \url{https://github.com/RafaelSdeS/dnn_study}.
+paper are \ifanon released with the camera-ready version\else at \url{https://github.com/RafaelSdeS/dnn_study}\fi.
 
 \section{Experimental Results}
 \label{sec:results}
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.86\textwidth]{phase_11_kernel_size_comparison/03_kernel_vgg16.png}
-\caption{VGG16, not AlexNet (13 convolutions, BN, stride 1, five $2\times2$ max-pools, from scratch). In each panel only the kernel
+\includegraphics[width=0.84\textwidth]{phase_11_kernel_size_comparison/03_kernel_vgg16.png}
+\caption{VGG16 (13 convolutions, BN, stride 1, five $2\times2$ max-pools, from scratch). In each panel only the kernel
 of the 13 convolutions changes. Bars are seed 42 (solid FP32, light INT8); dots are each seed where replicated; the dashed line is the
 original VGG16 ($3\times3$, FC and Dropout). $2\times2$ loses with GAP and, by less, with FC and no Dropout (one seed); with FC and
 Dropout it ties.}
@@ -262,7 +262,7 @@ Dropout it ties.}
 With its original kernels, an FC classifier with Dropout and no BN, AlexNet reaches \unadaptedFP\% on $64\times64$ images. The
 64-px layout alone lifts it to \layoutFP\% (3 seeds), and upsampling the input to 224\,px---adding no information---to
 \upsampledFP\%: \geoGainLo{} to \geoGainHi{}\,pp that have nothing to do with the kernels. Fig.~\ref{fig:pairs} sets every factor
-side by side. Halving the first-layer stride gains \strideLo{} to \strideHi{}\,pp over \nStride{} pairs (median \medStride{}\,pp) at
+side by side. Halving the first-layer stride, from 4 to 2, gains \strideLo{} to \strideHi{}\,pp over \nStride{} pairs (median \medStride{}\,pp) at
 \strideMacs\% more MACs; BN adds \medBN{}, Dropout \medDropout{} and pretraining \medPretrain{}\,pp. Each is larger than the kernel
 steps: \mbox{11-5-3-3-3}$\,\to\,3\times3$ changes accuracy by \medOrigThree{}\,pp (interval \ciOrigThree), at \macsOrigThree\% MACs, and
 $3\times3\to2\times2$ by \medThreeTwo{}\,pp (interval \ciThreeTwo), at \macsThreeTwo\% MACs, while the alternating 3-2 ties
@@ -318,8 +318,8 @@ Kernels & FP32 & MACs & FP32 & MACs \\
 
 That the FC classifier aggravates the cost of $2\times2$ holds for AlexNet, not in general (Fig.~\ref{fig:vgg}). In VGG16 with GAP
 and BN, $2\times2$ costs \vggGapCost{}\,pp (\vggGapTwo\% against \vggGapThree\%, 3 seeds); with FC and Dropout the two tie
-(\vggFcdTwo\% against \vggFcdThree\%, 3 seeds), though its FC classifier reads a $2\times2$ final map where AlexNet's reads an $8\times8$ one; with FC and no Dropout, $2\times2$ is \vggFcCost{}\,pp below (one seed). The AlexNet with two convolutions per stage of the
-companion study~\cite{souza_recovery_2026} keeps the AlexNet pattern: with FC and Dropout $2\times2$ trails $3\times3$ by
+(\vggFcdTwo\% against \vggFcdThree\%, 3 seeds), though its FC classifier reads a $2\times2$ final map where AlexNet's reads an $8\times8$ one; with FC and no Dropout, $2\times2$ is \vggFcCost{}\,pp below (one seed). An AlexNet with two convolutions per stage, each of
+its five followed by a second one of the same width, keeps the pattern: with FC and Dropout $2\times2$ trails $3\times3$ by
 \stackFcCost{}\,pp, with GAP it leads by \stackGapLead{}\,pp (one seed each), so depth alone does not remove the penalty. In
 ResNet-18, which uses GAP and BN, it costs \resCost{}\,pp (\resTwo\% against \resThree\%, 3 seeds). Nor does one block of VGG16
 concentrate the cost: with GAP and BN, $2\times2$ in block 1, 2, 3 or 5 alone stays within the band of 3-seed means, block~4 costs
@@ -463,8 +463,8 @@ $2\times2$ one's \gapTwoMacs{}M become about \winoTwo{}M under $F(2,2)$, where t
 kernels~\cite{schmitz_iscas_2027}, the same formula gives about \winoTwoAlt{}M and \winoRatioAlt$\times$, but only on maps whose
 side is a multiple of 3. An engine computes whole tiles, and the eligible maps of this network, $16\times16$ and $8\times8$, need
 grids of $6\times6$ and $3\times3$ tiles of $3\times3$ outputs, which cost exactly the multiplications of $F(2,2)$: the advantage of
-$2\times2$ is \winoRatio$\times$ under either. The bit-exact simulation of the $F(2,3)$ engine at 64-px
-inputs~\cite{souza_packedwino_2026} times it. The eligible convolutions of the $3\times3$ network take \cyclesThree{}
+$2\times2$ is \winoRatio$\times$ under either. A bit-exact simulation of the synthesized $F(2,3)$
+engine~\cite{schmitz_iscas_2027} at 64-px inputs times it. The eligible convolutions of the $3\times3$ network take \cyclesThree{}
 cycles; if a $2\times2$ tile costs the cycles of a $3\times3$ one, as the shared datapath suggests, the $2\times2$ network would
 take about \cyclesTwoEst, \cyclesRatio$\times$ fewer. That is an upper bound on the gain, since what a convolution costs beyond
 its tiles does not shrink, and only a simulation of the $2\times2$ mode would measure it. Neither count includes the transforms
@@ -496,9 +496,11 @@ an alternating 3-2 network ties $3\times3$ at \macsAlt\% MACs. On such an engine
 suggest, \winoRatioFour--\winoRatio$\times$ fewer multiplications than $3\times3$ instead of \directRatio$\times$, and only if the
 engine runs $2\times2$ kernels at all.
 
+\ifanon\else
 \section*{Acknowledgment}
 R.~S.~de Souza: CNPq Fellow -- Brazil. Some experiments in this work used the PCAD infrastructure, \url{http://pcad.inf.ufrgs.br}, at INF/UFRGS. Its tupi nodes
 were funded by FAPERGS (16/2551-0000348-8) and Petrobras (TC 5900.0111175.19.9, 2020/00182-5).
+\fi
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

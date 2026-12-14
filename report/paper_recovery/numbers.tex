@@ -1,4 +1,4 @@
-% Do not edit by hand: `python -m scripts.papers.macros --build --paper recovery` @ 05ededa
+% Do not edit by hand: `python -m scripts.papers.macros --build --paper recovery` @ bd7f75a
 % (results/*.csv and the runs' summaries; scripts/papers/macros.py says which number comes from where)
 \newcommand{\bandAlex}{0.8}
 \newcommand{\bandMean}{0.46}
@@ -51,6 +51,9 @@ conv1 $\rightarrow11\times11$ & $-$0.12 & $-$0.19 & 4/12 & $-$1.08 to $+$3.25 \\
 \newcommand{\addTwoStride}{$+$3.99}
 \newcommand{\addTwoSum}{61.24}
 \newcommand{\addTwoMeas}{60.35}
+\newcommand{\bandInter}{1.12}
+\newcommand{\addThreeInter}{$-$1.50}
+\newcommand{\addTwoInter}{$-$0.89}
 \newcommand{\seedPlainLo}{$+$1.68}
 \newcommand{\seedPlainHi}{$+$1.82}
 \newcommand{\seedSkipList}{$+$1.59, $+$1.48, $-$0.18}
@@ -76,7 +79,6 @@ conv1 $\rightarrow11\times11$ & $-$0.12 & $-$0.19 & 4/12 & $-$1.08 to $+$3.25 \\
 \newcommand{\vggParams}{14.82}
 \newcommand{\vggMacs}{1255}
 \newcommand{\paramsRatio}{6.4}
-\newcommand{\macsShare}{64}
 \newcommand{\engineVggTwo}{81}
 \newcommand{\engineVggFour}{100}
 \newcommand{\engineVggSix}{110}
@@ -86,6 +88,14 @@ conv1 $\rightarrow11\times11$ & $-$0.12 & $-$0.19 & 4/12 & $-$1.08 to $+$3.25 \\
 \newcommand{\packedFourC}{$+$0.19}
 \newcommand{\packedSixC}{2.15}
 \newcommand{\bestShare}{99.6}
+\newcommand{\refRows}{All-$2\by2$ (Table~\ref{tab:best})$^\ast$ & 60.47 & 2.33 & 803 & 99.6 & 315 \\
+VGG16$^\ast$ & 59.27 & 14.82 & 1255 & 99.8 & 316 \\
+GoogLeNet & 61.85 & 5.82 & 570 & 78.4 & 235 \\
+WRN-28-2 & 60.33 & 1.49 & 975 & 98.9 & 252 \\
+ResNet-18 & 59.21 & 11.30 & 843 & 99.0 & 217 \\}
+\newcommand{\refGoogFP}{61.85}
+\newcommand{\refGoogShare}{78}
+\newcommand{\refWrnFP}{60.33}
 \newcommand{\oneLossLo}{1.68}
 \newcommand{\oneLossHi}{3.56}
 \newcommand{\oneParamsLo}{70}
