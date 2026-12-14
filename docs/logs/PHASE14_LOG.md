@@ -775,3 +775,15 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   `scripts/phase14/throughput_64px.py` now writes `throughput_224px.csv` too (the 64 px csv unchanged, `cmp`). The order of the
   engines flips: F(4,3) fastest on 15 of 16 nets (median 0.80x F(2,3)'s time, 0.90x per DSP), F(6,3) at 1.02x, against
   F(2,3) fastest on 11 of 16 at 64 px (F(4,3) 1.13x). Into the Winograd paper's tab:cost and text.
+- 2026-12-14 (the clock convention of the time per image; paper_winograd_fpga): the engines' clocks stay 1000/P of a routed run
+  that closed timing at P (the sibling's rule 1b: 250.0 / 170.9 / 141.8 MHz). The accelerator's paper (`schmitz_iscas_2027`,
+  under review) reports 1000/(P-WNS): 234.0 / 223.9 / 140.1 MHz for its 17/09 builds, 234.0 / 206.6 / 147.1 MHz for the
+  netlists simulated here (`fmax_thomas_mhz` of `gate224/gops_por_rede_224.csv`). F(4,3) needs fewer cycles than F(2,3) on 14 of
+  16 nets at 64 px, so the 64-px order is the clock's: F(4,3) ties on the median net at 193 MHz and is the fastest on 10 of 16
+  at the 1000/(P-WNS) clocks. The paper now states both conventions (macros `fmaxEvenFour`, `fmaxThTwo`, `fmaxThFour`,
+  `fastFourTh`, asserted) and quotes no ISCAS number; the group's `\TODO` narrowed to: does the F(4,3) netlist close above
+  193 MHz, and which builds will the final ISCAS version report.
+- 2026-12-14 (wave 2 gate): the f63c smoke 844918 FAILED in seconds: `--smoke` runs in a temp dir without the FP32 checkpoint
+  a QAT-only arm copies in, so a Phase 14 arm can never pass a smoke (B1's gate was a real run). `~/wave2_chain2.sh` started
+  the normal feeder (KD smoke 844919 had passed) and submitted the first real f63c_lasthalf/resnet18_fpga run, 845039, as the
+  gate for the other 15 short QATs (same 19 / 9 conv check).

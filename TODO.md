@@ -407,7 +407,8 @@ Status: `results/phase_11_geometry_analysis/design_status.csv`; findings: `docs/
 - ✅ (2026-12-06: three drafts written and pushed -- `report/paper_kernel_cost/` 9 pp, `report/paper_recovery/` 8 pp,
   `report/paper_winograd_fpga/` 7 pp; 2026-12-07: checked against the data, the code and the logs, every macro rebuilt equal,
   text fixed in 25c8acb / d0fb95d; PAPERS_PLAN "Estado (2026-12-07)", PHASE14_LOG "2026-12-07"). Left, not ours: paper 2's
-  four `\TODO` for the accelerator group (author order, their OK on the datapath subsection, the throughput model and fmax,
+  four `\TODO` for the accelerator group (author order, their OK on the datapath subsection, the fmax: both clock conventions now
+  in the text, PHASE14_LOG "2026-12-14"; left for them: does F(4,3) close above 193 MHz, which builds the final ISCAS reports;
   their funding). Open for the user: the authors' email (the papers and the group's ISCAS paper write `rassouza@`, the long
   article `rafael.souza@inf.ufrgs.br`). The long article got the same fixes on 2026-12-07 (PHASE14_LOG "2026-12-07").
   (decided by the user 2026-12-03) Split the project into three ~8-10 page papers, reusing `report/ic_report/`

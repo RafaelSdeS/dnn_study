@@ -1107,6 +1107,21 @@ def winograd():
         fm = T[T.line == line].fmax_mhz.unique()
         assert len(fm) == 1
         put((f"fmax{name}", f(fm[0], 1)))
+    # The clocks above are 1000/P of a routed run that closed timing at P (the sibling's rule 1b). The accelerator's paper
+    # reports 1000/(P-WNS) of its authors' own routed runs (the sibling's fmax_thomas_mhz: per circuit, not per input size,
+    # so the 224-px csv carries it). F(2,3) leads at 64 px only by its clock, so the text gives F(4,3)'s tie clock on the
+    # median network and the 64-px order at the other convention's clocks.
+    even = T[T.line == "f23"].fmax_mhz.iloc[0] * cr.f43.median()
+    th = pd.read_csv(W / "gate224" / "gops_por_rede_224.csv").groupby("linha").fmax_thomas_mhz
+    assert (th.nunique() == 1).all()
+    th = th.first()
+    fast_th = cyc.div(th[cyc.columns], axis=1).idxmin(axis=1).value_counts()
+    assert T[T.line == "f43"].fmax_mhz.iloc[0] < even < th.f43  # the tie clock sits between the two conventions' F(4,3)
+    assert fast_th.idxmax() == "f43" and fast_th.get("f63", 0) == 0  # "fastest on most"; "no network gains from F(6,3)"
+    put(("fmaxEvenFour", i(even)))
+    put(("fmaxThTwo", f(th.f23, 1)))
+    put(("fmaxThFour", f(th.f43, 1)))
+    put(("fastFourTh", i(fast_th["f43"])))
     # Post-route resources of the three netlists (copies, md5-checked 2026-12-06, of the sibling's
     # scripts/avaliacao_redes/vivado224/{f23/p4.0, f43v3/slr_p5.85_asl, f63c/p7.05_eto}/impl_utilization.rpt: the runs whose
     # verified Fmax the throughput uses); each one's DSPs = the --dsp its gate64 records simulated.

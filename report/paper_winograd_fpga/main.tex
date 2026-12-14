@@ -50,9 +50,9 @@ the datapath. With the shift of the transformed input set by its worst-case rang
 \medTwo\,pp for $F(2,3)$, \medFour\,pp for $F(4,3)$ and \medSix\,pp for $F(6,3)$, where \collapseN\ deep networks fall to
 chance. Probes trace the collapse to error compounding through chains of $F(6,3)$ convolutions until the fixed shift zeroes
 almost every transformed value. Exact convolutions in between prevent it, and so do the shifts calibrated for the synthesized
-circuits, which bring the medians to \medFourC\,pp for $F(4,3)$ and \medSixC\,pp for $F(6,3)$. In simulated time, $F(2,3)$
-is the fastest engine on most networks at 64-px inputs, where small maps waste the larger tiles, and $F(4,3)$ on
-\fastFourBig\ of the \nNets\ at 224\,px. The calibration of the shifts matters as much as the tile size.
+circuits, which bring the medians to \medFourC\,pp for $F(4,3)$ and \medSixC\,pp for $F(6,3)$. In simulated time, the higher clock
+of its netlist makes $F(2,3)$ the fastest engine on most networks at 64-px inputs, though $F(4,3)$ needs fewer cycles, and
+$F(4,3)$ is the fastest on \fastFourBig\ of the \nNets\ at 224\,px. The calibration of the shifts matters as much as the tile size.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -214,10 +214,14 @@ the first half by more than 2\,pp.
 
 \subsection{Time per image}
 
-\TODO{Group review: throughput model and fmax, to align with \cite{schmitz_iscas_2027}.} The time of each network on each
+\TODO{Group: can the $F(4,3)$ netlist close timing above \fmaxEvenFour\,MHz (then it is the fastest at 64\,px too), and
+which builds will the final ISCAS version report?} The time of each network on each
 engine comes from the cycle counts of a simulation (Vivado xsim) of the synthesized netlist of the accelerator
 \cite{schmitz_iscas_2027} at 64-px inputs, and at the 224-px inputs the circuits were designed for, at the frequency of the netlist used: \fmaxTwo\,MHz for $F(2,3)$, \fmaxFour\,MHz for $F(4,3)$ and \fmaxSix\,MHz for
-$F(6,3)$. We compare the layers all three engines run. Table~\ref{tab:resources} lists what each engine occupies after
+$F(6,3)$. Each is $1000/P$ for a period $P$ at which a routed run of the netlist closed timing;
+\cite{schmitz_iscas_2027} reports $1000/(P-\mathrm{WNS})$ of a routed run instead, WNS being its worst negative slack, which
+for these netlists gives \fmaxThTwo\,MHz for $F(2,3)$ and \fmaxThFour\,MHz for $F(4,3)$. We compare the layers all three
+engines run. Table~\ref{tab:resources} lists what each engine occupies after
 routing: the $F(4,3)$ engine has \dspFour{} DSPs against \dspTwo{} for the other two (\dspExtraFour\% more), so the times
 compare the engines as built, not at an equal DSP budget. The 224-px times use the same netlists, but no QAT arm runs at
 that size: they show where the engines' order changes, not an accuracy at 224\,px.
@@ -423,7 +427,8 @@ At 64-px inputs, $F(2,3)$ is the fastest engine on \fastTwo\ of the \nNets\ netw
 none (Fig.~\ref{fig:time}); the median time per image is \relFour\ times that of $F(2,3)$ for $F(4,3)$ and \relSix\ for
 $F(6,3)$. In cycles the order reverses: $F(4,3)$ needs fewer than $F(2,3)$ on \cycFourFewer\ networks (median
 \cycFour\ times) and $F(6,3)$ on \cycSixFewer\ (\cycSix), despite the boundary tiles of small maps; $F(2,3)$ is faster only
-because its netlist closes at a higher frequency. Since
+because its netlist closes at a higher frequency. On the median network $F(4,3)$ would tie it at \fmaxEvenFour\,MHz, and at
+the $1000/(P-\mathrm{WNS})$ clocks it is the fastest engine on \fastFourTh\ of the \nNets\ networks. Since
 $F(6,3)$ also costs more accuracy than $F(2,3)$ on all \sixBelowTwo\ networks, no network gains from it at this input size.
 At 224\,px, where no map falls under a tile, the order changes: $F(4,3)$ is the fastest engine on \fastFourBig\ networks, at a
 median \relFourBig\ times the time of $F(2,3)$, and $F(6,3)$ ties $F(2,3)$ (\relSixBig). Per DSP, the $F(4,3)$ engine's

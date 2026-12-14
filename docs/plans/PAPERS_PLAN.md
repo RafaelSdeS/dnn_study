@@ -219,7 +219,8 @@ O que muda:
 
    A arquitetura e o empacotamento são citados (`schmitz_iscas_2027`, sob revisão, e o OJCAS) e descritos só no necessário. A
    vazão a 64 px usa os netlists e o fmax do `throughput_64px.csv` (o F43 a 170,9 MHz no netlist calibrado), que diferem do
-   ponto de projeto do ISCAS (223,9 MHz). Isso precisa ser alinhado e explicado com o grupo.
+   ponto de projeto do ISCAS (223,9 MHz). 2026-12-14: o texto dá as duas convenções (1000/P fechado contra
+   1000/(P−WNS) do ISCAS) e o clock de empate, 193 MHz (PHASE14_LOG "2026-12-14"); o grupo confirma se o F(4,3) fecha acima disso.
 
 ### Infraestrutura comum (feita uma vez, antes do artigo 1)
 
@@ -394,7 +395,7 @@ Accuracy: F(2,3), F(4,3) and F(6,3) Across 16 CNNs*.
 |---|---|---|---|---|
 | 1. custo do kernel | `report/paper_kernel_cost/` | 10 | 155 | nenhuma |
 | 3. recuperar a perda | `report/paper_recovery/` | 9 | 164 | nenhuma |
-| 2. Winograd empacotado | `report/paper_winograd_fpga/` | 8 | 169 | 4 `\TODO` para o grupo: ordem dos autores; o aval da descrição do datapath (II-C, já conferida contra o código em 2026-12-07); o modelo de vazão e o fmax (o F(4,3) a 170,9 MHz no netlist calibrado contra 223,9 MHz no ISCAS); o fomento dos outros autores. Confirmar também o título e o estado do OJCAS no `refs.bib` |
+| 2. Winograd empacotado | `report/paper_winograd_fpga/` | 8 | 169 | 4 `\TODO` para o grupo: ordem dos autores; o aval da descrição do datapath (II-C, já conferida contra o código em 2026-12-07); o fmax (2026-12-14: as duas convenções no texto; falta o grupo dizer se o F(4,3) fecha acima de 193 MHz e que builds o ISCAS final reporta); o fomento dos outros autores. Confirmar também o título e o estado do OJCAS no `refs.bib` |
 
 - Revisão de conteúdo de 2026-12-13 (45186c9 e a seguinte), sem treino novo. Artigo 3: as multiplicações num motor Winograd
   (`macros._engine`, só a aritmética dos tiles: a melhor rede 2×2 tem 64 % dos MACs da VGG16, mas 81 / 100 / 110 % das
