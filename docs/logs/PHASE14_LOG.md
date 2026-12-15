@@ -828,8 +828,8 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   MAX 15, bridge `_m7`) started with the user's OK. The gates passed: 845053 (f32) 12:50, 845054 (bnfold) 13:50.
 - 2026-12-15 (sync, wave 2 / 3): synced to the laptop f23_nopack (16/16), f23 pack / nopack seeds 43 / 44, f32 pack / nopack
   (4/4), f63c seeds 43 / 44 and the f63c first / last halves (seeds 42-44) + their aggregates; val logits stay on PCAD. The
-  bnfold arms' finished runs (f23 11/14, f43c 8/14; f63c and f23_nopack_bnfold 0/14) are on the laptop, uncommitted until the
-  arms finish. `winograd_numerics` not rerun yet (it
+  bnfold arms' finished runs (f23 11/14, f43c 11/14 + their aggregates; f63c and f23_nopack_bnfold 0/14) committed later the
+  same day (user: "commite e push tudo"); no bnfold reading until the arms finish. `winograd_numerics` not rerun yet (it
   would add the calibrated halves to the papers' placement figure). Seed 42 unless said:
   - B1 at 16/16: f23 pack - nopack median -0.04 pp (-0.49 .. +0.29).
   - **F(3,2) rule met**: f32 pack - nopack median -0.10 pp against F(2,3)'s -0.04, within bandAlex -> the 2x2 mode costs what
@@ -848,4 +848,4 @@ split. The user asked for everything on one recipe, so this phase reruns them on
     is the worst-case shift's, and either calibrated half still costs 2-3 pp while giving back half the saving. Not yet in
     paper_winograd_fpga (its scope still says "placement was measured with worst-case shifts only").
   - `build_runs_index` (+109 rows; the 54 sparse-hidden archive rows appended back from git, the bnfold rows left out with
-    their uncommitted runs) and `build_cross_phase_results` (unchanged) rerun.
+    their runs, then added with them: 991 rows) and `build_cross_phase_results` (unchanged) rerun; the slides' run count 474 -> 496.

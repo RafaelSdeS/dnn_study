@@ -464,7 +464,7 @@ Rules in the logs before any number. `~/wave3_chain.sh` on PCAD: gates 845054 (b
 - [x] Seeds of f23 and B1 (rule met 2026-12-14, median 0.14 pp): `phase_14_winograd_{f23_pack,f23_nopack}_seed{43,44}` (8 QATs,
   resnet18_fpga / vgg13_fpga). Done 2026-12-15: f23 within -0.54 .. +0.25 pp at every seed; B1 at 16/16 median -0.04 pp.
 - [ ] BN folded into the weights: `phase_14_winograd_{f23,f43c,f63c}_bnfold_pack`, `f23_nopack_bnfold` (56 QATs, 14 nets,
-  bridge `_m7`); PHASE14_LOG "2026-12-14 (wave 3)". 2026-12-15: 19 of 56 done (f23 11/14, f43c 8/14), on the laptop, uncommitted.
+  bridge `_m7`); PHASE14_LOG "2026-12-14 (wave 3)". 2026-12-15: 22 of 56 done and committed (f23 11/14, f43c 11/14), no reading until the arms finish.
 - [x] F(3,2) for the 2x2 nets: `phase_14_winograd_f32_{pack,nopack}` (8 QATs, bridge `~/winograd_bridge_f32` from sibling
   9610a4d2). Done 2026-12-15, rule met: the 2x2 mode costs what F(2,3) costs (arm - FP32 median -0.26 pp, saving 1.8x); in the
   slides (table, escada); **open:** paper_winograd_fpga ("the cost of F(m,2) is not measured") and paper_recovery.
