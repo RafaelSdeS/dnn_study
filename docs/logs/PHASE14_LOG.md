@@ -840,3 +840,12 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   - seeds 42 / 43 / 44: f23 resnet18 -0.21 / +0.16 / +0.25, vgg13 -0.37 / -0.27 / -0.54; f63c resnet18 -4.55 / -4.38 / -3.33,
     vgg13 -4.61 / -4.73 / -5.07; f63c first half resnet18 -3.00 / -2.51 / -2.59, vgg13 -2.74 / -2.33 / -3.09; last half
     resnet18 -1.98 / -2.10 / -2.09, vgg13 -3.21 / -2.49 / -2.87 pp.
+  - **Calibrated halves, the 2026-12-13 rule** (`winograd_numerics` rerun: `placement.csv` gains the f63c rows and the f23
+    seeds; figure 02 unchanged, the slides' copy draws F(2,3)'s three seeds): lasthalf - firsthalf, seeds 42 / 43 / 44,
+    resnet18 +1.02 / +0.41 / +0.50 (mean +0.64) -> **a position effect under 2 pp**, and the second half now costs less;
+    vgg13 -0.47 / -0.16 / +0.22 -> **none resolvable at 3 seeds**. Descriptive, 3-seed mean - FP32: f63c on every conv -4.09 /
+    -4.80, first half -2.70 / -2.72, last half -2.06 / -2.86 pp (resnet18 / vgg13): the worst case's 13.65 pp position effect
+    is the worst-case shift's, and either calibrated half still costs 2-3 pp while giving back half the saving. Not yet in
+    paper_winograd_fpga (its scope still says "placement was measured with worst-case shifts only").
+  - `build_runs_index` (+109 rows; the 54 sparse-hidden archive rows appended back from git, the bnfold rows left out with
+    their uncommitted runs) and `build_cross_phase_results` (unchanged) rerun.
