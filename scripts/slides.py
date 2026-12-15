@@ -83,7 +83,7 @@ def _fix(fig, name):
 
 
 SUMMARY = Path(__file__).resolve().parents[1] / "results/figures_generated_slides/resumo/01_resumo.png"
-SUMMARY_X = (-10.5, 11)  # p.p.; a row past the left end gets an arrow at it and its value beside
+SUMMARY_X = (-7.5, 11)  # p.p.; a row past the left end gets an arrow at it and its value beside
 
 
 def summary(out=SUMMARY):
@@ -111,11 +111,10 @@ def summary(out=SUMMARY):
             ("destilar da 3×3 (com FC)", v["kdSoftClosed"]),
             ("rede 2×2 final − VGG16", v["bestPlainFP"] - v["vggFP"]),
             ("3 · A acurácia se mantém no hardware?", None),
-            ("INT8", (q.int8 - q.fp32).median()),
-            ("Winograd F(2,3)", v["medTwo"]),
-            ("F(4,3), escalas calibradas", v["medFourC"]),
-            ("F(6,3), escalas calibradas", v["medSixC"]),
-            ("F(6,3), escalas de pior caso", v["medSix"])]
+            ("INT8 comum (CPU)", (q.int8 - q.fp32).median()),
+            ("F(2,3), corte pelo máximo", v["medTwo"]),
+            ("F(4,3), corte pelos dados", v["medFourC"]),
+            ("F(6,3), corte pelos dados", v["medSixC"])]  # the cut the circuit uses; the max cut's -40 is slide 12's
     lo, hi = SUMMARY_X
     apply_report_style()
     fig, ax = plt.subplots(figsize=(5.38, 2.65), layout="constrained")

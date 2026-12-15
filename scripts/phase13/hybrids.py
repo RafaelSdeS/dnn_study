@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.lines import Line2D
 
-from ml.plotting import AMBER, BLUE, NEUTRAL, TEXT_SECONDARY, apply_report_style
+from ml.plotting import BLUE, NEUTRAL, TEXT_SECONDARY, apply_report_style
 from scripts.phase11.analyze_geometry import ROOT, RUNS, early_handle, early_ring, load, savefig
 from scripts.phase11.design_figures import KCOLOR
 
@@ -148,19 +148,10 @@ def seeds(n):
 
 
 def accelerator_step(net):
-    """(test top-1, multiplications in M) of `net` with every stride-1 2x2 conv in F(3,2), the F(2,3) engine's 2x2 mode of the
-    group's accelerator (phase_14_winograd_f32_pack, seed 42; PHASE14_LOG 2026-12-14), the multiplications in whole tiles
-    (winograd_numerics.mults); None while that arm has not run."""
-    from scripts.papers.macros import _eligible_layers
-    from scripts.phase14.winograd_numerics import mults
-
-    res = RUNS[0] / f"phase_14_winograd_f32_pack/{net}/results"
-    if not (res / f"{net}_qat_wino_summary.json").exists():
-        return None
-    layers = json.loads((res / f"{net}_layer_stats.json").read_text())
-    el = [n for n, l in layers.items() if _eligible_layers({n: l}) and l["kernel_size"] == [2, 2]]
-    return (json.loads((res / f"{net}_qat_wino_summary.json").read_text())["test_eval"]["top1"],
-            mults(layers, dict.fromkeys(el, 3)) / 1e6)
+    """Test top-1 of `net` with every stride-1 2x2 conv in F(3,2), the F(2,3) engine's 2x2 mode of the group's accelerator
+    (phase_14_winograd_f32_pack, seed 42; PHASE14_LOG 2026-12-14); None while that arm has not run."""
+    sm = RUNS[0] / f"phase_14_winograd_f32_pack/{net}/results/{net}_qat_wino_summary.json"
+    return json.loads(sm.read_text())["test_eval"]["top1"] if sm.exists() else None
 
 
 def fig_path(df, figs):
@@ -191,14 +182,16 @@ def fig_path(df, figs):
                 f"VGG16 3×3 (GAP + BN): {m.loc[VGG_REF, 'fp32']:.1f}%{macs} ({seeds(m.loc[VGG_REF, 'n'])})",
                 fontsize=9, color=TEXT_SECONDARY, va="bottom")
     labels = [f"{label}\n{m.loc[k, 'macs']:.0f}M\n({seeds(m.loc[k, 'n'])})" for k, label in steps]
-    acc = accelerator_step(steps[-1][0]) if os.environ.get("FIG_MEDIUM") == "slides" else None
-    if acc:  # the slide's copy ends on the group's accelerator: the last net, seed 42, its MACs now multiplications
-        top1, mult = acc
+    top1 = accelerator_step(steps[-1][0]) if os.environ.get("FIG_MEDIUM") == "slides" else None
+    acc = top1 is not None
+    if acc:  # the slide's copy ends on the group's accelerator: the last net's INT8, seed 42, same net so same MACs
+        last = steps[-1][0]
+        int8_42 = df[(df.key == last) & (df.seed == 42)].int8.iloc[0]  # the gain against the same seed's INT8, not the seeds' mean
         x = len(steps) + 0.2  # a little apart: the circuit, not another change to the net
-        ax.plot([len(steps) - 1, x], [fp32[-1], top1], color=AMBER, ls=":", lw=1.2, zorder=2)
-        ax.scatter([x], [top1], s=70, marker="D", color=AMBER, zorder=3)
-        ax.text(x, top1 + 0.9, f"{top1:.1f}%", ha="center", va="bottom", fontsize=9)
-        labels.append(f"no\nacelerador\n{mult:.0f}M mult.\n(1 seed)")
+        ax.plot([len(steps) - 1, x], [m.loc[last, "int8"], top1], color=BLUE, ls=":", lw=1.2, alpha=0.5, zorder=2)
+        ax.scatter([x], [top1], s=60, marker="D", facecolors="white", edgecolors=BLUE, lw=1.6, zorder=3)  # an INT8 like the others
+        ax.text(x, top1 + 0.9, f"{top1:.1f}%\n({top1 - int8_42:+.1f})", ha="center", va="bottom", fontsize=9)
+        labels.append(f"no\nacelerador\n{m.loc[last, 'macs']:.0f}M\n(1 seed)")
     ax.set_xticks(list(xs) + ([len(steps) + 0.2] if acc else []))
     ax.set_xticklabels(labels, fontsize=9)
     ax.set_ylabel("Top-1 no teste (%)")
