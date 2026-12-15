@@ -18,6 +18,9 @@ def _arm(runs, variant, net, arm_top1, agreement, fp32_correct, suffix=""):
     np.savez(res / f"{net}_fp32_test_logits.npz", logits=logits, labels=labels)
     (res / f"{net}_qat_wino_summary.json").write_text(
         json.dumps({"test_eval": {"top1": arm_top1}, "agreement_fp32_qat_wino_test": agreement}))
+    if net in wn.ELIGIBLE:  # the placement arms count multiplications from the layer stats: each conv 3x3, 100 -> 100, 8x8
+        conv = {"type": "Conv2d", "macs": 8 * 8 * 9 * 10**4, "kernel_size": [3, 3], "in_channels": 100, "out_channels": 100}
+        (res / f"{net}_layer_stats.json").write_text(json.dumps(dict.fromkeys(wn.ELIGIBLE[net], conv)))
 
 
 def test_arm_minus_fp32_and_medians(tmp_path):
@@ -37,12 +40,12 @@ def test_arm_minus_fp32_and_medians(tmp_path):
     assert m.loc["f23", "median_d"] == -5.5 and m.loc["f63", "median_d"] == -20.0  # f63: only net_a's arm exists
 
 
-def test_placement_arms(tmp_path):
+def test_placement_arms(tmp_path, monkeypatch):
     """Figure 02's table: the placement arms that finished, each with its Winograd conv count and what the others are; one
     still out is absent; the F(4,3) halves go to the table, not the F(6,3) figure."""
     runs, out = tmp_path / "runs", tmp_path / "out"
     for arm, top1 in [("f63", 0.5), ("f63_every2", 44.0), ("f63_firsthalf", 51.0), ("f63_firsthalf_f23rest", 50.0),
-                      ("f63_laststage", 1.0), ("f43_lasthalf", 55.0), ("f63c_lasthalf", 52.0)]:
+                      ("f63_laststage", 1.0), ("f43_lasthalf", 55.0), ("f63c_lasthalf", 52.0), ("f43", 54.0)]:
         _arm(runs, arm, "resnet18_fpga", top1, 0.5, fp32_correct=6)  # FP32 60.0
     _arm(runs, "f63_notlaststage", "vgg13_fpga", 50.0, 0.6, fp32_correct=5)  # FP32 50.0
     _arm(runs, "f63_firsthalf", "resnet18_fpga", 49.0, 0.5, fp32_correct=7, suffix="_seed43")  # own FP32 70.0
@@ -55,12 +58,20 @@ def test_placement_arms(tmp_path):
     assert (p[p.arm != "f63_firsthalf"].seed == 42).all()
     p = p[p.seed == 42].set_index(["net", "arm"])
     assert p.n_wino.to_dict() == {(r, "f63"): 19, (r, "f63_every2"): 10, (r, "f63_firsthalf"): 10, (r, "f63_firsthalf_f23rest"): 10,
-                                  (r, "f63_laststage"): 4, (r, "f43_lasthalf"): 10, (r, "f63c_lasthalf"): 10,
+                                  (r, "f63_laststage"): 4, (r, "f43_lasthalf"): 10, (r, "f63c_lasthalf"): 10, (r, "f43"): 19,
                                   ("vgg13_fpga", "f63_notlaststage"): 8}
     assert p.loc[(r, "f63_firsthalf_f23rest"), "rest"] == "f23" and p.loc[(r, "f63_firsthalf"), "rest"] == "exact"
     assert p.loc[(r, "f43_lasthalf"), "variant"] == "f43"
     assert p.loc[(r, "f63c_lasthalf"), "variant"] == "f63c"  # calibrated: placement.csv only, never figure 02's f63 rows
     assert p.loc[("vgg13_fpga", "f63_notlaststage"), "fp32"] == 50.0
+    # whole tiles on an 8x8 map, per channel pair: F(6,3) 4 tiles of 64 products, F(4,3) 4 of 36, F(2,3) 16 of 16; direct 576
+    mult = (p.mults_m * 100).round().astype(int)  # M -> per channel pair (10^4 pairs)
+    assert (p.macs_m.loc[r] * 100).round().eq(19 * 576).all()
+    assert mult[(r, "f63")] == 19 * 256 and mult[(r, "f43")] == 19 * 144
+    assert mult[(r, "f63_every2")] == 10 * 256 + 9 * 576 and mult[(r, "f63_firsthalf_f23rest")] == 10 * 256 + 9 * 256
+    monkeypatch.setenv("FIG_MEDIUM", "slides")  # the slide copy draws the smaller tiles' rows too
+    wn.fig_placement(pd.read_csv(out / "placement.csv"), tmp_path / "slides")
+    assert (tmp_path / "slides" / "02_f63_placement.png").exists()
 
 
 def test_early_best_finds_the_phase_11_cell(tmp_path):

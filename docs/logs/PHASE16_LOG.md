@@ -70,3 +70,7 @@ of the export only, not a rule.
   844795 (`k3x3_..._map16_gap_bn_in128`) sat behind the QOS-short Phase 14 arms (sprio: short 30000, normal 300) while beagle
   was idle, so it was moved there (`scontrol update Partition=tupi,beagle MinMemoryNode=16384`, user's OK; started on beagle
   at once). Nothing synced yet.
+- 2026-12-15: 13 of 14 seed-42 runs synced (844795, `k3x3_..._gap_bn_in128`, still running) + the two aggregates;
+  `scripts.phase16.resolution` run (first `results/phase_16_resolution/`, figure 01). One seed, no rule read: FC 3x3 -> 2x2
+  -4.67 pp at 64 px, -4.61 at 128; two per stage 3x3 -> 2x2 +1.15 / +0.60; GAP 3x3 -> 2x2 -1.25 at 64 (128 waits for 844795).
+  Not in the slides (user, 2026-12-15).

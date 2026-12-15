@@ -16,13 +16,15 @@ Phase 11's conventions: test top-1, INT8 hollow, early-best ring.
 
     python -m scripts.phase13.hybrids
 """
+import json
+import os
 from itertools import product
 
 import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.lines import Line2D
 
-from ml.plotting import BLUE, NEUTRAL, TEXT_SECONDARY, apply_report_style
+from ml.plotting import AMBER, BLUE, NEUTRAL, TEXT_SECONDARY, apply_report_style
 from scripts.phase11.analyze_geometry import ROOT, RUNS, early_handle, early_ring, load, savefig
 from scripts.phase11.design_figures import KCOLOR
 
@@ -145,6 +147,22 @@ def seeds(n):
     return f"{n} seed" + ("s" if n > 1 else "")
 
 
+def accelerator_step(net):
+    """(test top-1, multiplications in M) of `net` with every stride-1 2x2 conv in F(3,2), the F(2,3) engine's 2x2 mode of the
+    group's accelerator (phase_14_winograd_f32_pack, seed 42; PHASE14_LOG 2026-12-14), the multiplications in whole tiles
+    (winograd_numerics.mults); None while that arm has not run."""
+    from scripts.papers.macros import _eligible_layers
+    from scripts.phase14.winograd_numerics import mults
+
+    res = RUNS[0] / f"phase_14_winograd_f32_pack/{net}/results"
+    if not (res / f"{net}_qat_wino_summary.json").exists():
+        return None
+    layers = json.loads((res / f"{net}_layer_stats.json").read_text())
+    el = [n for n, l in layers.items() if _eligible_layers({n: l}) and l["kernel_size"] == [2, 2]]
+    return (json.loads((res / f"{net}_qat_wino_summary.json").read_text())["test_eval"]["top1"],
+            mults(layers, dict.fromkeys(el, 3)) / 1e6)
+
+
 def fig_path(df, figs):
     """PATH as a staircase: each cell's FP32 (filled) and INT8 (hollow), the mean over its seeds, the step's gain above it,
     MACs under it; VGG16 3x3 GAP + BN dashed. A missing cell ends the path there."""
@@ -167,10 +185,22 @@ def fig_path(df, figs):
                 ha="center", va="bottom", fontsize=9)
     if VGG_REF in m.index:
         ax.axhline(m.loc[VGG_REF, "fp32"], color=NEUTRAL, ls="--", lw=1, zorder=1)
-        ax.text(0, m.loc[VGG_REF, "fp32"] + 0.3, f"VGG16 3×3 (GAP + BN): {m.loc[VGG_REF, 'fp32']:.1f}% ({seeds(m.loc[VGG_REF, 'n'])})",
+        # the slide's copy names the VGG16's cost too, beside the steps' MACs (the papers give it in a table)
+        macs = f"\ncom {m.loc[VGG_REF, 'macs']:.0f}M" if os.environ.get("FIG_MEDIUM") == "slides" else ""
+        ax.text(0, m.loc[VGG_REF, "fp32"] + 0.3,
+                f"VGG16 3×3 (GAP + BN): {m.loc[VGG_REF, 'fp32']:.1f}%{macs} ({seeds(m.loc[VGG_REF, 'n'])})",
                 fontsize=9, color=TEXT_SECONDARY, va="bottom")
-    ax.set_xticks(list(xs))
-    ax.set_xticklabels([f"{label}\n{m.loc[k, 'macs']:.0f}M\n({seeds(m.loc[k, 'n'])})" for k, label in steps], fontsize=9)
+    labels = [f"{label}\n{m.loc[k, 'macs']:.0f}M\n({seeds(m.loc[k, 'n'])})" for k, label in steps]
+    acc = accelerator_step(steps[-1][0]) if os.environ.get("FIG_MEDIUM") == "slides" else None
+    if acc:  # the slide's copy ends on the group's accelerator: the last net, seed 42, its MACs now multiplications
+        top1, mult = acc
+        x = len(steps) + 0.2  # a little apart: the circuit, not another change to the net
+        ax.plot([len(steps) - 1, x], [fp32[-1], top1], color=AMBER, ls=":", lw=1.2, zorder=2)
+        ax.scatter([x], [top1], s=70, marker="D", color=AMBER, zorder=3)
+        ax.text(x, top1 + 0.9, f"{top1:.1f}%", ha="center", va="bottom", fontsize=9)
+        labels.append(f"no\nacelerador\n{mult:.0f}M mult.\n(1 seed)")
+    ax.set_xticks(list(xs) + ([len(steps) + 0.2] if acc else []))
+    ax.set_xticklabels(labels, fontsize=9)
     ax.set_ylabel("Top-1 no teste (%)")
     ax.set_xlabel("passo · MACs por imagem (custo efetivo)", fontsize=9)
     ax.set_ylim(min(fp32) - 4, max(fp32) + 5)

@@ -1,5 +1,5 @@
 % Apresentação de progresso, 15/12/2026 (adiada de 02/12): metodologia e resultados do estudo de kernels (artigo report/artigo_kernel/).
-% Público: conhece redes neurais e hardware, não as arquiteturas específicas. 18 páginas (as da de julho mais as figuras pedidas).
+% Público: conhece redes neurais e hardware, não as arquiteturas específicas. 19 páginas (as da de julho mais as figuras pedidas e a recomendação).
 % Números: os resultados vêm de numbers.tex (`python -m scripts.papers.macros --build --paper slides`: as macros dos três
 % artigos, com vírgula); ficam digitadas só as definições (multiplicações do Winograd, épocas, tamanhos do Tiny ImageNet).
 % Projetada numa tela grande: nenhum texto abaixo de 9 pt fora as referências. Figuras: as cópias de
@@ -30,7 +30,7 @@
 \setbeamertemplate{itemize item}{\textbullet}
 \setbeamertemplate{bibliography item}{[\theenumiv]}
 \newcommand{\pergunta}{}                    % a pergunta que o slide responde, no rodapé (\renewcommand entre frames)
-\setbeamertemplate{footline}{\hspace{1.2em}\smash{\small\itshape\pergunta}\hfill\smash{\large\bfseries\insertframenumber}\hspace{1.2em}\vspace{0.8em}}
+\setbeamertemplate{footline}{\hspace{1.2em}\smash{\small\bfseries\pergunta}\hfill\smash{\large\bfseries\insertframenumber}\hspace{1.2em}\vspace{0.8em}}
 \setbeamertemplate{frametitle}{\vspace{0.6em}\insertframetitle\vspace{0.2em}}
 
 \graphicspath{{../../results/figures_generated_slides/}}
@@ -70,13 +70,13 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{O Que Varia numa CNN}
+\begin{frame}{O Que É Variado}
   \centering
   \begin{tikzpicture}[node distance=0.45cm, >=latex,
       bloco/.style={draw=ardosia, fill=white, rounded corners=2pt, align=center,
                     minimum height=1.1cm, text width=2.1cm, font=\small},
       fator/.style={align=center, text width=2.3cm, font=\footnotesize\itshape}]
-    \node[bloco] (in) {Imagem\\64\by64};
+    \node[bloco] (in) {Tiny ImageNet\\64\by64};
     \node[bloco, right=of in] (c1) {Primeira conv\\(conv1)};
     \node[bloco, right=of c1] (st) {Estágios\\(convs + pool)};
     \node[bloco, right=of st] (hd) {Classificador};
@@ -88,6 +88,8 @@
     \node[fator, below=0.2cm of c1] {kernel, stride};
     \node[fator, below=0.2cm of st] {kernel,\\1 ou 2 convs};
     \node[fator, below=0.2cm of hd] {GAP ou FC};
+    \node[fator, font=\footnotesize, text width=2.1cm, below=0.2cm of in] {CIFAR-100:\\32\by32};
+    \node[fator, font=\footnotesize, text width=2.1cm, below=0.2cm of out] {CIFAR-100:\\100 classes};
   \end{tikzpicture}
   \raggedright\small
   \begin{itemize}\setlength{\itemsep}{0.15em}
@@ -107,14 +109,12 @@
     \rowcolor{linha}
     VGG16~\cite{vgg} & 13 convs pequenas empilhadas em 5 estágios & 3\by3 \\
     ResNet-18~\cite{resnet} & blocos com atalho: a entrada é somada à saída & 7\by7 e 3\by3 \\
-    \rowcolor{linha}
-    Fire~\cite{squeezenet} & conv 1\by1 reduz os canais antes da 3\by3: $\sim$4\by\ menos parâmetros & 1\by1 e 3\by3 \\
   \end{tabular}
   \end{center}
-  \nota{Restringir o kernel = trocar todos por 3\by3 ou 2\by2 e manter o resto. Todas adaptadas a imagens 64\by64.}
+  \nota{Restringir o kernel = trocar todos por 3\by3 ou 2\by2 e manter o resto. Todas adaptadas a imagens 64\by64; no CIFAR-100, as mesmas redes recebem 32\by32.}
 \end{frame}
 
-\begin{frame}{Metodologia: Experimento}
+\begin{frame}{Metodologia}
   \begin{itemize}\setlength{\itemsep}{0.35em}
     \item \textbf{Dados:} Tiny ImageNet~\cite{tiny}: 100 mil imagens 64\by64, 200 classes; top-1 em 10 mil imagens de teste. CIFAR-100 (50 mil imagens 32\by32, 100 classes) para testar robustez
     \item \textbf{Um fator por vez:} pares de redes iguais exceto num fator (kernel, classificador, stride\ldots)
@@ -135,7 +135,7 @@
 \end{frame}
 
 \renewcommand{\pergunta}{1 · Quanto se perde?}
-\begin{frame}{Na AlexNet, o 2\by2 Custa Mais com FC}
+\begin{frame}{Pouca Perda Trocando os Kernels}
   \noindent{\small 64\by64, BN, média de 3 seeds. MACs: multiplicações-acumulações por imagem; o FC soma \fcHeadParams M.}
   \begin{center}\small\setlength{\tabcolsep}{5pt}
   \begin{tabular}{lcccc}
@@ -148,7 +148,7 @@
   \end{center}
   \begin{itemize}\setlength{\itemsep}{0.3em}
     \item \textbf{GAP:} 2\by2 perde só \gapTwoBelowOrig\ p.p.\ do original, com \gapTwoMacsCut\,\% menos MACs
-    \item \textbf{FC:} 2\by2 fica \fcGapTwoThree\ p.p.\ abaixo do 3\by3; com os MACs dele (canais \by1,5), ainda \fcCtrlHi: generaliza pior. Outras lr: \lrFcCostLo--\lrFcCostHi; CIFAR-100: \cifarFcCost\ p.p.
+    \item \textbf{FC:} 2\by2 fica \fcGapTwoThree\ p.p.\ abaixo do 3\by3; com os mesmos MACs, ainda \fcCtrlHi\ p.p.\ abaixo: generaliza pior. Outras lr: \lrFcCostLo--\lrFcCostHi; CIFAR-100: \cifarFcCost\ p.p.
     \item VGG16, ResNet-18 (GAP): 2\by2 custa \gapCostLo--\gapCostHi\ p.p.; VGG16 (FC): empate
   \end{itemize}
 \end{frame}
@@ -156,16 +156,10 @@
 \begin{frame}{Com GAP, a Perda Vem da Capacidade}
   \centering
   \includegraphics{phase_11_kernel_size_comparison/26_kernel_controls.png}
-  \nota{Canais \by0,67 ou \by1,5 em todas as convs igualam os MACs: aí 2\by2 e 3\by3 empatam.}
+  \nota{(a) MACs iguais: 2\by2 e 3\by3 empatam. (b) O 5\by5 gasta mais e acerta menos.}
 \end{frame}
 
 \renewcommand{\pergunta}{2 · Dá para recuperar?}
-\begin{frame}{Com FC, Destilar Fecha Mais da Metade}
-  \centering
-  \includegraphics{phase_15_distillation/01_distillation.png}
-  \nota{Professor: a 3\by3 treinada. \textit{Soft}~\cite{hinton}: o aluno imita suas probabilidades; \textit{hard}: só a classe escolhida. Diferença fechada: ganho do 2\by2 menos o do controle 3\by3.}
-\end{frame}
-
 \begin{frame}{O Resto da Rede Pesa Mais que o Kernel}
   \centering
   \begin{tabular}[t]{lc}
@@ -190,76 +184,89 @@
   \nota{Mediana de top-1 FP32 (B $-$ A) entre pares de redes iguais exceto no fator (seed 42). Dropout: no treino, zera ao acaso metade das ativações do FC. $^{*}$Só há pesos pré-treinados com os kernels originais.}
 \end{frame}
 
-\begin{frame}{Somando Tudo, 2\by2 Supera a VGG16}
+\begin{frame}{Destilar Recupera Parte da Perda}
   \centering
-  \includegraphics{phase_13_hybrids/02_caminho.png}
-  \nota{Sem adaptar = AlexNet da torchvision; layout 64 px = conv1 stride 2, 2 poolings 2\by2.}
+  \includegraphics{phase_15_distillation/01_distillation.png}
+  \nota{Professor: a 3\by3 treinada. Destilar melhora qualquer rede: a 3\by3 também é destilada, dela mesma. \textit{Soft}~\cite{hinton}: imita as probabilidades do professor; \textit{hard}: só a classe escolhida.}
 \end{frame}
 
 \renewcommand{\pergunta}{3 · A acurácia se mantém no hardware?}
 \begin{frame}{INT8 Quase Não Muda a Acurácia}
   \centering
   \includegraphics{phase_11_kernel_size_comparison/16_quantization_robustness.png}
-  \nota{Cada ponto é uma rede; com anel, o QAT funcionou como treino extra.}
+  \nota{Um ponto por rede; conv1 grande: 11\by11 ou 7\by7. INT8 do PyTorch, em CPU.}
 \end{frame}
 
-\begin{frame}{Como o Acelerador Calcula}
+\begin{frame}{Winograd e o Acelerador do Grupo}
   \centering
+  {\small\textbf{A ideia:} a mesma conv 3\by3 com menos multiplicações (F(2,3)~\cite{lavin})}\par\smallskip
   \begin{tikzpicture}[>=latex, font=\footnotesize]
-    \filldraw[fill=white, draw=ardosia] (0,0) rectangle (1.6,1.6);
-    \draw[ardosia, step=0.4] (0,0) grid (1.6,1.6);
-    \node[align=center, below] at (0.8,0) {tile de entrada\\4\by4};
-    \draw[->, ardosia, thick] (1.9,0.8) -- node[above, align=center] {transformada\\(só somas)} (4.1,0.8);
-    \filldraw[fill=linha, draw=ardosia] (4.4,0) rectangle (6.0,1.6);
-    \draw[ardosia, step=0.4] (4.4,0) grid (6.0,1.6);
-    \node[align=center, below] at (5.2,0) {16 multiplicações\\com o filtro transformado};
-    \draw[->, ardosia, thick] (6.3,0.8) -- node[above, align=center] {inversa\\(só somas)} (8.5,0.8);
-    \filldraw[fill=white, draw=ardosia] (8.8,0.4) rectangle (9.6,1.2);
-    \draw[ardosia, step=0.4] (8.8,0.4) grid (9.6,1.2);
-    \node[align=center, below] at (9.2,0.4) {saída\\2\by2};
+    \filldraw[fill=white, draw=ardosia] (0,0) rectangle (1.2,1.2);
+    \draw[ardosia, step=0.3] (0,0) grid (1.2,1.2);
+    \node[below] at (0.6,0) {tile de entrada 4\by4};
+    \draw[->, ardosia, thick] (1.5,0.6) -- node[above, align=center] {transformada\\(só somas)} (3.7,0.6);
+    \filldraw[fill=linha, draw=ardosia] (4.0,0) rectangle (5.2,1.2);
+    \draw[ardosia, step=0.3] (4.0,0) grid (5.2,1.2);
+    \node[below] at (4.6,0) {16 multiplicações};
+    \draw[->, ardosia, thick] (5.5,0.6) -- node[above, align=center] {inversa\\(só somas)} (7.7,0.6);
+    \filldraw[fill=white, draw=ardosia] (8.0,0.3) rectangle (8.6,0.9);
+    \draw[ardosia, step=0.3] (8.0,0.3) grid (8.6,0.9);
+    \node[below] at (8.3,0.3) {saída 2\by2};
+    \node[align=left, anchor=west] at (9.3,0.6) {conv direta:\\4 \by\ 9 = 36\\multiplicações};
   \end{tikzpicture}
   \par\medskip
-  {\small F(2,3): saída 2\by2, kernel 3\by3; 16 multiplicações contra 4 \by\ 9 = 36 da conv direta~\cite{lavin}}
-  \raggedright
-  \begin{itemize}\setlength{\itemsep}{0.35em}
-    \item Tiles maiores economizam mais (F(4,3): 4\by; F(6,3): 5,1\by), mas as transformadas amplificam o erro numérico~\cite{barabasz}
-    \item O acelerador~\cite{schmitz,schmitziscas}: um circuito em FPGA do nosso grupo que calcula convs 3\by3 por Winograd em ponto fixo
-    \item No QAT, simulamos sua aritmética nas convs 3\by3 de stride 1 de \nNets\ redes
-  \end{itemize}
+  {\small\textbf{No acelerador do grupo}~\cite{schmitziscas} (F(2,3), F(4,3), F(6,3); modo 2\by2: F(3,2))}\par\smallskip
+  \begin{tikzpicture}[>=latex, font=\footnotesize, node distance=0.35cm,
+      bloco/.style={draw=ardosia, fill=white, rounded corners=2pt, align=center, minimum height=1.0cm, text width=2.1cm},
+      corte/.style={bloco, fill=red!12, draw=red!60!black}]
+    \node[bloco] (a) {entrada e\\pesos INT8};
+    \node[bloco, right=of a] (b) {transformadas\\exatas};
+    \node[corte, right=of b] (c) {corta para\\8 ou 9 bits};
+    \node[bloco, right=of c] (d) {2 produtos\\por DSP};
+    \node[bloco, right=of d] (e) {inversa\\e saída INT8};
+    \foreach \x/\y in {a/b, b/c, c/d, d/e} \draw[->, ardosia, thick] (\x) -- (\y);
+  \end{tikzpicture}
+  \nota{O corte faz caber 2 produtos num multiplicador (DSP) e é onde entra o erro: num tile maior, os valores crescem e perdem mais bits~\cite{barabasz}. Simulamos essa aritmética bit a bit nas convs 3\by3 de stride 1 de \nNets\ redes.}
 \end{frame}
 
 
-\begin{frame}{Só Tiles Maiores Precisam de Calibração}
+\begin{frame}{O F(6,3) Perde Sem Economizar Mais}
   \begin{center}
-  \begin{tabular}{lccc}
-    \cab & \bc{F(2,3)} & \bc{F(4,3)} & \bc{F(6,3)} \\
-    Economia de multiplicações & 2,25\by & 4\by & 5,1\by \\
+  \begin{tabular}{lcccc}
+    \cab & \bc{F(2,3)} & \bc{F(4,3)} & \bc{F(6,3)} & \bc{F(3,2), 2\by2} \\
+    Economia de multiplicações & \ecoTwo\by & \ecoFour\by & \ecoSix\by & \ecoTwoMode\by \\
     \rowcolor{linha}
-    Escalas de pior caso & \medTwo & \medFour & \medSix \\
-    Escalas calibradas & --- & \medFourC & \medSixC \\
+    Escalas de pior caso & \medTwo & \medFour & \medSix & \medTwoMode \\
+    Escalas calibradas & --- & \medFourC & \medSixC & --- \\
   \end{tabular}
   \end{center}
   {\small Com o mesmo tile de saída (4\by4 ou 2\by2), o 2\by2 faz só \winoRatioFour--\winoRatio\by\ menos multiplicações que o 3\by3; em MACs, \directRatio\by.}
-  \nota{Top-1 no acelerador simulado $-$ FP32 (p.p.): mediana de \nNets\ redes. Escala: quantos bits cada valor transformado perde para caber na largura do circuito. Pior caso: cabe qualquer entrada INT8 (no F(6,3), \suWorstMean\ bits em média); calibradas: escolhidas pelo grupo com os valores de uma VGG16 da ImageNet, perdem menos bits.}
+  \nota{Medianas: \nNets\ redes 3\by3; F(3,2), o modo 2\by2: 4 redes 2\by2. Economia: multiplicações da conv direta ÷ as do Winograd, rede inteira, tiles inteiros (um 8\by8 vira 12\by12 no F(6,3)). Escalas: top-1 simulado $-$ FP32 (p.p.); pior caso: cabe qualquer entrada INT8; calibradas: ajustadas pelo grupo numa VGG16 da ImageNet.}
 \end{frame}
 
-\begin{frame}{Com F(6,3) em Tudo, a Rede Cai}
+\begin{frame}{Nenhum Arranjo do F(6,3) Compensa}
   \centering
   \includegraphics{phase_14_winograd_numerics/02_f63_placement.png}
-  \nota{Pior caso. Uma conv exata entre as F(6,3) evita a queda; escalas calibradas também.}
+  \nota{Pior caso. Convs exatas entre as F(6,3) evitam a queda, mas devolvem a economia.}
 \end{frame}
 
 \renewcommand{\pergunta}{}
-\begin{frame}{Resumo: O Que Cada Escolha Muda}
+\begin{frame}{O Que Cada Fator Muda}
   \centering
   \includegraphics{resumo/01_resumo.png}
+\end{frame}
+
+\begin{frame}{Somando Tudo}
+  \centering
+  \includegraphics{phase_13_hybrids/02_caminho.png}
+  \nota{Original: a da torchvision, sem adaptar; layout 64 px: conv1 stride 2, 2 poolings 2\by2. No acelerador: a última rede no modo 2\by2 (F(3,2)); multiplicações em tiles inteiros.}
 \end{frame}
 
 \begin{frame}{Conclusões}
   \begin{itemize}\setlength{\itemsep}{0.6em}
     \item[\textbf{1.}] \textbf{Quanto se perde?} Com GAP, pouco: o 2\by2 perde \gapTwoBelowOrig\ p.p.\ do original, com \gapTwoMacsCut\,\% menos MACs. Com FC, na AlexNet, \fcGapTwoThree\ p.p.\ abaixo do 3\by3: o 2\by2 generaliza pior
-    \item[\textbf{2.}] \textbf{Dá para recuperar?} Sim: o resto da rede pesa mais que o kernel, e uma rede só com 2\by2 chega a \bestPlainFP\,\%, acima da VGG16 (\vggFP\,\%), com \paramsRatio\by\ menos parâmetros (num motor Winograd com tile 4\by4, as mesmas multiplicações). Com FC, destilar de uma 3\by3 recupera mais da metade dessa diferença
-    \item[\textbf{3.}] \textbf{A acurácia se mantém no hardware?} INT8 quase não a muda; no acelerador, F(2,3) também não. Tiles maiores precisam de escalas calibradas, e mesmo assim o F(6,3) perde \medSixC\ p.p.
+    \item[\textbf{2.}] \textbf{Dá para recuperar?} Sim. Com FC, destilar de uma 3\by3 recupera mais da metade da perda. E o resto da rede pesa mais que o kernel: uma rede só com 2\by2 chega a \bestPlainFP\,\%, acima da VGG16 (\vggFP\,\%), com \paramsRatio\by\ menos parâmetros (num motor Winograd com tile 4\by4, as mesmas multiplicações)
+    \item[\textbf{3.}] \textbf{A acurácia se mantém no hardware?} INT8 quase não a muda; no acelerador, F(2,3) também não, nem o modo 2\by2 nas redes 2\by2 (\medTwoMode~p.p., 4 redes). Tiles maiores precisam de escalas calibradas, e mesmo assim o F(6,3) fica em \medSixC\ p.p.\ e, a 64 px, não economiza mais que o F(4,3)
   \end{itemize}
 \end{frame}
 
@@ -272,19 +279,17 @@
         \bibitem{alexnet} KRIZHEVSKY, A.; SUTSKEVER, I.; HINTON, G. E. ImageNet classification with deep convolutional neural networks. In: NeurIPS, 25., 2012, Lake Tahoe. \textit{Anais [...]}. [S. l.]: Curran Associates, 2012. p. 1097-1105.
         \bibitem{vgg} SIMONYAN, K.; ZISSERMAN, A. Very deep convolutional networks for large-scale image recognition. In: ICLR, 3., 2015, San Diego. \textit{Anais [...]}. [S. l.: s. n.], 2015.
         \bibitem{resnet} HE, K. \textit{et al.} Deep residual learning for image recognition. In: IEEE CVPR, 2016, Las Vegas. \textit{Anais [...]}. Piscataway: IEEE, 2016. p. 770-778.
-        \bibitem{squeezenet} IANDOLA, F. N. \textit{et al.} \textit{SqueezeNet: AlexNet-level accuracy with 50x fewer parameters and $<$0.5MB model size}. [S. l.]: arXiv, 2016. arXiv:1602.07360.
       \end{thebibliography}
     \end{column}
     \begin{column}{0.48\textwidth}
       \begin{thebibliography}{10}
-        \setcounter{enumiv}{5}
+        \setcounter{enumiv}{4}
         \bibitem{tiny} LE, Y.; YANG, X. \textit{Tiny ImageNet visual recognition challenge}. Stanford: Stanford University, 2015. (CS231N Course Technical Report).
         \bibitem{jacob} JACOB, B. \textit{et al.} Quantization and training of neural networks for efficient integer-arithmetic-only inference. In: IEEE CVPR, 2018, Salt Lake City. \textit{Anais [...]}. Piscataway: IEEE, 2018. p. 2704-2713.
         \bibitem{wu} WU, H. \textit{et al.} \textit{Integer quantization for deep learning inference: principles and empirical evaluation}. [S. l.]: arXiv, 2020. arXiv:2004.09602.
-        \bibitem{barabasz} BARABASZ, B. \textit{et al.} Error analysis and improving the accuracy of Winograd convolution for deep neural networks. \textit{ACM Transactions on Mathematical Software}, v. 46, n. 4, art. 37, 2020.
-        \bibitem{schmitz} SCHMITZ, T. H. \textit{et al.} A multi-core Winograd F(2,3) FPGA accelerator with low on-chip memory footprint for VGG16 convolution. In: SBCCI, 2026. \textit{Anais [...]}. 2026.
-        \bibitem{schmitziscas} SCHMITZ, T. H. \textit{et al.} \textit{A sustained-throughput Winograd CNN accelerator with an on-chip activation hierarchy}. Submetido ao IEEE ISCAS, 2026.
         \bibitem{hinton} HINTON, G.; VINYALS, O.; DEAN, J. \textit{Distilling the knowledge in a neural network}. [S. l.]: arXiv, 2015. arXiv:1503.02531.
+        \bibitem{schmitziscas} SCHMITZ, T. H. \textit{et al.} \textit{A sustained-throughput Winograd CNN accelerator with an on-chip activation hierarchy}. Submetido ao IEEE ISCAS, 2026.
+        \bibitem{barabasz} BARABASZ, B. \textit{et al.} Error analysis and improving the accuracy of Winograd convolution for deep neural networks. \textit{ACM Transactions on Mathematical Software}, v. 46, n. 4, art. 37, 2020.
       \end{thebibliography}
     \end{column}
   \end{columns}

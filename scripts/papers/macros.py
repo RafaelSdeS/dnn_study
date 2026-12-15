@@ -1147,6 +1147,49 @@ def winograd():
     put(("relFourBigDsp", f(rel2.f43.median() * dr)))
     assert (D.f63c < D.f23).all()  # "on all 16 networks"
     put(("sixBelowTwo", i((D.f63c < D.f23).sum())))
+
+    # The multiplication saving of each tile on every eligible 3x3 conv, the whole net in whole tiles (the slides' table):
+    # direct MACs / multiplications, median over the 16 nets (winograd_numerics.mults; the arms' layer stats)
+    from scripts.phase14.winograd_numerics import ELIGIBLE, mults
+
+    eco = {t: [] for t in (2, 4, 6)}
+    for net in D.index:
+        L = json.loads((ROOT / f"outputs/pcad/phase_14_winograd_f63_pack/{net}/results/{net}_layer_stats.json").read_text())
+        el = [n for n, l in L.items() if _eligible_layers({n: l}) and l["kernel_size"] == [3, 3]]
+        assert net not in ELIGIBLE or el == ELIGIBLE[net], net  # the rule = the convs the placement arms ran
+        for t in eco:
+            eco[t].append(mults(L, {}) / mults(L, dict.fromkeys(el, t)))
+    eco = {t: float(np.median(v)) for t, v in eco.items()}
+    assert eco[6] <= eco[4]  # the slides: at 64 px F(6,3) saves no more than F(4,3)
+    for t, name in ((2, "Two"), (4, "Four"), (6, "Six")):
+        put((f"eco{name}", f(eco[t], 1)))
+
+    # F(3,2), the F(2,3) engine's 2x2 mode, on the four 2x2 nets (wave 3, PHASE14_LOG 2026-12-14): arm - FP32, median (the
+    # slides). The log's rule, fixed before any number: the mode costs what F(2,3) costs if the median (pack - nopack) is
+    # within bandAlex of F(2,3)'s
+    from scripts.phase11.analyze_geometry import noise_bands
+    from scripts.phase11.design_figures import frame
+    from scripts.phase14.winograd_numerics import fp32_top1
+
+    def arm_top1(exp):  # net -> (arm top-1, FP32 top-1) over the finished nets of phase_14_winograd_<exp>
+        got = {}
+        for sm in (ROOT / f"outputs/pcad/phase_14_winograd_{exp}").glob("*/results/*_qat_wino_summary.json"):
+            net = sm.name.removesuffix("_qat_wino_summary.json")
+            got[net] = (json.loads(sm.read_text())["test_eval"]["top1"], fp32_top1(sm.parent / f"{net}_fp32_test_logits.npz"))
+        return got
+
+    f32, f32n, f23n = arm_top1("f32_pack"), arm_top1("f32_nopack"), arm_top1("f23_nopack")
+    assert len(f32) == len(f32n) == 4 and sorted(f23n) == sorted(D.index), (len(f32), len(f32n), len(f23n))
+    packing = abs(np.median([f32[n][0] - f32n[n][0] for n in f32]) - np.median([top.loc[n, "f23"] - f23n[n][0] for n in f23n]))
+    assert packing <= noise_bands(frame())[("alexnet", True)]["fp32"], packing
+    put(("medTwoMode", s(np.median([a - b for a, b in f32.values()]), 1)))
+    eco32 = []  # its saving, as eco: every stride-1 2x2 conv in F(3,2), whole tiles
+    for net in f32:
+        L = json.loads((ROOT / f"outputs/pcad/phase_14_winograd_f32_pack/{net}/results/{net}_layer_stats.json").read_text())
+        el = [n for n, l in L.items() if _eligible_layers({n: l}) and l["kernel_size"] == [2, 2]]
+        eco32.append((len(el), mults(L, {}) / mults(L, dict.fromkeys(el, 3))))
+    assert sorted(n for n, _ in eco32) == [4, 4, 10, 10], eco32  # the convs the arms converted (PHASE14_LOG 2026-12-14)
+    put(("ecoTwoMode", f(float(np.median([e for _, e in eco32])), 1)))
     return out
 
 

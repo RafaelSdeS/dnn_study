@@ -12,6 +12,7 @@ tables, no verdict below 3 seeds, the figure keeps soft and hard.
 
     python -m scripts.phase15.distillation
 """
+import os
 import re
 
 import matplotlib.pyplot as plt
@@ -88,7 +89,17 @@ def fig_distillation(g, figs):
                 ax.annotate(f"{v:.2f}", (x, v), xytext=(-8 if ha == "right" else 8, 0), textcoords="offset points", ha=ha,
                             va="center", fontsize=9, color=c)
         m = k[k.seed == "mean"].iloc[0]
-        ax.set_title(f"{label}\ndiferença fechada: {m.fp32_gap_closed:+.2f} p.p.", fontsize=10)
+        if os.environ.get("FIG_MEDIUM") == "slides":  # the slide draws the gap itself: 3x3 - 2x2 before and after, as arrows
+            # of the printed values (5.03, as the slides and papers print 3x3 - 2x2); their difference = fp32_gap_closed
+            gaps = [round(m[f"fp32_{t}_3x3"], 2) - round(m[f"fp32_{t}_2x2"], 2) for t in ("base", "kd")]
+            for x, dx, ha, gap in ((0, 0.1, "left", gaps[0]), (1, -0.1, "right", gaps[1])):
+                lo, hi = (m[f"fp32_base_{s}"] + (x + dx) * (m[f"fp32_kd_{s}"] - m[f"fp32_base_{s}"]) for s in ("2x2", "3x3"))
+                ax.annotate("", (x + dx, hi), (x + dx, lo), arrowprops=dict(arrowstyle="<->", color=TEXT_SECONDARY, lw=1.2,
+                                                                             shrinkA=2, shrinkB=2))
+                ax.text(x + 1.6 * dx, (lo + hi) / 2, f"{gap:.2f}", ha=ha, va="center", fontsize=9, color=TEXT_SECONDARY)
+            ax.set_title(f"{label}\ndiferença: {gaps[0]:.2f} → {gaps[1]:.2f} p.p.", fontsize=10)
+        else:
+            ax.set_title(f"{label}\ndiferença fechada: {m.fp32_gap_closed:+.2f} p.p.", fontsize=10)
         ax.set_xticks([0, 1], ["sem destilação", "com destilação"])
         ax.set_xlim(-0.45, 1.45)
     axes[0].set_ylabel("Top-1 FP32 no teste (%)")

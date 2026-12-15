@@ -31,11 +31,11 @@ SHORT = {  # name -> [(text, slide text)], applied in order as plain substrings;
                                ("canais ×", "canais\n×"), ("M MACs", "M"), ("AlexNet 64 px com GAP + BN", "")],
     "02_caminho.png": [("Da AlexNet original à melhor rede, um fator por vez\n(média das seeds; entre parênteses, o ganho do passo em p.p.)", ""),
                        ("passo · MACs por imagem (custo efetivo)", ""), ("VGG16 3×3 (GAP + BN): ", "VGG16: "),
-                       ("\n(melhor época FP32 antes de 80% do treino)", ""), ("AlexNet original\n", "AlexNet\n"), ("\n(1 seed)", " (1 seed)"),
+                       ("\n(melhor época FP32 antes de 80% do treino)", ""), ("AlexNet original\nsem adaptar", "AlexNet\noriginal"), ("stride da\nconv1 → 1", "conv1\nstride 1"),
                        ("\n(3 seeds)", ""), (" (3 seeds)", "")],  # the paper's seed counts (2026-12-13): the slide marks only 1 seed
-    "01_distillation.png": [("Top-1 FP32 no teste (%)", "Top-1 FP32 (%)")],
+    "01_distillation.png": [("Top-1 FP32 no teste (%)", "Top-1 FP32 (%)"), ("aluno 3×3 (controle)", "aluno 3×3, destilado de si mesmo")],
     "16_quantization_robustness.png": [("\nnegativo = perde no INT8", "")],
-    "02_f63_placement.png": [("entrada → saída", ""), ("top-1 no teste (%)", ""), (" (19 convs)", ""), (" (10 convs)", "")],
+    "02_f63_placement.png": [("entrada → saída", ""), ("top-1 no teste (%)", ""), ("exata (FP32)", "exata"), (" (19 convs)", ""), (" (10 convs)", "")],
 }
 
 
@@ -74,8 +74,8 @@ def _fix(fig, name):
                 for b in a.patches:
                     b.set_y(b.get_y() + b.get_height() / 2 - 0.42)
                     b.set_height(0.84)
-        _relegend(fig, [(Patch(color=BLUE), "top-1 no teste (%)"), (Line2D([], [], color=TEXT_SECONDARY, lw=1, ls="--"), "FP32")],
-                  ncols=5, handlelength=1.2, handletextpad=0.4, columnspacing=1.0)
+        _relegend(fig, [(Patch(color=BLUE), "top-1 (%)"), (Line2D([], [], color=TEXT_SECONDARY, lw=1, ls="--"), "FP32")],
+                  ncols=6, handlelength=1.2, handletextpad=0.4, columnspacing=1.0)
     elif name == "16_quantization_robustness.png":  # above the runs and clear of the top-left one
         ax.get_legend().set_bbox_to_anchor((0.6, 1.0), transform=ax.transAxes)
         lo, hi = ax.get_ylim()

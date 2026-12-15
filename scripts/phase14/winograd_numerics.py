@@ -16,7 +16,10 @@ net and each packed-Winograd variant (F23 / F43 / F63), the test top-1 of its `q
                  where the F(6,3) convs sit (the placement arms of PLACEMENT, analytic scales, resnet18_fpga and vgg13_fpga)
                  vs the test top-1: the two nets side by side, one row per finished F(6,3) arm, its eligible convs in module
                  order (filled = F(6,3), light = F(2,3), hollow = exact FP32, ml.winograd_bridge.wino_keep) and its top-1,
-                 FP32 a dashed line; the F(4,3) halves are in the CSV only. Seed replicates (`..._pack_seed<N>`, the
+                 FP32 a dashed line; the F(4,3) halves and the F(2,3) / F(4,3) arms on every conv are in the CSV only,
+                 except in the slides' copy (FIG_MEDIUM=slides): SLIDE_ROWS, the three tiles in shades of BLUE, and per net a
+                 column "economia" = macs_m / mults_m (the net's direct MACs and its multiplications with the arm's convs in
+                 whole Winograd tiles, mults(); both columns in placement.csv). Seed replicates (`..._pack_seed<N>`, the
                  halves on both nets, PHASE14_LOG 2026-11-30) are rows of their own (column `seed`, each on its own
                  same-seed FP32); in the figure an arm's bar is the mean over its seeds, a tick per seed, and FP32 the
                  mean over the net's seeds
@@ -49,6 +52,7 @@ A net whose arm has not finished is simply absent, so `n` says how many nets a m
     python -m scripts.phase14.winograd_numerics
 """
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -84,10 +88,30 @@ PLACEMENT = {"f63": ("todas", "all", None), "f63_notlaststage": ("menos o últim
              "f63_ranked": ("menor erro próprio", f"only:{RANKED}", None),
              "f63_ranked_f23rest": ("menor erro próprio, resto F(2,3)", f"only:{RANKED}", "f23"),
              "f63_every3": ("1 a cada 3", "every3", None), "f63_laststage": ("só o último estágio", f"only:{LAST}", None),
-             "f43_firsthalf": ("F(4,3) 1ª metade", "firsthalf", None), "f43_lasthalf": ("F(4,3) 2ª metade", "lasthalf", None),
+             "f43_firsthalf": ("1ª metade", "firsthalf", None), "f43_lasthalf": ("2ª metade", "lasthalf", None),
+             # the base arms of the smaller tiles on every conv: the slides' copy of figure 02 sets them beside F(6,3)
+             "f23": ("todas", "all", None), "f43": ("todas", "all", None),
              # 2026-12-13: the netlist's calibrated scales, all convs (seeds 43 / 44 here) and the halves; placement.csv only
              "f63c": ("calibradas: todas", "all", None), "f63c_firsthalf": ("calibradas: 1ª metade", "firsthalf", None),
              "f63c_lasthalf": ("calibradas: 2ª metade", "lasthalf", None)}
+# Figure 02's slide copy (FIG_MEDIUM=slides, 2026-12-14): the three tiles side by side, in rows of the same placements; the
+# other F(6,3) arms stay in the papers' copy (a slide holds 10 rows at 9 pt)
+SLIDE_ROWS = ("f23", "f43", "f43_firsthalf", "f43_lasthalf", "f63", "f63_every2", "f63_firsthalf", "f63_lasthalf",
+              "f63_every3", "f63_laststage")
+TILE = {"f23": 2, "f43": 4, "f43c": 4, "f63": 6, "f63c": 6}  # a variant's output tile m of F(m, 3)
+
+
+def mults(layers, tiles):
+    """Multiplications per image of a net (its Conv2d / Linear layer stats): a conv named in `tiles` runs F(m, r) in whole
+    tiles, ceil(side / m)^2 of (m + r - 1)^2 products per channel pair (Lavin & Gray 2016; on an 8x8 map F(6,3) computes 12x12),
+    every other layer one multiplication per MAC; mults(layers, {}) = the direct MACs.
+    ponytail: the tile products only; transforms and an engine's cycles are not modelled (the papers' throughput figures are)."""
+    import math
+
+    from scripts.papers.macros import _side
+
+    return sum(math.ceil(_side(l) / tiles[n]) ** 2 * (tiles[n] + l["kernel_size"][0] - 1) ** 2 * l["in_channels"] * l["out_channels"] if n in tiles
+               else l["macs"] for n, l in layers.items() if l["type"] in ("Conv2d", "Linear"))
 # Winograd-eligible convs in module order: the arms' Slurm .err (PHASE14_LOG 2026-11-29)
 ELIGIBLE = {
     "resnet18_fpga": ["conv1.0", "conv1.3", "conv1.6"] + [f"layer1.{b}.conv{c}" for b in (0, 1) for c in (1, 2)]
@@ -210,11 +234,16 @@ def collect_placement(runs):
             # the arm and its seed replicates (`_seed<N>`); f63's glob cannot reach f63_every2 & co., "_pack" follows f63
             for summary in sorted(runs.glob(f"phase_14_winograd_{arm}_pack*/{net}/results/{net}_qat_wino_summary.json")):
                 exp = summary.parents[2].name
+                keep, variant = wino_keep(names, mode), arm.split("_")[0]
+                tiles = {n: TILE[variant] if j in keep else TILE[rest] for j, n in enumerate(names) if j in keep or rest}
+                layers = json.loads((summary.parent / f"{net}_layer_stats.json").read_text())
                 rows.append(dict(net=net, arm=arm, seed=int(exp.rsplit("_seed", 1)[1]) if "_seed" in exp else 42,
-                                 variant=arm.split("_")[0], n_wino=len(wino_keep(names, mode)), n_eligible=len(names),
+                                 variant=variant, n_wino=len(keep), n_eligible=len(names),
                                  rest=rest or "exact", top1=json.loads(summary.read_text())["test_eval"]["top1"],
-                                 fp32=fp32_top1(summary.parent / f"{net}_fp32_test_logits.npz")))
-    return pd.DataFrame(rows, columns=["net", "arm", "seed", "variant", "n_wino", "n_eligible", "rest", "top1", "fp32"])
+                                 fp32=fp32_top1(summary.parent / f"{net}_fp32_test_logits.npz"),
+                                 macs_m=mults(layers, {}) / 1e6, mults_m=mults(layers, tiles) / 1e6))
+    return pd.DataFrame(rows, columns=["net", "arm", "seed", "variant", "n_wino", "n_eligible", "rest", "top1", "fp32",
+                                       "macs_m", "mults_m"])
 
 
 def fig_placement(df, figs):
@@ -228,27 +257,44 @@ def fig_placement(df, figs):
     from scripts.phase11.analyze_geometry import savefig
 
     apply_report_style()
-    light = "#90caf9"  # F(2,3): a light tint of BLUE, so the mixed row reads as "Winograd, but the small tile"
-    df = df[df.variant == "f63"]
+    # the tile's size as the shade of BLUE, so the mixed row reads as "Winograd, but the small tile"
+    tile = {"f23": "#90caf9", "f43": "#42a5f5", "f63": BLUE}
+    slide = os.environ.get("FIG_MEDIUM") == "slides"
+    df = df[df.arm.isin(SLIDE_ROWS)] if slide else df[df.variant == "f63"]
     if df.empty:
         return
     nets = [n for n in ELIGIBLE if (df.net == n).any()]
-    arms = [a for a in PLACEMENT if (df.arm == a).any()]
+    arms = [a for a in (SLIDE_ROWS if slide else PLACEMENT) if (df.arm == a).any()]
     row = {a: i for i, a in enumerate(arms)}
-    counts = [tuple(len(wino_keep(ELIGIBLE[n], PLACEMENT[a][1])) for n in nets) for a in arms]
-    # printed at \textwidth in the article (figure*): drawn near that size; the widths are inches, one square per 0.088
-    widths = [w for n in nets for w in (0.088 * len(ELIGIBLE[n]), 1.5)]
-    fig, axes = plt.subplots(1, 2 * len(nets), figsize=(7.2, 1.05 + 0.27 * len(arms)), sharey=True, squeeze=False,
+    # a rule between groups: the tile on the slide, the F(6,3) conv count in the papers
+    counts = [a.split("_")[0] if slide else tuple(len(wino_keep(ELIGIBLE[n], PLACEMENT[a][1])) for n in nets) for a in arms]
+    # printed at \textwidth in the article (figure*): drawn near that size; the widths are inches, one square per 0.088;
+    # the slide adds a third column per net, the multiplication saving (direct MACs / the arm's multiplications)
+    k = 3 if slide else 2
+    widths = [w for n in nets for w in (0.088 * len(ELIGIBLE[n]), 1.5, 0.45)[:k]]
+    fig, axes = plt.subplots(1, k * len(nets), figsize=(7.2, 1.05 + 0.27 * len(arms)), sharey=True, squeeze=False,
                              width_ratios=widths, layout="constrained")
     axes = axes[0]
-    for ax_m, ax_b, net in zip(axes[::2], axes[1::2], nets):
+    for i_net, net in enumerate(nets):
+        ax_m, ax_b = axes[k * i_net], axes[k * i_net + 1]
         s = df[df.net == net]
+        if slide:
+            ax_e = axes[k * i_net + 2]
+            for _, r in s.drop_duplicates("arm").iterrows():
+                ax_e.text(0.5, row[r.arm], f"{r.macs_m / r.mults_m:.1f}×", ha="center", va="center", fontsize=8.5,
+                          color=TEXT_SECONDARY)
+            ax_e.set_xlim(0, 1)
+            ax_e.set_xticks([])
+            ax_e.set_xlabel("economia", fontsize=8, loc="right")  # grows left, under the bars (no xlabel there on a slide)
+            ax_e.grid(False)
+            for side in ("top", "right", "bottom", "left"):
+                ax_e.spines[side].set_visible(False)
         n = len(ELIGIBLE[net])
         for _, r in s.drop_duplicates("arm").iterrows():
             _, mode, rest = PLACEMENT[r.arm]
             keep = wino_keep(ELIGIBLE[net], mode)
             ax_m.scatter(range(n), [row[r.arm]] * n, marker="s", s=24, linewidths=0.8, edgecolors=BLUE,
-                         facecolors=[BLUE if j in keep else light if rest else "white" for j in range(n)])
+                         facecolors=[tile[r.variant] if j in keep else tile[rest] if rest else "white" for j in range(n)])
         ax_m.set_xlim(-0.8, n - 0.2)
         ax_m.set_xticks([])
         ax_m.grid(False)
@@ -279,11 +325,10 @@ def fig_placement(df, figs):
         for i in range(1, len(arms)):
             if counts[i] != counts[i - 1]:
                 ax.axhline(i - 0.5, color=TEXT_SECONDARY, lw=0.6, alpha=0.45)
-    axes[0].set_yticks(range(len(arms)), [PLACEMENT[a][0] for a in arms], fontsize=8.5)
+    axes[0].set_yticks(range(len(arms)), [f"{TITLES[a.split('_')[0]]}: " * slide + PLACEMENT[a][0] for a in arms], fontsize=8.5)
     axes[0].set_ylim(len(arms) - 0.5, -0.5)
-    handles = [Line2D([], [], ls="none", marker="s", mfc=BLUE, mec=BLUE, label="F(6,3)")]
-    if (df.rest == "f23").any():
-        handles.append(Line2D([], [], ls="none", marker="s", mfc=light, mec=BLUE, label="F(2,3)"))
+    used = set(df.variant) | set(df.rest)
+    handles = [Line2D([], [], ls="none", marker="s", mfc=tile[v], mec=BLUE, label=TITLES[v]) for v in ("f63", "f43", "f23") if v in used]
     handles.append(Line2D([], [], ls="none", marker="s", mfc="white", mec=BLUE, label="exata (FP32)"))
     fig.legend(handles=handles, loc="outside lower center", frameon=False, fontsize=8, ncols=len(handles))
     savefig(fig, "02_f63_placement.png", Path(figs))

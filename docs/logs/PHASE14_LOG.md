@@ -826,3 +826,17 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   |f23 - f23_nopack| at seed 42 has median **0.14 pp** over the 14 (all within 0.49 pp), and the two missing nets cannot lift
   the 16-net median past bandAlex (0.8 pp) -> rule met; the seeds' feeder (`~/queue_wave3_seeds.txt`, 8 QATs, QOS short,
   MAX 15, bridge `_m7`) started with the user's OK. The gates passed: 845053 (f32) 12:50, 845054 (bnfold) 13:50.
+- 2026-12-15 (sync, wave 2 / 3): synced to the laptop f23_nopack (16/16), f23 pack / nopack seeds 43 / 44, f32 pack / nopack
+  (4/4), f63c seeds 43 / 44 and the f63c first / last halves (seeds 42-44) + their aggregates; val logits stay on PCAD. The
+  bnfold arms' finished runs (f23 11/14, f43c 8/14; f63c and f23_nopack_bnfold 0/14) are on the laptop, uncommitted until the
+  arms finish. `winograd_numerics` not rerun yet (it
+  would add the calibrated halves to the papers' placement figure). Seed 42 unless said:
+  - B1 at 16/16: f23 pack - nopack median -0.04 pp (-0.49 .. +0.29).
+  - **F(3,2) rule met**: f32 pack - nopack median -0.10 pp against F(2,3)'s -0.04, within bandAlex -> the 2x2 mode costs what
+    F(2,3) costs. f32_pack - FP32: -0.25 (map8 FC), -0.56 (map8 GAP), -0.27 (residual), +0.44 (stacked) pp, median -0.26;
+    whole-tile saving 1.8x (median; 4 / 4 / 10 / 10 convs). Macros `medTwoMode` / `ecoTwoMode` (slides only; `mults` now
+    counts (m + r - 1)^2 input tiles); the slides' table column "F(3,2), 2x2" and the escada's "no acelerador" step
+    (`hybrids.accelerator_step`, slide copy only).
+  - seeds 42 / 43 / 44: f23 resnet18 -0.21 / +0.16 / +0.25, vgg13 -0.37 / -0.27 / -0.54; f63c resnet18 -4.55 / -4.38 / -3.33,
+    vgg13 -4.61 / -4.73 / -5.07; f63c first half resnet18 -3.00 / -2.51 / -2.59, vgg13 -2.74 / -2.33 / -3.09; last half
+    resnet18 -1.98 / -2.10 / -2.09, vgg13 -3.21 / -2.49 / -2.87 pp.
