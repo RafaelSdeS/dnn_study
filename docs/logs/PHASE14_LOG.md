@@ -849,3 +849,8 @@ split. The user asked for everything on one recipe, so this phase reruns them on
     paper_winograd_fpga (its scope still says "placement was measured with worst-case shifts only").
   - `build_runs_index` (+109 rows; the 54 sparse-hidden archive rows appended back from git, the bnfold rows left out with
     their runs, then added with them: 991 rows) and `build_cross_phase_results` (unchanged) rerun; the slides' run count 474 -> 496.
+- 2026-12-16 (paper_winograd_fpga, user): wave 2 / 3 in the paper -- the unpacked F(2,3) arm as the INT8 baseline (packed -
+  unpacked median -0.04 pp [-0.49, +0.29], unpacked - FP32 -0.1), F(3,2) on the four 2x2 nets with its rule (abstract,
+  introduction, method, results, scope, conclusion), the f23 / f63c seeds (ranking kept: -0.54 .. 0.25 vs -5.1 .. -3.3 pp),
+  the calibrated halves by the 2026-12-13 rule. `winograd()` macros with the rules asserted; still 8 pages (the companion
+  citation reused rather than a new reference).

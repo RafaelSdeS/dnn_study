@@ -1025,6 +1025,36 @@ def winograd():
     put(("fourHalfHi", f(max(f43h))))
     spread = max(seeds(n, "f63_firsthalf").max() - seeds(n, "f63_firsthalf").min() for n in (R, V))
 
+    # the halves with the calibrated scales, seeds 42-44, each on its same-seed FP32 (PHASE14_LOG 2026-12-13 rule, read
+    # 2026-12-15): "the second half costs more" if lasthalf - firsthalf has one sign at 3 of 3 seeds and a mean past 2 pp;
+    # one sign within 2 pp = "a position effect under 2 pp"; the signs differ = "none resolvable at 3 seeds"
+    def dseeds(net, a):  # arm - its seed's FP32, by seed
+        v = P[(P.net == net) & (P.arm == a)].set_index("seed").sort_index()
+        assert list(v.index) == [42, 43, 44], (net, a)
+        return v.top1 - v.fp32
+
+    for net, name in ((R, "Res"), (V, "Vgg")):
+        put((f"cAll{name}", f(dseeds(net, "f63c").mean(), 1)))
+        put((f"cFirst{name}", f(dseeds(net, "f63c_firsthalf").mean(), 1)))
+        put((f"cLast{name}", f(dseeds(net, "f63c_lasthalf").mean(), 1)))
+    gr = seeds(R, "f63c_lasthalf") - seeds(R, "f63c_firsthalf")
+    gv = seeds(V, "f63c_lasthalf") - seeds(V, "f63c_firsthalf")
+    assert (gr > 0).all() and gr.mean() < 2  # ResNet-18: a position effect under 2 pp, the second half now the cheaper
+    assert (gv > 0).any() and (gv < 0).any()  # VGG-13: none resolvable at 3 seeds
+    put(("cGapRes", s(gr.mean(), 1)))
+    halves_c = [dseeds(n, a) for n in (R, V) for a in ("f63c_firsthalf", "f63c_lasthalf")]
+    put(("cHalfLo", f(min(h.min() for h in halves_c), 1)))
+    put(("cHalfHi", f(max(h.max() for h in halves_c), 1)))
+    assert max(h.max() for h in halves_c) < 0  # "either half still costs"
+    # F(2,3) and calibrated F(6,3) on every conv at three seeds: the one-seed ranking of the tiles holds
+    two_s = pd.concat([dseeds(n, "f23") for n in (R, V)])
+    six_s = pd.concat([dseeds(n, "f63c") for n in (R, V)])
+    assert two_s.min() > six_s.max()
+    put(("twoSeedLo", f(two_s.min(), 2)))
+    put(("twoSeedHi", f(two_s.max(), 2)))
+    put(("sixCSeedLo", f(six_s.min(), 1)))
+    put(("sixCSeedHi", f(six_s.max(), 1)))
+
     # D. each F(6,3) conv's own error (1 - cosine with the exact conv on the same input), start and end of QAT
     def own(net, half, tag=""):
         d = json.loads((W / f"f63_probe_{net}_{half}{tag}_s0.json").read_text())
@@ -1183,6 +1213,18 @@ def winograd():
     packing = abs(np.median([f32[n][0] - f32n[n][0] for n in f32]) - np.median([top.loc[n, "f23"] - f23n[n][0] for n in f23n]))
     assert packing <= noise_bands(frame())[("alexnet", True)]["fp32"], packing
     put(("medTwoMode", s(np.median([a - b for a, b in f32.values()]), 1)))
+    put(("minTwoMode", s(min(a - b for a, b in f32.values()), 1)))
+    put(("maxTwoMode", s(max(a - b for a, b in f32.values()), 1)))
+    put(("packTwoMode", s(np.median([f32[n][0] - f32n[n][0] for n in f32]), 2)))
+    put(("bandAlex", f(noise_bands(frame())[("alexnet", True)]["fp32"], 1)))
+    # unpacked F(2,3) is bit-exact to a direct INT8 conv (tests/test_phase14_winograd.py): packed - unpacked = the packing
+    # and the tile; unpacked - FP32 = the INT8 quantization of these convs and the 50 QAT epochs (16 nets, seed 42)
+    pk = [top.loc[n, "f23"] - f23n[n][0] for n in f23n]
+    put(("packTwo", s(np.median(pk), 2)))
+    put(("packTwoMin", s(min(pk), 2)))
+    put(("packTwoMax", s(max(pk), 2)))
+    put(("unpackTwo", s(np.median([a - b for a, b in f23n.values()]), 1)))
+    assert max(abs(x) for x in pk) < 0.5  # "the packing costs nothing measurable": every net within the 0.5 pp
     eco32 = []  # its saving, as eco: every stride-1 2x2 conv in F(3,2), whole tiles
     for net in f32:
         L = json.loads((ROOT / f"outputs/pcad/phase_14_winograd_f32_pack/{net}/results/{net}_layer_stats.json").read_text())
