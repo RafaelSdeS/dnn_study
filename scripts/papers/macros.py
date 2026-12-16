@@ -88,6 +88,18 @@ def _eligible_layers(layers):
             and l["kernel_size"] in ([2, 2], [3, 3])]
 
 
+def _wino_arm(exp):
+    """net -> (arm top-1, FP32 top-1) over the finished nets of outputs/pcad/phase_14_winograd_<exp> (seed 42 unless the
+    slug says otherwise), each FP32 from the test logits copied into the arm's dir."""
+    from scripts.phase14.winograd_numerics import fp32_top1
+
+    got = {}
+    for sm in (ROOT / f"outputs/pcad/phase_14_winograd_{exp}").glob("*/results/*_qat_wino_summary.json"):
+        net = sm.name.removesuffix("_qat_wino_summary.json")
+        got[net] = (json.loads(sm.read_text())["test_eval"]["top1"], fp32_top1(sm.parent / f"{net}_fp32_test_logits.npz"))
+    return got
+
+
 def _eligible(layers):
     """(kernel, MACs) of the eligible convs."""
     return [(l["kernel_size"][0], l["macs"]) for l in _eligible_layers(layers)]
@@ -707,6 +719,13 @@ def recovery():
     put(("packedFourC", s(K.d["f43c"])))
     put(("packedSixC", f(-K.d["f63c"])))
     assert min(K.d["f23"], K.d["f43c"]) > -alex and -K.d["f63c"] > alex  # "keeps its accuracy ... and loses packedSixC"
+    # the 2x2 nets on the engine's 2x2 mode, F(3,2) (Phase 14 wave 3, seed 42; PHASE14_LOG 2026-12-15): arm - FP32 after QAT
+    d32 = {n: a - b for n, (a, b) in _wino_arm("f32_pack").items()}
+    assert len(d32) == 4 and best["Plain"] in d32, sorted(d32)
+    assert min(d32.values()) > -alex  # every one within the single-run band: "keep their accuracy"
+    put(("twoModeBest", s(d32[best["Plain"]], 1)))
+    put(("twoModeLo", s(min(d32.values()), 1)))
+    put(("twoModeHi", s(max(d32.values()), 1)))
     put(("bestShare", f(m(B, best["Plain"], "winograd_pct"), 1)))
     # the strongest 3x3 nets under the same recipe: Phase 14's accelerator versions (stride-2 convs -> stride 1 + pool, GAP),
     # FP32 seed 42 (runs.csv, from each net's test logits); multiplications on a 4x4-tile engine as above
@@ -1199,16 +1218,7 @@ def winograd():
     # within bandAlex of F(2,3)'s
     from scripts.phase11.analyze_geometry import noise_bands
     from scripts.phase11.design_figures import frame
-    from scripts.phase14.winograd_numerics import fp32_top1
-
-    def arm_top1(exp):  # net -> (arm top-1, FP32 top-1) over the finished nets of phase_14_winograd_<exp>
-        got = {}
-        for sm in (ROOT / f"outputs/pcad/phase_14_winograd_{exp}").glob("*/results/*_qat_wino_summary.json"):
-            net = sm.name.removesuffix("_qat_wino_summary.json")
-            got[net] = (json.loads(sm.read_text())["test_eval"]["top1"], fp32_top1(sm.parent / f"{net}_fp32_test_logits.npz"))
-        return got
-
-    f32, f32n, f23n = arm_top1("f32_pack"), arm_top1("f32_nopack"), arm_top1("f23_nopack")
+    f32, f32n, f23n = _wino_arm("f32_pack"), _wino_arm("f32_nopack"), _wino_arm("f23_nopack")
     assert len(f32) == len(f32n) == 4 and sorted(f23n) == sorted(D.index), (len(f32), len(f32n), len(f23n))
     packing = abs(np.median([f32[n][0] - f32n[n][0] for n in f32]) - np.median([top.loc[n, "f23"] - f23n[n][0] for n in f23n]))
     assert packing <= noise_bands(frame())[("alexnet", True)]["fp32"], packing

@@ -854,3 +854,8 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   introduction, method, results, scope, conclusion), the f23 / f63c seeds (ranking kept: -0.54 .. 0.25 vs -5.1 .. -3.3 pp),
   the calibrated halves by the 2026-12-13 rule. `winograd()` macros with the rules asserted; still 8 pages (the companion
   citation reused rather than a new reference).
+- 2026-12-16 (sync): the bnfold arms' finished runs + aggregates (rows = runs): f23 14/14, f43c 14/14, f63c 13/14,
+  f23_nopack_bnfold 9/14. **Read** by the wave 3 rule (median bnfold - base arm, one seed): f23 -0.20 pp [-1.01, +0.11],
+  f43c -0.54 [-2.64, -0.03]. Partial, not read: f63c -4.14 [-10.15, -1.83] at 13 nets, f23_nopack_bnfold +0.03 [-0.21, +0.09]
+  at 9 -- folding seems to cost more as the tile grows; the papers wait for the two arms. paper_recovery's limitations now
+  carry F(3,2) (macros `twoModeBest/Lo/Hi`, `_wino_arm` shared with `winograd()`); runs_index 1048 rows; slides 496 -> 524 runs.

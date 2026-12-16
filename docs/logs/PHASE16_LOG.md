@@ -74,3 +74,6 @@ of the export only, not a rule.
   `scripts.phase16.resolution` run (first `results/phase_16_resolution/`, figure 01). One seed, no rule read: FC 3x3 -> 2x2
   -4.67 pp at 64 px, -4.61 at 128; two per stage 3x3 -> 2x2 +1.15 / +0.60; GAP 3x3 -> 2x2 -1.25 at 64 (128 waits for 844795).
   Not in the slides (user, 2026-12-15).
+- 2026-12-16: 844795 done; seed 42 complete (14/14), synced, `scripts.phase16.resolution` rerun. One seed, no rule read:
+  GAP 3x3 -> 2x2 -1.25 pp at 64 px, **-3.10 at 128**; original -> 3x3 +2.09 / +1.65; FC 3x3 -> 2x2 -4.67 / -4.61; two per stage
+  3x3 -> 2x2 +1.15 / +0.60 (FP32). Seeds 43 / 44 not submitted: they wait for the user's OK.

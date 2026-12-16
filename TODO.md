@@ -435,8 +435,8 @@ Each rule is in its log, fixed before any number. Wave 1 ~250–290 GPU-h; then 
   vs 1.41 GAP-trained, 3/3 seeds); in paper_kernel_cost since 2026-12-13 (the frozen article stays without it).
 - [ ] Resolution: `phase_16_resolution_in{64,128}` (Tiny's 200 classes rebuilt from ImageNet, `scripts/phase16/export_imagenet200.py`
   first, a CPU job; 7 nets x 2 sides, seed 42, then 43 / 44); `docs/logs/PHASE16_LOG.md`.
-  Seed 42: 13 of 14 synced 2026-12-15 (844795, `k3x3_..._gap_bn_in128`, still running), `scripts.phase16.resolution` run;
-  one seed, no rule read (PHASE16_LOG "2026-12-15"). Seeds 43 / 44 yamls written 2026-12-13, submitted once seed 42 is read.
+  Seed 42: 14 of 14 synced 2026-12-16, `scripts.phase16.resolution` run; one seed, no rule read (PHASE16_LOG "2026-12-16").
+  Seeds 43 / 44 yamls written 2026-12-13; **next: submit them** (28 runs, ~270-380 GPU-h; waits for the user's OK).
 - [x] KD at T = 2 / 8: `phase_15_kd_soft_t{2,8}` (4 runs, seed 42); PHASE15_LOG "2026-12-11". Done 2026-12-12: gap closed
   1.99 / 2.02 pp vs T = 4's 2.90 at seed 42, so T = 4 stands, no seeds 43 / 44; in paper_recovery's limitations.
 - [x] Phase 13's stride-1 two-per-stage 3x3 net on the accelerator: `phase_14_winograd_{f23,f43c,f63c}_k3x3stacked_pack` (3 QATs,
@@ -464,11 +464,12 @@ Rules in the logs before any number. `~/wave3_chain.sh` on PCAD: gates 845054 (b
 - [x] Seeds of f23 and B1 (rule met 2026-12-14, median 0.14 pp): `phase_14_winograd_{f23_pack,f23_nopack}_seed{43,44}` (8 QATs,
   resnet18_fpga / vgg13_fpga). Done 2026-12-15: f23 within -0.54 .. +0.25 pp at every seed; B1 at 16/16 median -0.04 pp.
 - [ ] BN folded into the weights: `phase_14_winograd_{f23,f43c,f63c}_bnfold_pack`, `f23_nopack_bnfold` (56 QATs, 14 nets,
-  bridge `_m7`); PHASE14_LOG "2026-12-14 (wave 3)". 2026-12-15: 22 of 56 done and committed (f23 11/14, f43c 11/14), no reading until the arms finish.
+  bridge `_m7`); PHASE14_LOG "2026-12-14 (wave 3)". 2026-12-16: 50 of 56 synced; f23 (-0.20 pp) and f43c (-0.54) read,
+  f63c 13/14 (-4.14 so far) and f23_nopack_bnfold 9/14 wait; **then** paper_winograd_fpga's scope ("BatchNorm left in FP32").
 - [x] F(3,2) for the 2x2 nets: `phase_14_winograd_f32_{pack,nopack}` (8 QATs, bridge `~/winograd_bridge_f32` from sibling
   9610a4d2). Done 2026-12-15, rule met: the 2x2 mode costs what F(2,3) costs (arm - FP32 median -0.26 pp, saving 1.8x); in the
-  slides (table, escada) and, 2026-12-16, paper_winograd_fpga (with the B1 packing and the f23 / f63c seeds); **open:**
-  paper_recovery ("The F(m,2) arithmetic ...").
+  slides (table, escada) and, 2026-12-16, paper_winograd_fpga (with the B1 packing and the f23 / f63c seeds) and
+  paper_recovery's limitations.
 - [ ] KD alpha 0.5 and a teacher without label smoothing: `phase_15_kd_soft_a05`, `phase_15_teacher_nols` ->
   `phase_15_kd_soft_nolsteacher` (5 runs of 500 epochs, QOS normal); PHASE15_LOG "2026-12-14 (wave 3)".
 
