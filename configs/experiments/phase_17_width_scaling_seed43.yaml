@@ -1,0 +1,15 @@
+# Replicates of phase_17_width_scaling.yaml (2026-12-16, docs/logs/PHASE17_LOG.md): the same eight nets, three seeds from the
+# start (user). Same protocol as every Phase 11 run (_protocols/no_patience.yaml), enforced by tests/test_config.py: only the
+# seed differs (it also moves the 90/10 split).
+extends: _protocols/no_patience
+seed: 43
+name: phase_17_width_scaling_seed43
+models:
+  - alexnet_k3x3_stride2_2pool2x2_map8_gap_bn_w44
+  - alexnet_k2x2_stride2_2pool2x2_map8_gap_bn_w67
+  - alexnet_k3x3_stride2_2pool2x2_map8_gap_bn_w150
+  - alexnet_k2x2_stride2_2pool2x2_map8_gap_bn_w225
+  - alexnet_k3x3_stride2_2pool2x2_map8_gap_bn_w225
+  - alexnet_k2x2_stride2_2pool2x2_map8_gap_bn_w338
+  - alexnet_kalt3-2_stride2_2pool2x2_map8_gap_bn_w67
+  - alexnet_kalt3-2_stride2_2pool2x2_map8_gap_bn_w150

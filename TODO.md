@@ -488,6 +488,12 @@ Rules in the logs before any number (PHASE11 / 13 / 14_LOG "2026-12-16").
 - [ ] `phase_13_mixed_kernels(_seed43/44)` (15 runs): AlexNet kalt2-3 GAP / FC, a 3x3 and a 2x2 per stage (kalt3-2stacked /
   kalt2-3stacked, stride 1), VGG16 kalt2-3 GAP.
 
+## Phase 17 — width scaling (prepared 2026-12-16, user; `docs/logs/PHASE17_LOG.md`)
+
+- [ ] `phase_17_width_scaling(_seed43/44)` (24 runs): the AlexNet 64px GAP + BN ladder 33M -> 840M, 2x2 and 3x3 at equal MACs
+  on every level, the alternating 3-2 at widths 0.67 / 1.5. Then `scripts.phase17.width_scaling` (figure 01 "O que um MAC
+  compra?", rule in the log).
+
 ## Phase 10 — Extended Architecture Search (Future)
 
 Note: unrelated to `notebooks/phase_10_final_summary/` / `results/phase_10_final_summary/` (a completed cross-project rollup);

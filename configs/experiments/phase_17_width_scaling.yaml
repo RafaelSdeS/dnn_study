@@ -1,0 +1,26 @@
+# Phase 17 width scaling (2026-12-16, docs/logs/PHASE17_LOG.md), an extra study outside Phase 11: inside one architecture
+# (AlexNet, 64px layout: conv1 stride 2, two 2x2 pools, GAP + BN), does top-1 follow the MACs? Phase 11's width controls
+# (phase_11_kernel_controls) put 2x2 and 3x3 at equal MACs on one line at two levels (75M: 52.58 / 52.59, 167M: 53.83 /
+# 53.81, 3 seeds); this ladder (x1.5 in width = x2.25 in MACs) traces the curve from 33M to 840M, the kernel at equal MACs
+# on every level, and the alternating 3-2 net at three widths (is its +1.3 pp at 120M a whole curve above?):
+#   level  3x3          2x2           alternating 3-2
+#   33M    w44 (4/9)    w67           w67  54M
+#   75M    w67 (P11)    w100 (P11)    w100 120M (P11)
+#   167M   w100 (P11)   w150 (P11)    w150 269M
+#   375M   w150         w225
+#   840M   w225         w338 (27/8)
+# Read by scripts/phase17/width_scaling.py (figure 01, "O que um MAC compra?"): the width curve interpolated in log(MACs),
+# every other design of the layout as its distance to it at the same MACs. Rule in the log. Seeds 42 / 43 / 44 from the start
+# (user). Same protocol as every Phase 11 run (_protocols/no_patience.yaml), enforced by tests/test_config.py.
+#   python -m scripts.cluster submit --experiment phase_17_width_scaling --runtime pcad --slurm tupi_4090_short --model <m>
+extends: _protocols/no_patience
+name: phase_17_width_scaling
+models:
+  - alexnet_k3x3_stride2_2pool2x2_map8_gap_bn_w44
+  - alexnet_k2x2_stride2_2pool2x2_map8_gap_bn_w67
+  - alexnet_k3x3_stride2_2pool2x2_map8_gap_bn_w150
+  - alexnet_k2x2_stride2_2pool2x2_map8_gap_bn_w225
+  - alexnet_k3x3_stride2_2pool2x2_map8_gap_bn_w225
+  - alexnet_k2x2_stride2_2pool2x2_map8_gap_bn_w338
+  - alexnet_kalt3-2_stride2_2pool2x2_map8_gap_bn_w67
+  - alexnet_kalt3-2_stride2_2pool2x2_map8_gap_bn_w150

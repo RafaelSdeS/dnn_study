@@ -1,0 +1,48 @@
+# Phase 17 — width scaling (`phase_17_width_scaling`)
+
+An extra study, kept apart from Phase 11 like Phases 13–16: Phase 11's recipe, layout and nets, only the width changes; no
+Phase 11 yaml, figure, table or log reads these runs. Yamls `configs/experiments/phase_17_width_scaling{,_seed43,_seed44}.yaml`;
+analysis `scripts/phase17/width_scaling.py` -> `results/phase_17_width_scaling/`, figure
+`results/figures_generated/phase_17_width_scaling/01_width_scaling.png`.
+
+## Why (2026-12-16)
+
+The user's question: inside one architecture, is there a clear relation between MACs and accuracy? Phase 11's width controls
+(`phase_11_kernel_controls`, AlexNet 64px layout: conv1 stride 2, two 2x2 pools, GAP + BN, 3 seeds each) put 2x2 and 3x3 at
+equal MACs on one line: 75M 52.58 (2x2) / 52.59 (3x3 at width 2/3), 167M 53.83 (2x2 at 1.5) / 53.81 (3x3), ~1.07 pp per
+doubling of MACs -- along the width axis the kernel is only a point on the MACs axis. The layout's other designs fall far from
+that line at their MACs: the alternating 3-2 +1.27 pp (120M), the 11x11 conv1 + 2x2 body +2.94 (98M), both 3 seeds; past 167M
+(the original 11-5-3-3-3, 5x5, the stacked bodies) the line would have to be extrapolated. With an FC head the relation breaks
+(Phase 11's `kernel_controls_fc`: 2x2 widened to 3x3's conv MACs 48.02 vs 50.68). Two levels make a line by construction.
+
+## Design (2026-12-16, user: the full option, 3 seeds from the start; rule fixed before any number)
+
+A ladder x1.5 in width (x2.25 in MACs), so 3x3 at width w and 2x2 at 1.5w share the MACs of every level (measured, 64 px):
+
+| level | 3x3 | 2x2 | alternating 3-2 |
+|---|---|---|---|
+| 33M | w44 (4/9) 32.9M | w67 33.5M | w67 54.0M |
+| 75M | w67 (Phase 11) | w100 (Phase 11) | w100 120.2M (Phase 11) |
+| 167M | w100 (Phase 11) | w150 (Phase 11) | w150 268.7M |
+| 375M | w150 374.9M | w225 374.3M | |
+| 840M | w225 841.0M | w338 (27/8) 840.1M | |
+
+8 new cells (`ml/model_registrations.py`, the controls loop) x seeds 42 / 43 / 44 = 24 runs, ~1.5-7 h each on a 4090. The curve
+runs 33M -> 840M and covers every design of the layout without extrapolation (5x5 464M, 3x3 stacked 451M).
+
+Analysis: the cells are picked by `CELL_FACTORS` (the layout), read from phase_11_*, phase_13_*, phase_17_*. The width curve =
+linear in log(MACs) between the level means (both kernels' means at a level), never extrapolated. Designs: the alternating 3-2 at
+its three widths and 2-3 (phase_13_mixed_kernels), conv1 11x11 + 2x2 / + 3x3, the original 11-5-3-3-3, 5x5, two 2x2 / 3x3 per
+stage (seeds 43 / 44 of these two queued in phase_11_stacked_seed43/44).
+
+Rule. Band = 0.8 pp (AlexNet + BN's single-run difference floor, PHASE11_LOG) / sqrt(n); at 3 seeds 0.46 pp.
+- The kernel vanishes at equal MACs at a level if |2x2 - 3x3| <= its band (0.46 at 3 + 3 seeds); "a single curve" if it does
+  at all five levels.
+- A design buys more (less) per MAC than width if its mean - the curve at its MACs is past +band (-band).
+- The alternating 3-2 is "a curve above" if it is past +band at all three widths; above at some only = says where it stops.
+- Saturation is descriptive: the gain per doubling of MACs, level to level (75M -> 167M: 1.07 pp).
+FP32 test top-1 is the reading; INT8 in the tables (|INT8 - FP32| <= 0.5 pp in this layout, Phase 11 finding 5).
+
+- 2026-12-16: first run of `scripts.phase17.width_scaling` on the existing runs (no phase_17 run yet): the two Phase 11 levels
+  (75M d = -0.01, 167M +0.02 pp: both collapse), the alternating 3-2 +1.27 and the 11x11 conv1 + 2x2 +2.94 above the curve,
+  the five designs past 167M "fora da curva" until the 375M / 840M levels land.

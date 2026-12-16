@@ -1,0 +1,8 @@
+key,n,fp32,fp32_min,fp32_max,int8,macs,kernels,width,label,resid_fp32,resid_int8,band,verdict
+alexnet_k11-2_stride2_2pool2x2_map8_gap_bn,3,55.9333,55.6400,56.1000,56.1100,97.6015,k11-2,1.0000,conv1 11×11 + 2×2,2.9424,3.1872,0.4619,acima
+alexnet_kalt3-2_stride2_2pool2x2_map8_gap_bn,3,54.5767,54.4400,54.6600,54.5167,120.1459,kalt3-2,1.0000,alternada 3-2,1.2654,1.2434,0.4619,acima
+alexnet_k11-3_stride2_2pool2x2_map8_gap_bn,3,54.1400,53.5400,54.5500,54.0067,189.3519,k11-3,1.0000,conv1 11×11 + 3×3,,,0.4619,fora da curva
+alexnet_k2x2stacked_stride2_2pool2x2_map8_gap_bn,1,57.2500,57.2500,57.2500,57.5500,200.7716,k2x2stacked,1.0000,"2×2, duas por estágio",,,0.8000,fora da curva
+alexnet_k11-5-3_stride2_2pool2x2_map8_gap_bn,3,53.0767,52.8300,53.3100,52.8967,239.6836,k11-5-3,1.0000,original 11-5-3-3-3,,,0.4619,fora da curva
+alexnet_k3x3stacked_stride2_2pool2x2_map8_gap_bn,1,55.8700,55.8700,55.8700,56.1500,450.7914,k3x3stacked,1.0000,"3×3, duas por estágio",,,0.8000,fora da curva
+alexnet_k5x5_stride2_2pool2x2_map8_gap_bn,3,49.2533,49.1600,49.3600,49.2267,464.0788,k5x5,1.0000,5×5,,,0.4619,fora da curva
