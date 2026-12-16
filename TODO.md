@@ -436,9 +436,13 @@ Each rule is in its log, fixed before any number. Wave 1 ~250–290 GPU-h; then 
 - [ ] Resolution: `phase_16_resolution_in{64,128}` (Tiny's 200 classes rebuilt from ImageNet, `scripts/phase16/export_imagenet200.py`
   first, a CPU job; 7 nets x 2 sides, seed 42, then 43 / 44); `docs/logs/PHASE16_LOG.md`.
   Seed 42: 14 of 14 synced 2026-12-16, `scripts.phase16.resolution` run; one seed, no rule read (PHASE16_LOG "2026-12-16").
-  Seeds 43 / 44 yamls written 2026-12-13; **next: submit them** (28 runs, ~270-380 GPU-h; waits for the user's OK).
+  Seeds 43 / 44 submitted 2026-12-16 (64 px 845564-845577, QOS short / beagle; 128 px through `~/queue_wave2_normal.txt`'s
+  feeder); the rule reads at 3 seeds (PHASE16_LOG "2026-12-16").
 - [x] KD at T = 2 / 8: `phase_15_kd_soft_t{2,8}` (4 runs, seed 42); PHASE15_LOG "2026-12-11". Done 2026-12-12: gap closed
   1.99 / 2.02 pp vs T = 4's 2.90 at seed 42, so T = 4 stands, no seeds 43 / 44; in paper_recovery's limitations.
+  2026-12-16: seeds 43 / 44 queued anyway (user), descriptive only: `phase_15_kd_soft_t{2,8}_seed{43,44}` (8 runs).
+- [ ] Seeds 43 / 44 of the ranked F(6,3) arm, `phase_14_winograd_f63_ranked_pack_seed{43,44}` (4 QATs; 2026-12-16, user;
+  beyond its rule, descriptive only).
 - [x] Phase 13's stride-1 two-per-stage 3x3 net on the accelerator: `phase_14_winograd_{f23,f43c,f63c}_k3x3stacked_pack` (3 QATs,
   FP32 copied from `phase_13_hybrids`); PHASE14_LOG "2026-12-11". Done 2026-12-13: +0.18 / +0.19 / -2.15 pp (f23 / f43c / f63c),
   the same cost as its stride-2 twin with F(2,3), less with the calibrated larger tiles; in paper_winograd_fpga and paper_recovery.

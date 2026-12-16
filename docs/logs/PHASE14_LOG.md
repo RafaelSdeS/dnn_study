@@ -859,3 +859,6 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   f43c -0.54 [-2.64, -0.03]. Partial, not read: f63c -4.14 [-10.15, -1.83] at 13 nets, f23_nopack_bnfold +0.03 [-0.21, +0.09]
   at 9 -- folding seems to cost more as the tile grows; the papers wait for the two arms. paper_recovery's limitations now
   carry F(3,2) (macros `twoModeBest/Lo/Hi`, `_wino_arm` shared with `winograd()`); runs_index 1048 rows; slides 496 -> 524 runs.
+- 2026-12-16 (user: "sim coloque"): seeds 43 / 44 of the ranked arm, `phase_14_winograd_f63_ranked_pack_seed{43,44}` (4 QATs,
+  resnet18 / vgg13 on their same-seed FP32, the seed-42 conv list), beyond the 2026-12-01 rule (the ranked half earned no
+  seeds); descriptive only, compared with the firsthalf arm's three seeds. QOS short, bridge `_m7`.

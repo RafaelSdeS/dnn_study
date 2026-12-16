@@ -257,7 +257,7 @@ def test_phase_15_distills_on_the_phase_11_recipe():
              # 2026-12-14 (wave 3, PHASE15_LOG): soft at alpha 0.5; soft from a teacher trained without label smoothing
              "soft_a05": {"distill_alpha": 0.5, "distill_temperature": 4.0},
              "soft_nolsteacher": {"distill_alpha": 0.9, "distill_temperature": 4.0}}
-    one_seed = ("soft_t2", "soft_t8", "soft_a05", "soft_nolsteacher")
+    one_seed = ("soft_a05", "soft_nolsteacher")  # T = 2 / 8 got seeds 43 / 44 on 2026-12-16 (PHASE15_LOG)
     names = [n for n in _experiment_names() if n.startswith("phase_15_")]
     # the teacher without label smoothing: the Phase 11 3x3 FC + BN cell with label smoothing 0, nothing else changed
     teacher_nols = load_config("experiments/phase_15_teacher_nols.yaml")

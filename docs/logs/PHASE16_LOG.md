@@ -77,3 +77,9 @@ of the export only, not a rule.
 - 2026-12-16: 844795 done; seed 42 complete (14/14), synced, `scripts.phase16.resolution` rerun. One seed, no rule read:
   GAP 3x3 -> 2x2 -1.25 pp at 64 px, **-3.10 at 128**; original -> 3x3 +2.09 / +1.65; FC 3x3 -> 2x2 -4.67 / -4.61; two per stage
   3x3 -> 2x2 +1.15 / +0.60 (FP32). Seeds 43 / 44 not submitted: they wait for the user's OK.
+- 2026-12-16 (user: "pode submeter tudo. Na dúvida é melhor rodar e ter do que esperar"): seeds 43 / 44 submitted (PCAD at
+  6d15091, dry-runs first). 64 px: 845564-845577 on `tupi_4090_short` (QOS short, 4 h wall with requeue), then `scontrol
+  update Partition=tupi,beagle MinMemoryNode=16384` as seed 42. 128 px (QOS normal, 24 h: the INT8 stage alone is near QOS
+  short's 4 h): the 14 lines interleaved with wave 2's 18 in `~/queue_wave2_normal.txt`, whose feeder (QOS=normal, MAX=8)
+  submits them as slots free. Short jobs outrank normal ones (sprio 30000 vs 300), so the normal queue (KD GAP, the no-LS
+  teacher, wave 2 seeds, these 128 px) waits for the short jobs to drain.

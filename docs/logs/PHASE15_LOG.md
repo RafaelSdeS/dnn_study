@@ -158,3 +158,6 @@ the kernel**; otherwise = none resolvable at 3 seeds. Per kind, on FP32 and on I
   (phase_15_teacher_nols, QOS normal), and started the feeder of the two alpha-0.5 students (`~/queue_wave3_kd_a05.txt`,
   MAX 8); when 845052 is COMPLETED with `"label_smoothing": 0.0` in its resolved_config and a best.pth, it feeds the two
   nolsteacher students (`~/queue_wave3_kd_nols.txt`).
+- 2026-12-16 (user: "na dúvida é melhor rodar e ter do que esperar"; "sim coloque"): seeds 43 / 44 of KD at T = 2 and T = 8,
+  `phase_15_kd_soft_t{2,8}_seed{43,44}` (8 runs, the teacher of each seed), beyond the 2026-12-11 rule, which kept T = 4 and
+  asked for no seeds. Descriptive only: the rule's decision stands whatever they show. Queued in `~/queue_wave2_normal.txt`.
