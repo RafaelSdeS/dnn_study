@@ -367,3 +367,41 @@ def test_fold_bn_keeps_fp32_outputs():
         assert torch.allclose(out, ref, rtol=1e-4, atol=1e-4 * ref.abs().max().item()), (name, (out - ref).abs().max())
         if name == "resnet18_fpga":
             assert len(folded) == 19 and not any(n.endswith(".0.bn1") and n[5] in "234" for n in folded)
+
+
+def test_cover_skips_what_the_engine_skips(tmp_path):
+    """wino_on=cover (wave 4, 2026-12-16): small_map_convs leaves out, per net, as many convs as the 64-px gate records of the
+    calibrated netlists drop against F(2,3)'s (f43v3: output side under 4, f63c: under 6) on all 16 nets, so the cover arms
+    and throughput_64px.csv cover the same layers; load_qat_wino_model makes exactly those convs exact, and refuses a net
+    with none (the base arm already is that run)."""
+    import torch
+
+    from configs.loader import load_config
+    from ml.config import QATWinoConfig
+    from ml.model_registrations import MODEL_REGISTRY
+    from ml.winograd_bridge import bridge_root, load_qat_wino_model, small_map_convs
+    if not (bridge_root() / "qat_wino.py").exists():
+        pytest.skip("Winograd-FPGA bridge not found (WINOGRAD_FPGA_ROOT)")
+
+    gate = wn.DEFAULT_OUT / "gate64"
+    twin = {"alexnet_tv_3x3": "alexnet_k3x3_stride4_3pool3x3_map1_fcdrop_nobn", "vgg16": "vgg16_k3x3_stride1_5pool2x2_map2_fcdrop_bn"}
+    layers = lambda nl, net: len(json.loads((gate / nl / f"{net}.json").read_text())["layers"])
+    nets = sorted(p.stem for p in (gate / "f23").glob("*.json"))
+    assert len(nets) == 16
+    cover = {v: set(load_config(f"experiments/phase_14_winograd_{v}_cover_pack.yaml")["models"]) for v in ("f43c", "f63c")}
+    for net in nets:
+        model = MODEL_REGISTRY[twin.get(net, net)]["ctor"]()
+        for v, nl, m in (("f43c", "f43v3", 4), ("f63c", "f63c", 6)):
+            small = small_map_convs(model, m)
+            assert len(small) == layers("f23", net) - layers(nl, net), (net, nl, small)
+            assert bool(small) == (twin.get(net, net) in cover[v]), (net, v)  # the cover arms run every net that differs
+
+    ctor = lambda: torch.nn.Sequential(torch.nn.Conv2d(3, 4, 3, padding=1), torch.nn.MaxPool2d(16),
+                                       torch.nn.Conv2d(4, 4, 3, padding=1))  # 64x64, then 4x4
+    torch.save(ctor().state_dict(), tmp_path / "tiny_best.pth")
+    load = lambda v: load_qat_wino_model("tiny", {"ctor": ctor}, tmp_path, torch.device("cpu"),
+                                         QATWinoConfig(variant=v, pack=True, wino_on="cover"))
+    net = load("f63")
+    assert hasattr(net[0], "act_absmax") and type(net[2]) is torch.nn.Conv2d
+    with pytest.raises(ValueError):
+        load("f43")

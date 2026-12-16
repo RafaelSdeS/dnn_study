@@ -1,0 +1,34 @@
+# Phase 14 (2026-12-16, docs/logs/PHASE14_LOG.md "wave 4"): phase_14_winograd_f63c_pack with the calibrated F(6,3) tile only
+# where the engine runs it at 64 px (wino_on: cover, ml.winograd_bridge.small_map_convs): an F(6,3) engine leaves out every
+# conv whose output side is under 6 (the 64-px gate records, results/phase_14_winograd_numerics/gate64/f63c, drop exactly
+# those: tests/test_phase14_winograd.py), and those convs stay exact here, as in the placement arms. So accuracy and the
+# simulated time (throughput_64px.csv) cover the same layers -- paper_winograd_fpga's "not measured on exactly the same
+# layers". Only the 6 nets with such a map (4x4 or 3x3); on the other 10 the base arm already is this run. Before submitting
+# a net, copy its FP32 in from the base arm's dir (src=outputs/pcad/phase_14_winograd_f63c_pack/$m, the same files as
+# phase_14_winograd_f63_pack.yaml's header copies; never its resolved_config.json) to
+# dst=outputs/pcad/phase_14_winograd_f63c_cover_pack/$m. tests/test_config.py: the base arm plus wino_on, on these nets.
+# Submit with WINOGRAD_FPGA_ROOT=~/winograd_bridge_m7/avaliacao_redes (bridge 7e4b8723).
+extends: _protocols/no_patience
+name: phase_14_winograd_f63c_cover_pack
+stages:
+  - qat_wino
+qat_wino:
+  epochs: 50
+  lr: 1.0e-4
+  eta_min: 1.0e-6
+  weight_decay: 5.0e-4
+  variant: f63
+  pack: true
+  u_w: 9
+  v_w: 8
+  k_dsp: 2
+  hw_params: f63c
+  wino_on: cover
+models:
+  # the engine leaves out: 2 / 4 / 3 / 2 / 3 / 3 convs
+  - vgg13_fpga
+  - googlenet_fpga
+  - resnet18_fpga
+  - vgg_style_fpga
+  - alexnet_k3x3_stride4_3pool3x3_map1_fcdrop_nobn
+  - vgg16_k3x3_stride1_5pool2x2_map2_fcdrop_bn

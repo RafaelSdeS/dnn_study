@@ -97,8 +97,9 @@ class QATWinoConfig(QATConfig):
     hw_params: Optional[str] = None
     # Quais convs elegíveis ficam Winograd: all | every2 / every3 (a 1ª, 3ª, ... / 1ª, 4ª, ... na ordem dos módulos) |
     # firsthalf / lasthalf (as primeiras / últimas ceil(n/2) em sequência, a contagem do every2) | only:<nomes> /
-    # except:<nomes> (as convs com esses nomes ou abaixo deles / as outras); as outras voltam a conv exata FP32
-    # (ml.winograd_bridge.keep_winograd / wino_keep). Braços phase_14_winograd_f{43,63}_<modo>_pack (2026-11-24 em diante).
+    # except:<nomes> (as convs com esses nomes ou abaixo deles / as outras) | cover (as convs cuja saída a 64 px tem lado >= o
+    # m do tile, a cobertura do próprio motor: ml.winograd_bridge.small_map_convs, 2026-12-16); as outras voltam a conv exata
+    # FP32 (ml.winograd_bridge.keep_winograd / wino_keep). Braços phase_14_winograd_f{43,63}_<modo>_pack (2026-11-24 em diante).
     wino_on: str = "all"
     # Variante das convs que wino_on deixa de fora (f23 | f43 | f63 | f32): None = conv exata FP32; senão, o mesmo packing com
     # essa variante -- o braço de blocos mistos phase_14_winograd_f63_firsthalf_f23rest_pack (2026-11-29). Com wino_on=all,

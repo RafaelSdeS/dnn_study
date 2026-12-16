@@ -872,3 +872,24 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   `test_f23_with_f32_rest_takes_both_kernels` checks the tiles per conv. Read (descriptive, one seed): arm - FP32 per net next
   to f32_pack's; the question is whether the alternating net keeps its FP32 tie with 3x3 on the engine (both within bandAlex
   of their FP32).
+- 2026-12-16 (wave 4, user: "faça todas"): 21 QAT-only runs on FP32 already on PCAD, against three limitations the papers
+  state; rules fixed here before any number (bandAlex = 0.8 pp, the AlexNet-with-BN seed band the papers use).
+  **A.** `phase_14_winograd_f32_pack_seed{43,44}` (8 QATs, the four 2x2 nets on their same-seed FP32:
+  `phase_11/phase_11_kernel_head_bn_seed{N}` for the two map8 cells, `phase_13_hybrids_seed{N}` for k2x2stacked / k2x2residual;
+  bridge `_f32`). Packed only: pack - nopack was -0.10 pp at seed 42. Rule: per net, the 3-seed mean of arm - same-seed FP32;
+  F(3,2) keeps the 2x2 nets' accuracy if every mean is above -bandAlex; the `twoMode*` macros then come from the means and
+  paper_winograd_fpga / paper_recovery drop "at one seed".
+  **B.** `phase_14_winograd_{f23,f43c,f63c}_k3x3stacked_pack_seed{43,44}` (6 QATs, FP32 `phase_13_hybrids_seed{N}`, bridge
+  `_m7`). Rule: `scripts/papers/macros.py`'s assertion (f23 and f43c above -bandAlex, f63c below it) on the 3-seed means; if it
+  holds, paper_recovery's engine sentence drops "at one seed", if not, it says what the three seeds show.
+  **C.** `phase_14_winograd_{f63c,f43c}_cover_pack` (7 QATs, seed 42, FP32 copied from the base arm's dir, bridge `_m7`):
+  `wino_on: cover` (`ml.winograd_bridge.small_map_convs`) runs the calibrated tile only on the convs whose 64-px output side
+  reaches the tile's m and leaves the others exact, as the placement arms do -- the coverage of the 64-px gate records, so
+  accuracy and `throughput_64px.csv` cover the same layers (paper_winograd_fpga's "not measured on exactly the same layers").
+  At 64 px F(4,3) leaves out only the three 3x3-map convs of `alexnet_k3x3_stride4_3pool3x3_map1_fcdrop_nobn`, F(6,3) the
+  4x4 / 3x3-map convs of six nets (googlenet 4, resnet18 3, vgg13 2, vgg16 3, vgg_style 2, that alexnet 3); on the other ten
+  the base arm already is this run. `test_cover_skips_what_the_engine_skips` checks the count against the gate records on all
+  16 nets. Rule: per net cover - base arm (f63c / f43c), one seed, in `cover.csv`; if every |d| <= bandAlex, the scope sentence
+  says matching the engine's coverage moves accuracy by at most that much; if a net moves more, figures 05 / 09 take the cover
+  arm for it and the text says so. Queue: prepended to `~/queue_mixed_short.txt` (QOS short), `f63c_cover/vgg13_fpga` first as
+  the gate (its .err must list 2 convs back to exact).

@@ -142,8 +142,10 @@ def test_phase_14_runs_the_phase_11_recipe_on_the_winograd_numerics():
         assert (rep.pop("name"), rep.pop("seed")) == (name, int(seed))
         models = rep.pop("models")
         assert set(models) <= set(base.pop("models")), name
-        if base_name != "phase_14_winograd_fp32":
-            assert set(models) <= set(load_config(f"experiments/phase_14_winograd_fp32_seed{seed}.yaml")["models"]), name
+        if base_name != "phase_14_winograd_fp32":  # Phase 14's own FP32 or, wave 4 (2026-12-16), the Phase 11 / 13 cell's
+            fp32_nets = {m for x in ("phase_14_winograd_fp32", "phase_11_kernel_head_bn", "phase_13_hybrids")
+                         for m in load_config(f"experiments/{x}_seed{seed}.yaml")["models"]}
+            assert set(models) <= fp32_nets, name
         base.pop("name"), base.pop("seed")
         assert rep == base, name
         names.remove(name)
@@ -183,6 +185,15 @@ def test_phase_14_runs_the_phase_11_recipe_on_the_winograd_numerics():
     assert set(arm.pop("models")) <= set(load_config("experiments/phase_11_kernel_head_bn.yaml")["models"])
     assert base == arm
     arms.remove("phase_14_winograd_f23f32_pack")
+    # wave 4 (2026-12-16, PHASE14_LOG): the calibrated arms with the tile only where the engine runs it at 64 px (wino_on
+    # cover), on base-arm nets that have a map under the tile (tests/test_phase14_winograd.py checks which convs)
+    for v in ("f43c", "f63c"):
+        base, arm = (load_config(f"experiments/phase_14_winograd_{x}_pack.yaml") for x in (v, f"{v}_cover"))
+        assert arm.pop("name") == f"phase_14_winograd_{v}_cover_pack" and arm["qat_wino"].pop("wino_on") == "cover"
+        assert set(arm.pop("models")) < set(base.pop("models")), v
+        base.pop("name")
+        assert base == arm, v
+        arms.remove(f"phase_14_winograd_{v}_cover_pack")
     assert arms == [f"phase_14_winograd_f{v}_pack" for v in (
         "23_k3x3stacked", 23, "43_firsthalf", "43_lasthalf", 43, "43c_k3x3stacked", "43c", "63_every2", "63_every3", "63_firsthalf_f23rest", "63_firsthalf",
         "63_lasthalf", "63_laststage", "63_notlaststage", 63, "63_ranked_f23rest", "63_ranked", "63_sucal", "63_sulearned",

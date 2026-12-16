@@ -8,6 +8,8 @@ net and each packed-Winograd variant (F23 / F43 / F63), the test top-1 of its `q
     medians.csv  per variant: the number of nets (n) and the median / min / max of d
     k3x3stacked.csv  runs.csv's columns for Phase 13's best plain 3x3 net (phase_14_winograd_{f23,f43c,f63c}_k3x3stacked_pack,
                  2026-12-11), kept out of the medians
+    cover.csv    the same for the calibrated tiles only where the engine runs them at 64 px (wino_on cover,
+                 phase_14_winograd_f{43c,63c}_cover_pack, 2026-12-16), to set against runs.csv's f43c / f63c rows
     results/figures_generated/phase_14_winograd_numerics/01_winograd_numerics.png
                  d per net, one panel per variant, the median a line (the calibrated arm hollow in its base variant's
                  panel, its median dotted); a ring on a net whose FP32 best epoch came early
@@ -728,6 +730,8 @@ def main(runs=DEFAULT_RUNS, out=DEFAULT_OUT, figs=DEFAULT_FIGS):
     m.round(4).to_csv(out / "medians.csv", index=False)
     if len(k := collect(Path(runs), "_k3x3stacked")):
         k.round(4).to_csv(out / "k3x3stacked.csv", index=False)
+    if len(c := collect(Path(runs), "_cover")):
+        c.round(4).to_csv(out / "cover.csv", index=False)
     print(m.round(2).to_string(index=False))
     df["early"] = [early_best(Path(runs), n) for n in df.net]
     fig_numerics(df, figs)

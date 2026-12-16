@@ -193,6 +193,31 @@ def fold_batchnorms(model: torch.nn.Module, example: torch.Tensor) -> list[str]:
     return folded
 
 
+# Output side m of each 3x3 line's tile: an F(m,3) engine skips a conv whose output side is under m
+TILE_OUT = {"f23": 2, "f43": 4, "f63": 6}
+
+
+def small_map_convs(model: torch.nn.Module, m: int, side: int = 64) -> list[str]:
+    """The Winograd-eligible 3x3 convs (stride 1, groups 1, dilation 1) whose output side is under m at `side` px: the ones an
+    F(m,3) engine leaves out (results/phase_14_winograd_numerics/gate64 drops exactly these at 64 px, f43v3 and f63c;
+    tests/test_phase14_winograd.py::test_cover_skips_what_the_engine_skips). One eval forward of a zero image, hooks only."""
+    sides, hooks = {}, []
+    for name, c in model.named_modules():
+        if (isinstance(c, torch.nn.Conv2d) and c.kernel_size == (3, 3) and c.stride == (1, 1) and c.groups == 1
+                and c.dilation == (1, 1)):
+            hooks.append(c.register_forward_hook(lambda _m, _i, o, n=name: sides.__setitem__(n, o.shape[-1])))
+    was_training = model.training
+    model.eval()
+    try:
+        with torch.no_grad():
+            model(torch.zeros(1, 3, side, side, device=next(model.parameters()).device))
+    finally:
+        for h in hooks:
+            h.remove()
+        model.train(was_training)
+    return [n for n, s in sides.items() if s < m]
+
+
 def load_qat_wino_model(model_name: str, spec: dict[str, Any], checkpoints_dir: Path, device,
                         cfg=None):
     """FP32 best checkpoint -> qat_wino.convert() in place.
@@ -216,6 +241,14 @@ def load_qat_wino_model(model_name: str, spec: dict[str, Any], checkpoints_dir: 
         folded = fold_batchnorms(model, torch.zeros(1, 3, 64, 64, device=next(model.parameters()).device))
         logging.getLogger(f"pcad_runner.{model_name}").info("folded %d BatchNorm(s) into their convs: %s",
                                                             len(folded), folded)
+    wino_on = getattr(cfg, "wino_on", "all")
+    if wino_on == "cover":
+        # the engine's own 64-px coverage (phase_14_winograd_f{43c,63c}_cover_pack, PHASE14_LOG 2026-12-16): the tile only
+        # on the convs whose output side reaches m, the others exact; read on the plain convs, before convert()
+        small = small_map_convs(model, TILE_OUT[cfg.variant])
+        if not small:
+            raise ValueError(f"{model_name}: wino_on=cover leaves every conv on {cfg.variant}: the base arm is this run")
+        wino_on = "except:" + ",".join(small)
     kw: dict[str, Any] = {}
     if cfg is not None:
         kw["variant"] = cfg.variant
@@ -263,7 +296,6 @@ def load_qat_wino_model(model_name: str, spec: dict[str, Any], checkpoints_dir: 
             model_name, len(ineligible), ineligible)
     logging.getLogger(f"pcad_runner.{model_name}").info(
         "qat_wino converted %d conv layer(s): %s", len(trocadas), trocadas)
-    wino_on = getattr(cfg, "wino_on", "all")
     exatas = None
     if wino_on != "all":
         exatas = keep_winograd(model, wino_on)

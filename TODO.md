@@ -488,6 +488,16 @@ Rules in the logs before any number (PHASE11 / 13 / 14_LOG "2026-12-16").
 - [ ] `phase_13_mixed_kernels(_seed43/44)` (15 runs): AlexNet kalt2-3 GAP / FC, a 3x3 and a 2x2 per stage (kalt3-2stacked /
   kalt2-3stacked, stride 1), VGG16 kalt2-3 GAP.
 
+## Wave 4 for the papers' limitations (prepared 2026-12-16, user: "faça todas"; PHASE14_LOG "2026-12-16 (wave 4)")
+
+QAT-only, FP32 already on PCAD; rules in the log before any number.
+
+- [ ] F(3,2) seeds 43 / 44: `phase_14_winograd_f32_pack_seed{43,44}` (8 QATs, the four 2x2 nets, bridge `_f32`).
+- [ ] Phase 13's stride-1 3x3 net on the engine, seeds 43 / 44: `phase_14_winograd_{f23,f43c,f63c}_k3x3stacked_pack_seed{43,44}`
+  (6 QATs, bridge `_m7`).
+- [ ] The engine's own 64-px coverage: `phase_14_winograd_{f63c,f43c}_cover_pack` (7 QATs, `wino_on: cover`, the 6 / 1 nets
+  with a map under the tile); then `scripts.phase14.winograd_numerics` -> `cover.csv`, paper_winograd_fpga's scope sentence.
+
 ## Phase 17 — width scaling (prepared 2026-12-16, user; `docs/logs/PHASE17_LOG.md`)
 
 - [ ] `phase_17_width_scaling(_seed43/44)` (24 runs): the AlexNet 64px GAP + BN ladder 33M -> 840M, 2x2 and 3x3 at equal MACs
