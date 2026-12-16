@@ -862,3 +862,13 @@ split. The user asked for everything on one recipe, so this phase reruns them on
 - 2026-12-16 (user: "sim coloque"): seeds 43 / 44 of the ranked arm, `phase_14_winograd_f63_ranked_pack_seed{43,44}` (4 QATs,
   resnet18 / vgg13 on their same-seed FP32, the seed-42 conv list), beyond the 2026-12-01 rule (the ranked half earned no
   seeds); descriptive only, compared with the firsthalf arm's three seeds. QOS short, bridge `_m7`.
+- 2026-12-16 (mixed kernels, plan, user: "prepare todos os 4"): `phase_14_winograd_f23f32_pack`, a net with 3x3 and 2x2 convs on
+  the F(2,3) engine: F(2,3) on the stride-1 3x3 convs, its 2x2 mode F(3,2) on the stride-1 2x2 ones. `rest_variant` now also
+  runs with `wino_on: all` (`ml/winograd_bridge.py`): the second `convert` takes the eligible convs of the other kernel (convert
+  picks by the variant's kernel), the exact-conv check unchanged for the placement arms. Nets: the alternating
+  `alexnet_kalt3-2_stride2_2pool2x2_map8_{gap,fcdrop}_bn` (conv2 / conv4 F(3,2), conv3 / conv5 F(2,3), conv1 s2 exact) and their
+  all-3x3 twins (F(2,3) on 4, never in Phase 14 before); the 2x2 twins have `f32_pack`, so 3x3 / alternating / 2x2 compare at
+  one layout. 4 QATs, seed 42, FP32 copied from `phase_11/phase_11_kernel_head_bn`, bridge `_f32`.
+  `test_f23_with_f32_rest_takes_both_kernels` checks the tiles per conv. Read (descriptive, one seed): arm - FP32 per net next
+  to f32_pack's; the question is whether the alternating net keeps its FP32 tie with 3x3 on the engine (both within bandAlex
+  of their FP32).

@@ -13,3 +13,8 @@ models:
   - vgg16_kblocks3-3-2-3-3_stride1_5pool2x2_map2_gap_bn
   - vgg16_kblocks3-3-3-2-3_stride1_5pool2x2_map2_gap_bn
   - vgg16_kblocks3-3-3-3-2_stride1_5pool2x2_map2_gap_bn
+  # 2026-12-16 (PHASE11_LOG "2026-12-16"): the patterns with two or three 2x2 blocks, seed 42 alone (58.45-58.79 %)
+  - vgg16_kblocks2-3-2-3-2_stride1_5pool2x2_map2_gap_bn
+  - vgg16_kblocks3-2-3-2-3_stride1_5pool2x2_map2_gap_bn
+  - vgg16_kblocks2-2-2-3-3_stride1_5pool2x2_map2_gap_bn
+  - vgg16_kblocks3-3-3-2-2_stride1_5pool2x2_map2_gap_bn

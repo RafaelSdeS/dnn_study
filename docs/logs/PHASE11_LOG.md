@@ -2808,3 +2808,14 @@ generalization paragraph with `alain_probes_2016`); macros `lrFcCostLo/Hi`, `fcE
   files' finished runs are untouched. Rule, the same for each: a contrast keeps its seed-42 sign if its 3-seed mean has that sign and is past the band of a
   3-seed mean (0.8 / sqrt(3) = 0.46 pp, PHASE11's pooled 2*sqrt(2)*SD over sqrt(3)); a mean inside it = a tie at 3 seeds;
   the opposite sign past it = the seed-42 reading was wrong. FP32 and INT8 test top-1.
+
+- 2026-12-16 (plan, user: "prepare todos os 4" on the mixed 2x2 / 3x3 nets; rule fixed before any number): seeds 43 / 44 of the
+  alternating cells that had seed 42 alone. `vgg16_kalt3-2_stride1_5pool2x2_map2_{gap,fcdrop}_bn` added to
+  `phase_11_vgg_kernel_head_seed43/44` (GAP 58.64 vs 3x3 59.27 / 2x2 56.84, FC + Dropout 59.30 vs 58.83 / 59.17), the four
+  patterns with two or three 2x2 blocks (`vgg16_kblocks{2-3-2-3-2,3-2-3-2-3,2-2-2-3-3,3-3-3-2-2}`, 58.45-58.79 %) to
+  `phase_11_vgg_kernel_blocks_seed43/44`, `resnet18_kalt3-2_stride2_1pool3x3_map2_gap_bn` (43.68 vs 3x3 42.87, 3 seeds) to
+  `phase_11_resnet_kernel_stem_seed43/44`. 14 runs (12 VGG16, ~7.2 h each on a 4090). The new mixed nets themselves (kalt2-3,
+  a 3x3 and a 2x2 per stage) are an extra study, `phase_13_mixed_kernels` (PHASE13_LOG), and their Winograd arm Phase 14's
+  `f23f32_pack`. Rule, the 2026-12-13 one: a contrast keeps its seed-42 sign if its 3-seed mean has that sign and is past the
+  band of a 3-seed mean (0.46 pp); inside it = a tie at 3 seeds; the opposite sign past it = the seed-42 reading was wrong.
+  For the block patterns: whether the four multi-block patterns separate from each other, or only from 3x3 / 2x2.

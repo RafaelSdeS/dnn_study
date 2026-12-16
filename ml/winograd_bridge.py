@@ -264,21 +264,24 @@ def load_qat_wino_model(model_name: str, spec: dict[str, Any], checkpoints_dir: 
     logging.getLogger(f"pcad_runner.{model_name}").info(
         "qat_wino converted %d conv layer(s): %s", len(trocadas), trocadas)
     wino_on = getattr(cfg, "wino_on", "all")
+    exatas = None
     if wino_on != "all":
         exatas = keep_winograd(model, wino_on)
         logging.getLogger(f"pcad_runner.{model_name}").info(
             "wino_on=%s: %d conv(s) back to exact FP32: %s", wino_on, len(exatas), exatas)
-        rest = getattr(cfg, "rest_variant", None)
-        if rest:
-            # convert() replaces only plain nn.Conv2d (its Winograd module is an nn.Module), so a second call with the
-            # other variant takes exactly the convs keep_winograd just sent back: the mixed-tile arm, same packing.
-            if kw.get("hw_params"):
-                raise ValueError("rest_variant with hw_params: the netlist's scales belong to one variant")
-            mistas = qat_wino.convert(model, **{**kw, "variant": rest})
-            if sorted(mistas) != sorted(exatas):
-                raise RuntimeError(f"{model_name}: rest_variant={rest} converted {mistas}, not the exact convs {exatas}")
-            logging.getLogger(f"pcad_runner.{model_name}").info(
-                "rest_variant=%s: the %d exact conv(s) above now %s", rest, len(mistas), rest)
+    rest = getattr(cfg, "rest_variant", None)
+    if rest:
+        # convert() replaces only plain nn.Conv2d (its Winograd module is an nn.Module), so a second call with the
+        # other variant takes exactly the convs keep_winograd just sent back: the mixed-tile arm, same packing. With
+        # wino_on=all it takes the eligible convs of the other kernel size (convert picks by the variant's kernel): F(3,2)
+        # on the 2x2 convs of a net alternating 3x3 and 2x2 (phase_14_winograd_f23f32_pack, 2026-12-16; none on a 3x3 net).
+        if kw.get("hw_params"):
+            raise ValueError("rest_variant with hw_params: the netlist's scales belong to one variant")
+        mistas = qat_wino.convert(model, **{**kw, "variant": rest})
+        if exatas is not None and sorted(mistas) != sorted(exatas):
+            raise RuntimeError(f"{model_name}: rest_variant={rest} converted {mistas}, not the exact convs {exatas}")
+        logging.getLogger(f"pcad_runner.{model_name}").info(
+            "rest_variant=%s: %d conv(s) now %s: %s", rest, len(mistas), rest, mistas)
     return model.to(device)
 
 

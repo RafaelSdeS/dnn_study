@@ -176,6 +176,13 @@ def test_phase_14_runs_the_phase_11_recipe_on_the_winograd_numerics():
         assert arm["qat_wino"].pop("variant") == "f32" and arm["qat_wino"].pop("pack") is pack
         assert base == arm | {"qat_wino": {**arm["qat_wino"], "variant": "f23", "pack": True}}, a
         arms.remove(a)
+    # 2026-12-16 (PHASE14_LOG): F(2,3) on the 3x3 convs and F(3,2) on the 2x2 ones of the alternating 3-2 AlexNets, and their
+    # all-3x3 twins; FP32 phase_11_kernel_head_bn
+    arm = load_config("experiments/phase_14_winograd_f23f32_pack.yaml")
+    assert arm.pop("name") == "phase_14_winograd_f23f32_pack" and arm["qat_wino"].pop("rest_variant") == "f32"
+    assert set(arm.pop("models")) <= set(load_config("experiments/phase_11_kernel_head_bn.yaml")["models"])
+    assert base == arm
+    arms.remove("phase_14_winograd_f23f32_pack")
     assert arms == [f"phase_14_winograd_f{v}_pack" for v in (
         "23_k3x3stacked", 23, "43_firsthalf", "43_lasthalf", 43, "43c_k3x3stacked", "43c", "63_every2", "63_every3", "63_firsthalf_f23rest", "63_firsthalf",
         "63_lasthalf", "63_laststage", "63_notlaststage", 63, "63_ranked_f23rest", "63_ranked", "63_sucal", "63_sulearned",

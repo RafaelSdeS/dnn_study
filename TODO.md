@@ -477,6 +477,17 @@ Rules in the logs before any number. `~/wave3_chain.sh` on PCAD: gates 845054 (b
 - [ ] KD alpha 0.5 and a teacher without label smoothing: `phase_15_kd_soft_a05`, `phase_15_teacher_nols` ->
   `phase_15_kd_soft_nolsteacher` (5 runs of 500 epochs, QOS normal); PHASE15_LOG "2026-12-14 (wave 3)".
 
+## Mixed 2x2 / 3x3 nets (prepared 2026-12-16, user: "prepare todos os 4")
+
+Rules in the logs before any number (PHASE11 / 13 / 14_LOG "2026-12-16").
+
+- [ ] Winograd on a net with both kernels: `phase_14_winograd_f23f32_pack` (4 QATs: kalt3-2 and its 3x3 twins, map8 GAP / FC,
+  F(2,3) on the 3x3 convs + F(3,2) on the 2x2 ones, bridge `_f32`).
+- [ ] Seeds 43 / 44 of the single-seed alternating cells (14 runs): VGG16 kalt3-2 GAP / FC, the four multi-2x2-block VGG16
+  patterns, ResNet-18 kalt3-2 (added to `phase_11_{vgg_kernel_head,vgg_kernel_blocks,resnet_kernel_stem}_seed{43,44}`).
+- [ ] `phase_13_mixed_kernels(_seed43/44)` (15 runs): AlexNet kalt2-3 GAP / FC, a 3x3 and a 2x2 per stage (kalt3-2stacked /
+  kalt2-3stacked, stride 1), VGG16 kalt2-3 GAP.
+
 ## Phase 10 — Extended Architecture Search (Future)
 
 Note: unrelated to `notebooks/phase_10_final_summary/` / `results/phase_10_final_summary/` (a completed cross-project rollup);

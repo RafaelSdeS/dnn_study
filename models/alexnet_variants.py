@@ -365,16 +365,19 @@ class AlexNetStacked(nn.Module):
     phase_13_bottleneck_fire (Stage B): unit = what replaces each conv -- "bottleneck" (1x1 -> k x k -> 1x1, mid = out/4,
     at least 32: models.compensation._AlexBottleneck) or "fire" (1x1 squeeze to out/4 -> 1x1 | k x k expands of out/2:
     _FireModule, AlexNetFire's widths) -- and per_stage = units per stage (2, or 1 = one per stage like the 5-conv body).
+    phase_13_mixed_kernels: second_kernel = the kernel of each stage's second conv (the kalt<a>-<b>stacked cells: a 3x3
+    and a 2x2 in the same stage); None = kernel_size.
     The defaults build the same flat Sequential as before (same indices: the trained stacked cells load unchanged).
     """
 
     def __init__(self, num_classes: int = 200, head: str = "fc", batch_norm: bool = True, kernel_size: int = 3,
                  dropout: float = 0.0, stem_kernel: int | None = None, stem_stride: int = 2, residual: bool = False,
-                 unit: str = "conv", per_stage: int = 2):
+                 unit: str = "conv", per_stage: int = 2, second_kernel: int | None = None):
         super().__init__()
         self.quant = tq.QuantStub()
         self.dequant = tq.DeQuantStub()
         assert kernel_size in (2, 3), kernel_size
+        assert second_kernel in (None, 2, 3) and (second_kernel is None or (unit == "conv" and not residual)), second_kernel
         assert batch_norm or not residual, "the residual blocks always have BN"
         assert unit in ("conv", "bottleneck", "fire") and per_stage in (1, 2), (unit, per_stage)
         assert unit == "conv" or (batch_norm and not residual), "the units always have BN and no skip"
@@ -400,7 +403,7 @@ class AlexNetStacked(nn.Module):
             else:
                 layers += conv(cin, cout, s, k)
                 if per_stage == 2:
-                    layers += conv(cout, cout)
+                    layers += conv(cout, cout, k=second_kernel or kernel_size)
             if i < 2:
                 layers.append(nn.MaxPool2d(2))
         pool, classifier = _pool_and_classifier(head, 256, 6, num_classes, dropout=dropout)

@@ -174,8 +174,11 @@ def test_every_cell_name_says_what_the_net_is():
             assert sum(type(x).__name__ == {"bottleneck": "_AlexBottleneck", "fire": "_FireModule"}[unit] for x in m.features) == 5 * per_stage, name
         elif f["kernels"].endswith(("stacked", "residual")):  # two convs per stage, conv1 11x11 in the k11-* cells; residual =
             big = f["kernels"].startswith("k11-")  # a FloatFunctional skip over each pair (phase_13_hybrids)
-            body = int(f["kernels"][4 if big else 1])
-            assert [c.kernel_size[0] for c in convs] == [11 if big else body] + [body] * 9, name
+            if f["kernels"].startswith("kalt"):  # phase_13_mixed_kernels: kalt<a>-<b>stacked, each stage's pair = a then b
+                assert [c.kernel_size[0] for c in convs] == [int(f["kernels"][4]), int(f["kernels"][6])] * 5, name
+            else:
+                body = int(f["kernels"][4 if big else 1])
+                assert [c.kernel_size[0] for c in convs] == [11 if big else body] + [body] * 9, name
             assert any(isinstance(x, torch.nn.quantized.FloatFunctional) for x in m.modules()) == f["kernels"].endswith("residual"), name
         assert convs[0].stride[0] == f["stride"] and side == f["map_side"], name
         assert len(pools) == f["pool_count"] and {p.kernel_size for p in pools} == {f["pool_kernel"]}, name

@@ -1,0 +1,12 @@
+# Replicates of phase_13_mixed_kernels.yaml (2026-12-16, docs/logs/PHASE13_LOG.md "2026-12-16 (mixed kernels)"): the same five
+# nets, three seeds from the start (user). Same protocol as every Phase 11 run (_protocols/no_patience.yaml), enforced by
+# tests/test_config.py: only the seed differs (it also moves the 90/10 split).
+extends: _protocols/no_patience
+seed: 44
+name: phase_13_mixed_kernels_seed44
+models:
+  - alexnet_kalt2-3_stride2_2pool2x2_map8_gap_bn
+  - alexnet_kalt2-3_stride2_2pool2x2_map8_fcdrop_bn
+  - alexnet_kalt3-2stacked_stride1_2pool2x2_map16_gap_bn
+  - alexnet_kalt2-3stacked_stride1_2pool2x2_map16_gap_bn
+  - vgg16_kalt2-3_stride1_5pool2x2_map2_gap_bn

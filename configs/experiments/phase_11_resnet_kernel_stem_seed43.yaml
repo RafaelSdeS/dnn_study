@@ -8,3 +8,5 @@ name: phase_11_resnet_kernel_stem_seed43
 models:
   - resnet18_k3x3_stride2_1pool3x3_map2_gap_bn
   - resnet18_k2x2_stride2_1pool3x3_map2_gap_bn
+  # 2026-12-16 (PHASE11_LOG "2026-12-16"): the alternating ResNet-18 (3x3 stem, each block 2x2 -> 3x3), seed 42 alone (43.68 %)
+  - resnet18_kalt3-2_stride2_1pool3x3_map2_gap_bn

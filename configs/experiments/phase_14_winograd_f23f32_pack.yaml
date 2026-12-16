@@ -1,0 +1,32 @@
+# Phase 14 (2026-12-16, docs/logs/PHASE14_LOG.md "2026-12-16 (mixed kernels)"): a net with 3x3 AND 2x2 convs on the F(2,3)
+# engine -- F(2,3) on its stride-1 3x3 convs, the engine's 2x2 mode F(3,2) on its stride-1 2x2 ones (rest_variant with
+# wino_on all: the second convert takes the eligible convs of the other kernel), packed as phase_14_winograd_f23_pack.
+# The alternating 3-2-3-2-3 AlexNet ties 3x3 at -28 % MACs in FP32 (Phase 11, 3 seeds); does it keep the tie on the engine?
+# kalt3-2: conv2 / conv4 F(3,2), conv3 / conv5 F(2,3), the stride-2 conv1 exact. Its all-3x3 twins run here too (F(2,3) only,
+# rest takes none): the 2x2 twins have phase_14_winograd_f32_pack, so the three nets compare at one layout. Seed 42.
+# tests/test_config.py: f23_pack + rest_variant f32 on these nets; tests/test_phase14_winograd.py: which convs take which tile.
+# FP32 = each net's seed-42 run; before submitting, on PCAD from ~/dnn_study:
+#   m=<model>; src=outputs/pcad/phase_11/phase_11_kernel_head_bn/$m; dst=outputs/pcad/phase_14_winograd_f23f32_pack/$m
+#   mkdir -p $dst/checkpoints $dst/results && cp -n $src/checkpoints/${m}_best.pth $dst/checkpoints/ \
+#     && cp -n $src/results/${m}_fp32_{val,test}_logits.npz $src/results/${m}_summary.json $dst/results/
+# Submit with WINOGRAD_FPGA_ROOT=~/winograd_bridge_f32/avaliacao_redes (sibling 9610a4d2, which has f32).
+extends: _protocols/no_patience
+name: phase_14_winograd_f23f32_pack
+stages:
+  - qat_wino
+qat_wino:
+  epochs: 50
+  lr: 1.0e-4
+  eta_min: 1.0e-6
+  weight_decay: 5.0e-4
+  variant: f23
+  pack: true
+  u_w: 9
+  v_w: 8
+  k_dsp: 2
+  rest_variant: f32
+models:
+  - alexnet_kalt3-2_stride2_2pool2x2_map8_gap_bn
+  - alexnet_kalt3-2_stride2_2pool2x2_map8_fcdrop_bn
+  - alexnet_k3x3_stride2_2pool2x2_map8_gap_bn
+  - alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn

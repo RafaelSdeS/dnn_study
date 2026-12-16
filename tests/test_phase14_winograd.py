@@ -318,6 +318,29 @@ def test_unpacked_winograd_is_a_direct_int8_conv(variant, k):
     assert torch.equal(y, ref)
 
 
+def test_f23_with_f32_rest_takes_both_kernels(tmp_path):
+    """phase_14_winograd_f23f32_pack (2026-12-16): F(2,3) on the stride-1 3x3 convs, then rest_variant f32 with wino_on all
+    takes the stride-1 2x2 ones -- alternating 3-2: conv2 / conv4 F(3,2), conv3 / conv5 F(2,3), conv1 (stride 2) exact; the
+    all-3x3 twins take F(2,3) on their 4 and nothing else."""
+    import torch
+
+    from configs.loader import load_config
+    from ml.config import QATWinoConfig
+    from ml.model_registrations import MODEL_REGISTRY
+    from ml.winograd_bridge import bridge_root, load_qat_wino_model
+    if not (bridge_root() / "qat_wino.py").exists():
+        pytest.skip("Winograd-FPGA bridge not found (WINOGRAD_FPGA_ROOT)")
+
+    cfg = load_config("experiments/phase_14_winograd_f23f32_pack.yaml")
+    for name in cfg["models"]:
+        spec = MODEL_REGISTRY[name]
+        torch.save(spec["ctor"]().state_dict(), tmp_path / f"{name}_best.pth")
+        m = load_qat_wino_model(name, spec, tmp_path, torch.device("cpu"), QATWinoConfig(**cfg["qat_wino"]))
+        wino = [c.weight.shape[-1] for c in m.modules() if hasattr(c, "act_absmax")]
+        assert wino == ([2, 3, 2, 3] if "kalt3-2" in name else [3] * 4), (name, wino)
+        assert [c.stride[0] for c in m.modules() if isinstance(c, torch.nn.Conv2d)] == [2], name  # conv1 alone stays exact
+
+
 def test_fold_bn_keeps_fp32_outputs():
     """fold_bn (2026-12-14): every BN a conv feeds is folded into that conv on the 14 nets of the bnfold arms, the FP32
     outputs stay (random BN statistics, eval), and no conv -> BN pair is left. resnet18_fpga folds 19 of its 22 (the gate's

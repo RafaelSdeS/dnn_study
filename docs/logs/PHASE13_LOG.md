@@ -626,3 +626,20 @@ the runs are in.
   ~3.6 h each on a 4090. Rule, the same for each: a contrast keeps its seed-42 sign if its 3-seed mean has that sign and is past the band of a
   3-seed mean (0.8 / sqrt(3) = 0.46 pp, PHASE11's pooled 2*sqrt(2)*SD over sqrt(3)); a mean inside it = a tie at 3 seeds;
   the opposite sign past it = the seed-42 reading was wrong. FP32 and INT8 test top-1.
+
+## 2026-12-16 (mixed kernels): `phase_13_mixed_kernels` -- 3x3 and 2x2 in one net, beyond conv-by-conv 3-2-3-2-3
+
+Plan (user: "prepare todos os 4", seeds 42 / 43 / 44 from the start; rule fixed before any number). Phase 11's alternating
+`kalt3-2` ties 3x3 at -28 % MACs (AlexNet GAP + BN 54.58 vs 53.81, 3 seeds) and recovers most of 2x2's FC loss (49.78 vs 3x3
+50.68 / 2x2 45.65). Untested until now: the order (2x2 first) and a 3x3 + 2x2 pair inside one stage. Five nets x 3 seeds = 15 runs:
+
+- `alexnet_kalt2-3_stride2_2pool2x2_map8_{gap,fcdrop}_bn` (2-3-2-3-2, conv1 2x2 stride 2; `CONTROL_KERNELS`, outside the pinned
+  304-cell grid) against Phase 11's kalt3-2 / k3x3 / k2x2 at the same layout and head (3 seeds each).
+- `alexnet_kalt{3-2,2-3}stacked_stride1_2pool2x2_map16_gap_bn`: the stride-1 two-per-stage body with each stage's pair 3x3 -> 2x2 /
+  2x2 -> 3x3 (`AlexNetStacked(second_kernel=)`, 3.58 / 3.93 M params) against `k3x3stacked` 58.70 / `k2x2stacked` 60.47 (3 seeds).
+- `vgg16_kalt2-3_stride1_5pool2x2_map2_gap_bn` (registered since the VGG grid, never run) against `vgg16_kalt3-2` (seeds 43 / 44
+  added the same day, PHASE11_LOG) and the 3x3 / 2x2 VGG16.
+
+Rule: 3-seed means; a difference counts past the band of 3-seed means (0.46 pp), else a tie. The questions: does the order of the
+alternation matter (kalt2-3 vs kalt3-2), and does a mixed stage sit between the two stacked bodies or match one at fewer MACs.
+No analysis script until the runs are in (`scripts/phase13/hybrids.py` keeps to its GRID; these runs do not enter it).

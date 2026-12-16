@@ -205,7 +205,8 @@ register_model("alexnet_adapted_orig_fc_pt", partial(AlexNetAdapted, pretrained=
 # (kernel dose-response); a trailing _in32 = fed natively 32x32 with 100 classes (CIFAR-100, phase_12_cifar100).
 FX_KERNELS = {"k11-5-3": (11, 5, 3, 3, 3), "k3x3": (3,) * 5, "k2x2": (2,) * 5, "kalt3-2": (3, 2, 3, 2, 3),
               "k11-3": (11, 3, 3, 3, 3), "k11-2": (11, 2, 2, 2, 2)}
-CONTROL_KERNELS = {"k5x5": (5,) * 5}  # not in FX_KERNELS: tests/test_registry.py pins that grid at 304 cells
+# not in FX_KERNELS: tests/test_registry.py pins that grid at 304 cells. kalt2-3 = kalt3-2's order reversed (phase_13_mixed_kernels)
+CONTROL_KERNELS = {"k5x5": (5,) * 5, "kalt2-3": (2, 3, 2, 3, 2)}
 CELL_FACTORS: dict[str, dict] = {}
 
 
@@ -273,10 +274,11 @@ for kn in ("k11-5-3", "k3x3", "k2x2", "kalt3-2"):
                        pool_count=3, map_side=side, head="fc", dropout=True, bn=False, pretrained=pt)
 # Phase 11 controls (phase_11_kernel_controls.yaml), at the 64px layout (stride 2, two 2x2 pools, 8x8 map), with BN: the
 # 2x2 net at width 1.5 / the 3x3 net at width 2/3 (MACs of the 3x3 / 2x2 net at width 1) and the uniform 5x5 net; the
-# width pair again with FC + Dropout (phase_11_kernel_controls_fc.yaml: only the convs' MACs match, the FC head scales too)
+# width pair again with FC + Dropout (phase_11_kernel_controls_fc.yaml: only the convs' MACs match, the FC head scales too);
+# kalt2-3 at both heads (phase_13_mixed_kernels, 2026-12-16: does the alternation's order matter?)
 _CTRL_GEO = dict(stem_stride=2, pool_kernel=2, pool_count=2)
 for kn, w, head in (("k2x2", 1.5, "gap"), ("k3x3", 2 / 3, "gap"), ("k5x5", 1.0, "gap"), ("k5x5", 1.0, "fc"),
-                    ("k2x2", 1.5, "fc"), ("k3x3", 2 / 3, "fc")):
+                    ("k2x2", 1.5, "fc"), ("k3x3", 2 / 3, "fc"), ("kalt2-3", 1.0, "gap"), ("kalt2-3", 1.0, "fc")):
     ks = {**FX_KERNELS, **CONTROL_KERNELS}[kn]
     with torch.device("meta"):
         side = _map_side(AlexNetAdapted(head="gap", kernels=ks, width=w, **_CTRL_GEO).features)
@@ -422,6 +424,14 @@ for _k, _unit, _body in product((3, 2), ("bottleneck", "fire"), ("", "stacked"))
     with torch.device("meta"):
         _f = _ctor().features
     _register_cell(_ctor, find_fuse_groups(_f), 1e-3, family="alexnet", kernels=f"k{_k}x{_k}{_unit}{_body}", stride=1,
+                   pool_kernel=2, pool_count=2, map_side=_map_side(_f), head="gap", dropout=False, bn=True, pretrained=False)
+# phase_13_mixed_kernels (2026-12-16, docs/logs/PHASE13_LOG.md): the stride-1 two-per-stage body with a 3x3 and a 2x2 in every
+# stage, 3x3 first (kalt3-2stacked) or 2x2 first (kalt2-3stacked), beside k3x3stacked / k2x2stacked stride 1
+for _a, _b in ((3, 2), (2, 3)):
+    _ctor = partial(AlexNetStacked, head="gap", kernel_size=_a, second_kernel=_b, stem_stride=1)
+    with torch.device("meta"):
+        _f = _ctor().features
+    _register_cell(_ctor, find_fuse_groups(_f), 1e-3, family="alexnet", kernels=f"kalt{_a}-{_b}stacked", stride=1,
                    pool_kernel=2, pool_count=2, map_side=_map_side(_f), head="gap", dropout=False, bn=True, pretrained=False)
 # Phase 16 (phase_16_resolution_in{64,128}.yaml, docs/logs/PHASE16_LOG.md): does the kernel's cost depend on the image size?
 # Tiny ImageNet's 200 classes rebuilt from full-resolution ImageNet at 64 and 128 px. The 64 px arm runs these cells as they

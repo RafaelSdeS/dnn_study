@@ -100,8 +100,9 @@ class QATWinoConfig(QATConfig):
     # except:<nomes> (as convs com esses nomes ou abaixo deles / as outras); as outras voltam a conv exata FP32
     # (ml.winograd_bridge.keep_winograd / wino_keep). Braços phase_14_winograd_f{43,63}_<modo>_pack (2026-11-24 em diante).
     wino_on: str = "all"
-    # Variante das convs que wino_on deixa de fora (f23 | f43 | f63): None = conv exata FP32; senão, o mesmo packing com
-    # essa variante -- o braço de blocos mistos phase_14_winograd_f63_firsthalf_f23rest_pack (2026-11-29).
+    # Variante das convs que wino_on deixa de fora (f23 | f43 | f63 | f32): None = conv exata FP32; senão, o mesmo packing com
+    # essa variante -- o braço de blocos mistos phase_14_winograd_f63_firsthalf_f23rest_pack (2026-11-29). Com wino_on=all,
+    # as convs elegíveis do outro kernel: f32 nas 2x2 de uma rede 3x3/2x2 alternada (phase_14_winograd_f23f32_pack, 2026-12-16).
     rest_variant: Optional[str] = None
     # O `su` (shift de U) além do netlist / analítico (qat_wino.make_wino_conv, 2026-12-01): None = o de sempre |
     # layer_cal (por camada, da faixa observada de U) | layer_learned (por camada, aprendido, TQT) | shared_learned (um
