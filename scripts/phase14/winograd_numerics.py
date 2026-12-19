@@ -7,9 +7,11 @@ net and each packed-Winograd variant (F23 / F43 / F63), the test top-1 of its `q
                  agreement of the arm with the FP32 net on the test set
     medians.csv  per variant: the number of nets (n) and the median / min / max of d
     k3x3stacked.csv  runs.csv's columns for Phase 13's best plain 3x3 net (phase_14_winograd_{f23,f43c,f63c}_k3x3stacked_pack,
-                 2026-12-11), kept out of the medians
+                 2026-12-11; + a column `seed`: the _seed43 / _seed44 replicates, 2026-12-16), kept out of the medians
     cover.csv    the same for the calibrated tiles only where the engine runs them at 64 px (wino_on cover,
-                 phase_14_winograd_f{43c,63c}_cover_pack, 2026-12-16), to set against runs.csv's f43c / f63c rows
+                 phase_14_winograd_f{43c,63c}_cover_pack, 2026-12-16), + base_arm / d_base = cover - runs.csv's f43c / f63c
+                 arm; a net whose |d_base| passes bandAlex takes its cover arm in figure 09 (PHASE14_LOG rule C, ‡; 05 stays on
+                 the base arms, the medians the frozen long article quotes)
     results/figures_generated/phase_14_winograd_numerics/01_winograd_numerics.png
                  d per net, one panel per variant, the median a line (the calibrated arm hollow in its base variant's
                  panel, its median dotted); a ring on a net whose FP32 best epoch came early
@@ -146,12 +148,12 @@ def fp32_top1(logits_npz):
     return 100 * float((z["logits"].argmax(1) == z["labels"]).mean())
 
 
-def collect(runs, tag=""):
+def collect(runs, tag="", seed=""):
     """One row per finished arm: every `<net>_qat_wino_summary.json` under the arm experiments (tag: the
-    phase_14_winograd_<v><tag>_pack ones, e.g. "_k3x3stacked")."""
+    phase_14_winograd_<v><tag>_pack ones, e.g. "_k3x3stacked"; seed: their "_seed43" / "_seed44" replicates)."""
     rows = []
     for v in ARMS:
-        for summary in sorted((runs / f"phase_14_winograd_{v}{tag}_pack").glob("*/results/*_qat_wino_summary.json")):
+        for summary in sorted((runs / f"phase_14_winograd_{v}{tag}_pack{seed}").glob("*/results/*_qat_wino_summary.json")):
             net = summary.name.removesuffix("_qat_wino_summary.json")
             s = json.loads(summary.read_text())
             fp32, arm = fp32_top1(summary.parent / f"{net}_fp32_test_logits.npz"), s["test_eval"]["top1"]
@@ -631,11 +633,12 @@ def fig_time(df, throughput_csv, figs):
     savefig(fig, "05_accuracy_vs_time.png", Path(figs))
 
 
-def fig_time_per_net(df, throughput_csv, figs):
+def fig_time_per_net(df, throughput_csv, figs, covered=()):
     """Figure 09 (the papers' Fig. 7; 05 stays for the long article): one row per net, sorted by F(4,3)'s time. Left, the
     time per image on the layers all three engines run, over F(2,3)'s (F(2,3) is the line at 1); right, arm - FP32 (F(2,3),
     and F(4,3) / F(6,3) with the netlists' calibrated scales). A net whose common layers hold under half of its ops gets a
-    dagger (alexnet_tv_3x3: 1 of 4 convs, 22%)."""
+    dagger (alexnet_tv_3x3: 1 of 4 convs, 22%); a net in `covered` (its calibrated arm drawn from the cover run, rule C)
+    a double dagger."""
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
 
@@ -664,7 +667,7 @@ def fig_time_per_net(df, throughput_csv, figs):
         if line != "f23":
             ax_t.scatter(rel.loc[nets, line], y, s=26, color=colour, zorder=3)
         ax_d.scatter(d.loc[nets, v], y, s=26, color=colour, zorder=3)
-    ax_t.set_yticks(y, [NAMES[n] + (" †" if n in short else "") for n in nets], fontsize=7.5)
+    ax_t.set_yticks(y, [NAMES[n] + (" †" if n in short else "") + (" ‡" if n in covered else "") for n in nets], fontsize=7.5)
     ax_t.set_xlabel("tempo por imagem ÷ o do F(2,3)\n(camadas que os três motores executam, 64 px)", fontsize=8)
     ax_d.set_xlabel("braço − FP32 (p.p.)", fontsize=8)
     for ax in (ax_t, ax_d):
@@ -728,10 +731,24 @@ def main(runs=DEFAULT_RUNS, out=DEFAULT_OUT, figs=DEFAULT_FIGS):
     df.sort_values(["variant", "net"]).round(4).to_csv(out / "runs.csv", index=False)
     m = medians(df)
     m.round(4).to_csv(out / "medians.csv", index=False)
-    if len(k := collect(Path(runs), "_k3x3stacked")):
+    k = pd.concat([collect(Path(runs), "_k3x3stacked", s).assign(seed=int(s[5:]) if s else 42) for s in ("", "_seed43", "_seed44")])
+    if len(k):
         k.round(4).to_csv(out / "k3x3stacked.csv", index=False)
+    covered = set()
     if len(c := collect(Path(runs), "_cover")):
+        from scripts.phase11.analyze_geometry import noise_bands
+        from scripts.phase11.design_figures import frame
+
+        c = c.merge(df[["net", "variant", "arm"]].rename(columns={"arm": "base_arm"}), on=["net", "variant"])
+        c["d_base"] = c.arm - c.base_arm  # cover - the base arm (f43c / f63c on every conv), one seed
         c.round(4).to_csv(out / "cover.csv", index=False)
+        # PHASE14_LOG 2026-12-16 rule C: a net that moves past bandAlex takes its cover arm in figures 05 / 09
+        moved = c[c.d_base.abs() > noise_bands(frame())[("alexnet", True)]["fp32"]]
+        covered = set(zip(moved.net, moved.variant))
+        print(f"cover past bandAlex: {sorted(covered)}")
+    dt = df.copy()  # figure 09 (the papers'): the base arm, or the cover arm where rule C says so
+    for n, v in covered:
+        dt.loc[(dt.net == n) & (dt.variant == v), "d"] = c.set_index(["net", "variant"]).d[(n, v)]
     print(m.round(2).to_string(index=False))
     df["early"] = [early_best(Path(runs), n) for n in df.net]
     fig_numerics(df, figs)
@@ -747,8 +764,8 @@ def main(runs=DEFAULT_RUNS, out=DEFAULT_OUT, figs=DEFAULT_FIGS):
         sc.round(4).to_csv(out / "su_arms.csv", index=False)
         fig_scales(sc, su, figs)
     if (out / "throughput_64px.csv").exists():
-        fig_time(df, out / "throughput_64px.csv", figs)
-        fig_time_per_net(df, out / "throughput_64px.csv", figs)
+        fig_time(df, out / "throughput_64px.csv", figs)  # the frozen long article's figure: the base arms its medians quote
+        fig_time_per_net(dt, out / "throughput_64px.csv", figs, covered={n for n, _ in covered})
     fig_qat_curves(Path(runs), figs)
 
 

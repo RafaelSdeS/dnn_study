@@ -83,3 +83,8 @@ of the export only, not a rule.
   short's 4 h): the 14 lines interleaved with wave 2's 18 in `~/queue_wave2_normal.txt`, whose feeder (QOS=normal, MAX=8)
   submits them as slots free. Short jobs outrank normal ones (sprio 30000 vs 300), so the normal queue (KD GAP, the no-LS
   teacher, wave 2 seeds, these 128 px) waits for the short jobs to drain.
+- 2026-12-19 (sync): 64 px seeds 43 / 44, 13 of 14 in (845572, `k3x3stacked_..._in64` seed 44, hit its 4 h wall inside the INT8
+  test on beagle; resubmitted as 846384 on `tupi_4090_short`, tupi only: a re-evaluation). `scripts.phase16.resolution` rerun.
+  64 px at 3 seeds (two per stage at 2), FP32 mean difference [band of 3-seed means]: GAP 3x3 -> 2x2 -1.79 [0.68],
+  original -> 3x3 +2.42 [0.66], FC 3x3 -> 2x2 -4.52 [0.23], two per stage 3x3 -> 2x2 +1.51 [0.87]. 128 px still at seed 42 only
+  (its seeds in `~/queue_wave2_normal.txt`): the rule waits for them.

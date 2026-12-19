@@ -893,3 +893,36 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   says matching the engine's coverage moves accuracy by at most that much; if a net moves more, figures 05 / 09 take the cover
   arm for it and the text says so. Queue: prepended to `~/queue_mixed_short.txt` (QOS short), `f63c_cover/vgg13_fpga` first as
   the gate (its .err must list 2 convs back to exact).
+- 2026-12-19 (sync, user: "faça tudo"): synced from PCAD (run dirs without checkpoints, logs, val logits or `qat_*.pth.gz`;
+  16 new aggregates, rows appended to the two bnfold ones): f23f32 4/4, k3x3stacked seeds 43 / 44 6/6, f32_pack seeds 43 / 44
+  8/8, cover 7/7, f63_ranked seeds 43 / 44 4/4, f23_nopack_bnfold +5 (14/14), f63c_bnfold +1 (14/14). `winograd_numerics`:
+  `collect(runs, tag, seed)` reads the `_seed43` / `_seed44` replicates (`k3x3stacked.csv` gains `seed`), `cover.csv` gains
+  `base_arm` / `d_base`, and figure 09 draws a net from its cover arm where rule C says so (double dagger). `macros.py`:
+  `_wino_mean` (3-seed mean of arm - same-seed FP32) for rules A / B.
+  - **A** (F(3,2), 3-seed means of arm - same-seed FP32): k2x2residual -0.27 / -0.14 / +0.36 (mean -0.02), k2x2stacked
+    +0.44 / +0.31 / +0.37 (+0.37), k2x2 map8 GAP -0.56 / -0.82 / -0.45 (-0.61), k2x2 map8 FC -0.25 / +0.08 / -0.22 (-0.13) pp.
+    Every mean above -bandAlex (0.79): **holds**. `twoMode*` and `med/min/maxTwoMode` now from the means (median -0.1,
+    [-0.6, +0.4]); paper_winograd_fpga says "three seeds packed, one unpacked" (`packTwoMode` stays seed 42: no unpacked
+    seeds), its scope drops "at one seed"; paper_recovery's engine sentence says "as the mean of three seeds".
+  - **B** (k3x3stacked, seeds 42 / 43 / 44): f23 +0.18 / +0.58 / +0.32 (mean +0.36), f43c +0.19 / +0.14 / -0.53 (-0.07),
+    f63c -2.15 / -2.49 / -2.75 (-2.46) pp. The assertion holds on the means: **holds**; `packedTwo/FourC/SixC` = the means.
+    paper_winograd_fpga's twin comparison (`strideOne*` vs `twin*`) stays at seed 42, the twin's only seed.
+  - **C** (cover - base arm, seed 42): f43c alexnet original layout +0.03; f63c resnet18 -0.28, googlenet +0.28, vgg13 +0.22,
+    **vgg16 +0.79** (0.790 against bandAlex 0.789: past it by 0.001), **vgg_style +1.16**, **alexnet original +1.34** pp.
+    Three past the band, all gains, all F(6,3): figure 09 (the papers' Fig. 7) draws those three from their cover arm, and the
+    scope says 4 of 7 move by at most 0.3 pp and 3 F(6,3) arms gain 0.8-1.3 pp. **Deviation from the rule's text**: figure 05
+    stays on the base arms; it is only in the frozen long article, whose text quotes the medians its diamonds draw.
+  - **BN fold** (wave 3 rule, median bnfold - base arm, one seed, 14 nets): f23 -0.20 [-1.01, +0.11], f43c -0.54 [-2.64, -0.03],
+    **f63c -4.75 [-10.15, -1.83]**, f23_nopack_bnfold -0.03 [-0.81, +0.64] pp. Folding costs nothing on exact INT8 or F(2,3),
+    half a point with calibrated F(4,3) and about as much again as the tile itself with calibrated F(6,3) (cause not probed).
+    paper_winograd_fpga's scope carries the three packed medians (`fold*`).
+  - f23f32 (descriptive, one seed; arm - FP32): kalt3-2 GAP -0.76 (53.91 vs 54.67), kalt3-2 FC -0.72 (49.28 vs 50.00), k3x3 GAP
+    -0.12, k3x3 FC -0.11 pp; their 2x2 twins with F(3,2) -0.56 / -0.25. The alternating nets stay inside bandAlex (by 0.03 /
+    0.07) and lose more than either pure net; the GAP one still ends above the 3x3 one on the engine (53.91 vs 53.36). Not in
+    the papers.
+  - Ranked seeds (descriptive; arm - FP32): resnet18 -9.27 / -9.23 / -8.89, vgg13 -10.94 / -9.17 / -11.04 against the worst-case
+    first half's -8.31 / -7.75 / -8.01 and -7.37 / -8.05 / -9.08: ranked - first half -1.1 / -2.2 pp over three seeds (the
+    paper adds them, `rankedMeanDiff*`; ranked joins the 3-seed arms in the scope).
+  - paper_winograd_fpga still 8 pages, paper_recovery 9; `macros --check` clean; the slides' `medTwoMode` -0,3 -> -0,1
+    (numbers.tex only, the 2026-12-15 deck not rebuilt). `build_runs_index` +84 rows (1132 with the 54 archive rows appended
+    back from git); `build_cross_phase_results` unchanged.

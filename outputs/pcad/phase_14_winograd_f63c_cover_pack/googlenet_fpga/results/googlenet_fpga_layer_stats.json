@@ -1,0 +1,2143 @@
+{
+  "conv1.0": {
+    "type": "Conv2d",
+    "params": 864,
+    "macs": 3538944,
+    "weight_max_abs": 0.6517694592475891,
+    "weight_std": 0.10546623170375824,
+    "activation_in": {
+      "max": 2.640000104904175,
+      "p999": 2.640000104904175,
+      "p9999": 2.640000104904175
+    },
+    "activation_out": {
+      "max": 6.5323920249938965,
+      "p999": 3.3487188816070557,
+      "p9999": 4.57775354385376
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 3,
+    "out_channels": 32
+  },
+  "conv1.3": {
+    "type": "Conv2d",
+    "params": 9216,
+    "macs": 37748736,
+    "weight_max_abs": 0.39437657594680786,
+    "weight_std": 0.031189026311039925,
+    "activation_in": {
+      "max": 1.6207586526870728,
+      "p999": 0.6818906664848328,
+      "p9999": 0.9282333850860596
+    },
+    "activation_out": {
+      "max": 1.3136671781539917,
+      "p999": 0.6091372966766357,
+      "p9999": 0.8246209025382996
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 32,
+    "out_channels": 32
+  },
+  "conv1.6": {
+    "type": "Conv2d",
+    "params": 18432,
+    "macs": 75497472,
+    "weight_max_abs": 0.23361952602863312,
+    "weight_std": 0.024459440261125565,
+    "activation_in": {
+      "max": 1.084191918373108,
+      "p999": 0.4529615044593811,
+      "p9999": 0.6116245985031128
+    },
+    "activation_out": {
+      "max": 0.7146551012992859,
+      "p999": 0.29573386907577515,
+      "p9999": 0.3760164976119995
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 32,
+    "out_channels": 64
+  },
+  "conv2.conv": {
+    "type": "Conv2d",
+    "params": 4096,
+    "macs": 4194304,
+    "weight_max_abs": 0.24578647315502167,
+    "weight_std": 0.04329383373260498,
+    "activation_in": {
+      "max": 0.9922590255737305,
+      "p999": 0.5064097046852112,
+      "p9999": 0.6358936429023743
+    },
+    "activation_out": {
+      "max": 0.432247132062912,
+      "p999": 0.2248617559671402,
+      "p9999": 0.2809823453426361
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 64,
+    "out_channels": 64
+  },
+  "conv3.conv": {
+    "type": "Conv2d",
+    "params": 110592,
+    "macs": 113246208,
+    "weight_max_abs": 0.20095039904117584,
+    "weight_std": 0.013945991173386574,
+    "activation_in": {
+      "max": 0.713204562664032,
+      "p999": 0.35706159472465515,
+      "p9999": 0.45005929470062256
+    },
+    "activation_out": {
+      "max": 0.5880314707756042,
+      "p999": 0.2649425268173218,
+      "p9999": 0.3291527032852173
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 64,
+    "out_channels": 192
+  },
+  "inception3a.branch1.conv": {
+    "type": "Conv2d",
+    "params": 12288,
+    "macs": 3145728,
+    "weight_max_abs": 0.1534406542778015,
+    "weight_std": 0.02072051912546158,
+    "activation_in": {
+      "max": 0.6330946683883667,
+      "p999": 0.35338452458381653,
+      "p9999": 0.43479689955711365
+    },
+    "activation_out": {
+      "max": 0.38797810673713684,
+      "p999": 0.1746320128440857,
+      "p9999": 0.2350427359342575
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 192,
+    "out_channels": 64
+  },
+  "inception3a.branch2.0.conv": {
+    "type": "Conv2d",
+    "params": 18432,
+    "macs": 4718592,
+    "weight_max_abs": 0.15140333771705627,
+    "weight_std": 0.01868981495499611,
+    "activation_in": {
+      "max": 0.6330946683883667,
+      "p999": 0.35422515869140625,
+      "p9999": 0.43775638937950134
+    },
+    "activation_out": {
+      "max": 0.23694537580013275,
+      "p999": 0.12478069961071014,
+      "p9999": 0.1563642919063568
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 192,
+    "out_channels": 96
+  },
+  "inception3a.branch2.1.conv": {
+    "type": "Conv2d",
+    "params": 110592,
+    "macs": 28311552,
+    "weight_max_abs": 0.11336051672697067,
+    "weight_std": 0.010824959725141525,
+    "activation_in": {
+      "max": 0.5639500021934509,
+      "p999": 0.2134527713060379,
+      "p9999": 0.2846038341522217
+    },
+    "activation_out": {
+      "max": 0.2271277755498886,
+      "p999": 0.14052413403987885,
+      "p9999": 0.1570095270872116
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 96,
+    "out_channels": 128
+  },
+  "inception3a.branch3.0.conv": {
+    "type": "Conv2d",
+    "params": 3072,
+    "macs": 786432,
+    "weight_max_abs": 0.1647224873304367,
+    "weight_std": 0.018931442871689796,
+    "activation_in": {
+      "max": 0.6330946683883667,
+      "p999": 0.35257792472839355,
+      "p9999": 0.4320623278617859
+    },
+    "activation_out": {
+      "max": 0.25923722982406616,
+      "p999": 0.1729455590248108,
+      "p9999": 0.2007972002029419
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 192,
+    "out_channels": 16
+  },
+  "inception3a.branch3.1.conv": {
+    "type": "Conv2d",
+    "params": 4608,
+    "macs": 1179648,
+    "weight_max_abs": 0.13327592611312866,
+    "weight_std": 0.019993675872683525,
+    "activation_in": {
+      "max": 0.5435412526130676,
+      "p999": 0.3518730700016022,
+      "p9999": 0.4220239818096161
+    },
+    "activation_out": {
+      "max": 0.19028565287590027,
+      "p999": 0.10770253837108612,
+      "p9999": 0.13165709376335144
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 16,
+    "out_channels": 32
+  },
+  "inception3a.branch4.1.conv": {
+    "type": "Conv2d",
+    "params": 6144,
+    "macs": 1572864,
+    "weight_max_abs": 0.19364884495735168,
+    "weight_std": 0.024700021371245384,
+    "activation_in": {
+      "max": 0.6330946683883667,
+      "p999": 0.41215193271636963,
+      "p9999": 0.49726730585098267
+    },
+    "activation_out": {
+      "max": 0.553734540939331,
+      "p999": 0.43882954120635986,
+      "p9999": 0.4838254451751709
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 192,
+    "out_channels": 32
+  },
+  "inception3b.branch1.conv": {
+    "type": "Conv2d",
+    "params": 32768,
+    "macs": 8388608,
+    "weight_max_abs": 0.1597992330789566,
+    "weight_std": 0.01452180277556181,
+    "activation_in": {
+      "max": 0.680255115032196,
+      "p999": 0.2590519189834595,
+      "p9999": 0.34202641248703003
+    },
+    "activation_out": {
+      "max": 0.11374267190694809,
+      "p999": 0.07562168687582016,
+      "p9999": 0.08744937926530838
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 256,
+    "out_channels": 128
+  },
+  "inception3b.branch2.0.conv": {
+    "type": "Conv2d",
+    "params": 32768,
+    "macs": 8388608,
+    "weight_max_abs": 0.16675199568271637,
+    "weight_std": 0.017438963055610657,
+    "activation_in": {
+      "max": 0.680255115032196,
+      "p999": 0.2588561475276947,
+      "p9999": 0.34503063559532166
+    },
+    "activation_out": {
+      "max": 0.16512437164783478,
+      "p999": 0.1065981313586235,
+      "p9999": 0.12373139709234238
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 256,
+    "out_channels": 128
+  },
+  "inception3b.branch2.1.conv": {
+    "type": "Conv2d",
+    "params": 221184,
+    "macs": 56623104,
+    "weight_max_abs": 0.07661430537700653,
+    "weight_std": 0.008555538952350616,
+    "activation_in": {
+      "max": 0.46536242961883545,
+      "p999": 0.1726303994655609,
+      "p9999": 0.23255547881126404
+    },
+    "activation_out": {
+      "max": 0.15631051361560822,
+      "p999": 0.08590099960565567,
+      "p9999": 0.09948399662971497
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 128,
+    "out_channels": 192
+  },
+  "inception3b.branch3.0.conv": {
+    "type": "Conv2d",
+    "params": 8192,
+    "macs": 2097152,
+    "weight_max_abs": 0.1266418993473053,
+    "weight_std": 0.016759861260652542,
+    "activation_in": {
+      "max": 0.680255115032196,
+      "p999": 0.25842031836509705,
+      "p9999": 0.34508708119392395
+    },
+    "activation_out": {
+      "max": 0.16173897683620453,
+      "p999": 0.09914713352918625,
+      "p9999": 0.120049387216568
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 256,
+    "out_channels": 32
+  },
+  "inception3b.branch3.1.conv": {
+    "type": "Conv2d",
+    "params": 27648,
+    "macs": 7077888,
+    "weight_max_abs": 0.06527327746152878,
+    "weight_std": 0.011973641812801361,
+    "activation_in": {
+      "max": 0.4073820412158966,
+      "p999": 0.24231617152690887,
+      "p9999": 0.30239883065223694
+    },
+    "activation_out": {
+      "max": 0.15723726153373718,
+      "p999": 0.08208402246236801,
+      "p9999": 0.10428743809461594
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 32,
+    "out_channels": 96
+  },
+  "inception3b.branch4.1.conv": {
+    "type": "Conv2d",
+    "params": 16384,
+    "macs": 4194304,
+    "weight_max_abs": 0.2778432071208954,
+    "weight_std": 0.016575880348682404,
+    "activation_in": {
+      "max": 0.680255115032196,
+      "p999": 0.31826353073120117,
+      "p9999": 0.39489951729774475
+    },
+    "activation_out": {
+      "max": 0.3311460018157959,
+      "p999": 0.22120657563209534,
+      "p9999": 0.25324878096580505
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 256,
+    "out_channels": 64
+  },
+  "inception4a.branch1.conv": {
+    "type": "Conv2d",
+    "params": 92160,
+    "macs": 5898240,
+    "weight_max_abs": 0.14625874161720276,
+    "weight_std": 0.011797655373811722,
+    "activation_in": {
+      "max": 0.37780094146728516,
+      "p999": 0.1667066514492035,
+      "p9999": 0.21261176466941833
+    },
+    "activation_out": {
+      "max": 0.1206727921962738,
+      "p999": 0.06723999977111816,
+      "p9999": 0.08111099898815155
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 480,
+    "out_channels": 192
+  },
+  "inception4a.branch2.0.conv": {
+    "type": "Conv2d",
+    "params": 46080,
+    "macs": 2949120,
+    "weight_max_abs": 0.21326710283756256,
+    "weight_std": 0.012610035948455334,
+    "activation_in": {
+      "max": 0.37780094146728516,
+      "p999": 0.16775090992450714,
+      "p9999": 0.21505945920944214
+    },
+    "activation_out": {
+      "max": 0.13011537492275238,
+      "p999": 0.08103805780410767,
+      "p9999": 0.09516997635364532
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 480,
+    "out_channels": 96
+  },
+  "inception4a.branch2.1.conv": {
+    "type": "Conv2d",
+    "params": 179712,
+    "macs": 11501568,
+    "weight_max_abs": 0.09575261920690536,
+    "weight_std": 0.009538311511278152,
+    "activation_in": {
+      "max": 0.48313048481941223,
+      "p999": 0.2027881145477295,
+      "p9999": 0.26374945044517517
+    },
+    "activation_out": {
+      "max": 0.20487549901008606,
+      "p999": 0.0988037958741188,
+      "p9999": 0.1243673712015152
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 96,
+    "out_channels": 208
+  },
+  "inception4a.branch3.0.conv": {
+    "type": "Conv2d",
+    "params": 7680,
+    "macs": 491520,
+    "weight_max_abs": 0.10806145519018173,
+    "weight_std": 0.013438189402222633,
+    "activation_in": {
+      "max": 0.37780094146728516,
+      "p999": 0.16844160854816437,
+      "p9999": 0.21378864347934723
+    },
+    "activation_out": {
+      "max": 0.16688695549964905,
+      "p999": 0.09366924315690994,
+      "p9999": 0.11462001502513885
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 480,
+    "out_channels": 16
+  },
+  "inception4a.branch3.1.conv": {
+    "type": "Conv2d",
+    "params": 6912,
+    "macs": 442368,
+    "weight_max_abs": 0.1189720556139946,
+    "weight_std": 0.015440095216035843,
+    "activation_in": {
+      "max": 0.5735061168670654,
+      "p999": 0.3019561469554901,
+      "p9999": 0.38619887828826904
+    },
+    "activation_out": {
+      "max": 0.16957204043865204,
+      "p999": 0.10385431349277496,
+      "p9999": 0.1279129832983017
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 16,
+    "out_channels": 48
+  },
+  "inception4a.branch4.1.conv": {
+    "type": "Conv2d",
+    "params": 30720,
+    "macs": 1966080,
+    "weight_max_abs": 0.18123067915439606,
+    "weight_std": 0.015040186233818531,
+    "activation_in": {
+      "max": 0.37780094146728516,
+      "p999": 0.20456355810165405,
+      "p9999": 0.24542097747325897
+    },
+    "activation_out": {
+      "max": 0.24275048077106476,
+      "p999": 0.18576951324939728,
+      "p9999": 0.20675919950008392
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 480,
+    "out_channels": 64
+  },
+  "inception4b.branch1.conv": {
+    "type": "Conv2d",
+    "params": 81920,
+    "macs": 5242880,
+    "weight_max_abs": 0.14574982225894928,
+    "weight_std": 0.013897084631025791,
+    "activation_in": {
+      "max": 0.4739728569984436,
+      "p999": 0.16834796965122223,
+      "p9999": 0.22047457098960876
+    },
+    "activation_out": {
+      "max": 0.1393761783838272,
+      "p999": 0.06499593704938889,
+      "p9999": 0.07911362498998642
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 512,
+    "out_channels": 160
+  },
+  "inception4b.branch2.0.conv": {
+    "type": "Conv2d",
+    "params": 57344,
+    "macs": 3670016,
+    "weight_max_abs": 0.13926753401756287,
+    "weight_std": 0.014128117822110653,
+    "activation_in": {
+      "max": 0.4739728569984436,
+      "p999": 0.16782110929489136,
+      "p9999": 0.22082628309726715
+    },
+    "activation_out": {
+      "max": 0.1287226676940918,
+      "p999": 0.06196391209959984,
+      "p9999": 0.07668717950582504
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 512,
+    "out_channels": 112
+  },
+  "inception4b.branch2.1.conv": {
+    "type": "Conv2d",
+    "params": 225792,
+    "macs": 14450688,
+    "weight_max_abs": 0.11596590280532837,
+    "weight_std": 0.009365768171846867,
+    "activation_in": {
+      "max": 0.486270010471344,
+      "p999": 0.1954081952571869,
+      "p9999": 0.2545064687728882
+    },
+    "activation_out": {
+      "max": 0.15617752075195312,
+      "p999": 0.08265507221221924,
+      "p9999": 0.09950540959835052
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 112,
+    "out_channels": 224
+  },
+  "inception4b.branch3.0.conv": {
+    "type": "Conv2d",
+    "params": 12288,
+    "macs": 786432,
+    "weight_max_abs": 0.07956662774085999,
+    "weight_std": 0.013334405608475208,
+    "activation_in": {
+      "max": 0.4739728569984436,
+      "p999": 0.16955263912677765,
+      "p9999": 0.22038863599300385
+    },
+    "activation_out": {
+      "max": 0.09888499975204468,
+      "p999": 0.06805071979761124,
+      "p9999": 0.07837921380996704
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 512,
+    "out_channels": 24
+  },
+  "inception4b.branch3.1.conv": {
+    "type": "Conv2d",
+    "params": 13824,
+    "macs": 884736,
+    "weight_max_abs": 0.06355813145637512,
+    "weight_std": 0.013554544188082218,
+    "activation_in": {
+      "max": 0.39458417892456055,
+      "p999": 0.2387913018465042,
+      "p9999": 0.28973594307899475
+    },
+    "activation_out": {
+      "max": 0.10783202201128006,
+      "p999": 0.06379272788763046,
+      "p9999": 0.07684548199176788
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 24,
+    "out_channels": 64
+  },
+  "inception4b.branch4.1.conv": {
+    "type": "Conv2d",
+    "params": 32768,
+    "macs": 2097152,
+    "weight_max_abs": 0.1744183450937271,
+    "weight_std": 0.013540678657591343,
+    "activation_in": {
+      "max": 0.4739728569984436,
+      "p999": 0.21075765788555145,
+      "p9999": 0.27889472246170044
+    },
+    "activation_out": {
+      "max": 0.19250918924808502,
+      "p999": 0.14112448692321777,
+      "p9999": 0.15933923423290253
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 512,
+    "out_channels": 64
+  },
+  "inception4c.branch1.conv": {
+    "type": "Conv2d",
+    "params": 65536,
+    "macs": 4194304,
+    "weight_max_abs": 0.10893834382295609,
+    "weight_std": 0.014584728516638279,
+    "activation_in": {
+      "max": 0.46949851512908936,
+      "p999": 0.16622786223888397,
+      "p9999": 0.21858307719230652
+    },
+    "activation_out": {
+      "max": 0.1413310319185257,
+      "p999": 0.06004973128437996,
+      "p9999": 0.07444197684526443
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 512,
+    "out_channels": 128
+  },
+  "inception4c.branch2.0.conv": {
+    "type": "Conv2d",
+    "params": 65536,
+    "macs": 4194304,
+    "weight_max_abs": 0.12955042719841003,
+    "weight_std": 0.015286561101675034,
+    "activation_in": {
+      "max": 0.46949851512908936,
+      "p999": 0.1629645824432373,
+      "p9999": 0.2175142616033554
+    },
+    "activation_out": {
+      "max": 0.16193147003650665,
+      "p999": 0.0639115422964096,
+      "p9999": 0.08183412253856659
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 512,
+    "out_channels": 128
+  },
+  "inception4c.branch2.1.conv": {
+    "type": "Conv2d",
+    "params": 294912,
+    "macs": 18874368,
+    "weight_max_abs": 0.08390406519174576,
+    "weight_std": 0.009767909534275532,
+    "activation_in": {
+      "max": 0.875970721244812,
+      "p999": 0.22074438631534576,
+      "p9999": 0.30398887395858765
+    },
+    "activation_out": {
+      "max": 0.17605066299438477,
+      "p999": 0.08457575738430023,
+      "p9999": 0.10598325729370117
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 128,
+    "out_channels": 256
+  },
+  "inception4c.branch3.0.conv": {
+    "type": "Conv2d",
+    "params": 12288,
+    "macs": 786432,
+    "weight_max_abs": 0.0743105337023735,
+    "weight_std": 0.01504400186240673,
+    "activation_in": {
+      "max": 0.46949851512908936,
+      "p999": 0.16489654779434204,
+      "p9999": 0.2172369360923767
+    },
+    "activation_out": {
+      "max": 0.12570834159851074,
+      "p999": 0.06689942628145218,
+      "p9999": 0.08125951886177063
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 512,
+    "out_channels": 24
+  },
+  "inception4c.branch3.1.conv": {
+    "type": "Conv2d",
+    "params": 13824,
+    "macs": 884736,
+    "weight_max_abs": 0.06368035823106766,
+    "weight_std": 0.014620455913245678,
+    "activation_in": {
+      "max": 0.5842854976654053,
+      "p999": 0.25851812958717346,
+      "p9999": 0.3401105999946594
+    },
+    "activation_out": {
+      "max": 0.16127797961235046,
+      "p999": 0.07333103567361832,
+      "p9999": 0.09246797114610672
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 24,
+    "out_channels": 64
+  },
+  "inception4c.branch4.1.conv": {
+    "type": "Conv2d",
+    "params": 32768,
+    "macs": 2097152,
+    "weight_max_abs": 0.13130782544612885,
+    "weight_std": 0.015598407946527004,
+    "activation_in": {
+      "max": 0.46949851512908936,
+      "p999": 0.20692752301692963,
+      "p9999": 0.2671221196651459
+    },
+    "activation_out": {
+      "max": 0.18793390691280365,
+      "p999": 0.12760627269744873,
+      "p9999": 0.1487109512090683
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 512,
+    "out_channels": 64
+  },
+  "inception4d.branch1.conv": {
+    "type": "Conv2d",
+    "params": 57344,
+    "macs": 3670016,
+    "weight_max_abs": 0.09532041102647781,
+    "weight_std": 0.01631377637386322,
+    "activation_in": {
+      "max": 0.5303173065185547,
+      "p999": 0.19121715426445007,
+      "p9999": 0.2586682438850403
+    },
+    "activation_out": {
+      "max": 0.15406174957752228,
+      "p999": 0.06910481303930283,
+      "p9999": 0.08842025697231293
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 512,
+    "out_channels": 112
+  },
+  "inception4d.branch2.0.conv": {
+    "type": "Conv2d",
+    "params": 73728,
+    "macs": 4718592,
+    "weight_max_abs": 0.14044369757175446,
+    "weight_std": 0.01737060397863388,
+    "activation_in": {
+      "max": 0.5303173065185547,
+      "p999": 0.19025081396102905,
+      "p9999": 0.2539933919906616
+    },
+    "activation_out": {
+      "max": 0.21103087067604065,
+      "p999": 0.07759815454483032,
+      "p9999": 0.09850127249956131
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 512,
+    "out_channels": 144
+  },
+  "inception4d.branch2.1.conv": {
+    "type": "Conv2d",
+    "params": 373248,
+    "macs": 23887872,
+    "weight_max_abs": 0.059395682066679,
+    "weight_std": 0.010506117716431618,
+    "activation_in": {
+      "max": 0.796890914440155,
+      "p999": 0.25785282254219055,
+      "p9999": 0.34809446334838867
+    },
+    "activation_out": {
+      "max": 0.23143357038497925,
+      "p999": 0.11776315420866013,
+      "p9999": 0.14504903554916382
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 144,
+    "out_channels": 288
+  },
+  "inception4d.branch3.0.conv": {
+    "type": "Conv2d",
+    "params": 16384,
+    "macs": 1048576,
+    "weight_max_abs": 0.07426793873310089,
+    "weight_std": 0.016723407432436943,
+    "activation_in": {
+      "max": 0.5303173065185547,
+      "p999": 0.18934528529644012,
+      "p9999": 0.25612276792526245
+    },
+    "activation_out": {
+      "max": 0.15563830733299255,
+      "p999": 0.07528070360422134,
+      "p9999": 0.09659203886985779
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 512,
+    "out_channels": 32
+  },
+  "inception4d.branch3.1.conv": {
+    "type": "Conv2d",
+    "params": 18432,
+    "macs": 1179648,
+    "weight_max_abs": 0.0730753093957901,
+    "weight_std": 0.015324681997299194,
+    "activation_in": {
+      "max": 0.6213242411613464,
+      "p999": 0.2780044972896576,
+      "p9999": 0.3691529929637909
+    },
+    "activation_out": {
+      "max": 0.18375393748283386,
+      "p999": 0.08838217705488205,
+      "p9999": 0.11246943473815918
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 32,
+    "out_channels": 64
+  },
+  "inception4d.branch4.1.conv": {
+    "type": "Conv2d",
+    "params": 32768,
+    "macs": 2097152,
+    "weight_max_abs": 0.09009726345539093,
+    "weight_std": 0.01789684034883976,
+    "activation_in": {
+      "max": 0.5303173065185547,
+      "p999": 0.24422571063041687,
+      "p9999": 0.3121945559978485
+    },
+    "activation_out": {
+      "max": 0.26258429884910583,
+      "p999": 0.17867086827754974,
+      "p9999": 0.20922452211380005
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 512,
+    "out_channels": 64
+  },
+  "inception4e.branch1.conv": {
+    "type": "Conv2d",
+    "params": 135168,
+    "macs": 8650752,
+    "weight_max_abs": 0.07557881623506546,
+    "weight_std": 0.01568601466715336,
+    "activation_in": {
+      "max": 0.7382551431655884,
+      "p999": 0.2494378238916397,
+      "p9999": 0.34575167298316956
+    },
+    "activation_out": {
+      "max": 0.1700693666934967,
+      "p999": 0.07038259506225586,
+      "p9999": 0.08804266899824142
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 528,
+    "out_channels": 256
+  },
+  "inception4e.branch2.0.conv": {
+    "type": "Conv2d",
+    "params": 84480,
+    "macs": 5406720,
+    "weight_max_abs": 0.08438632637262344,
+    "weight_std": 0.01785515807569027,
+    "activation_in": {
+      "max": 0.7382551431655884,
+      "p999": 0.2481515258550644,
+      "p9999": 0.33680522441864014
+    },
+    "activation_out": {
+      "max": 0.21341688930988312,
+      "p999": 0.086554616689682,
+      "p9999": 0.1093398928642273
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 528,
+    "out_channels": 160
+  },
+  "inception4e.branch2.1.conv": {
+    "type": "Conv2d",
+    "params": 460800,
+    "macs": 29491200,
+    "weight_max_abs": 0.067516028881073,
+    "weight_std": 0.009873071685433388,
+    "activation_in": {
+      "max": 0.8708507418632507,
+      "p999": 0.2695765793323517,
+      "p9999": 0.3779788911342621
+    },
+    "activation_out": {
+      "max": 0.35866498947143555,
+      "p999": 0.1365855634212494,
+      "p9999": 0.1923864185810089
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 160,
+    "out_channels": 320
+  },
+  "inception4e.branch3.0.conv": {
+    "type": "Conv2d",
+    "params": 16896,
+    "macs": 1081344,
+    "weight_max_abs": 0.0967477411031723,
+    "weight_std": 0.018364105373620987,
+    "activation_in": {
+      "max": 0.7382551431655884,
+      "p999": 0.2479729950428009,
+      "p9999": 0.33622610569000244
+    },
+    "activation_out": {
+      "max": 0.16204313933849335,
+      "p999": 0.08878567814826965,
+      "p9999": 0.11183398216962814
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 528,
+    "out_channels": 32
+  },
+  "inception4e.branch3.1.conv": {
+    "type": "Conv2d",
+    "params": 36864,
+    "macs": 2359296,
+    "weight_max_abs": 0.07753590494394302,
+    "weight_std": 0.01308884285390377,
+    "activation_in": {
+      "max": 0.7558380961418152,
+      "p999": 0.3510110676288605,
+      "p9999": 0.45887669920921326
+    },
+    "activation_out": {
+      "max": 0.20620183646678925,
+      "p999": 0.10160434246063232,
+      "p9999": 0.12655211985111237
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 32,
+    "out_channels": 128
+  },
+  "inception4e.branch4.1.conv": {
+    "type": "Conv2d",
+    "params": 67584,
+    "macs": 4325376,
+    "weight_max_abs": 0.10672355443239212,
+    "weight_std": 0.016992881894111633,
+    "activation_in": {
+      "max": 0.7382551431655884,
+      "p999": 0.31665515899658203,
+      "p9999": 0.41564491391181946
+    },
+    "activation_out": {
+      "max": 0.25460392236709595,
+      "p999": 0.14518329501152039,
+      "p9999": 0.1761166900396347
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 528,
+    "out_channels": 128
+  },
+  "inception5a.branch1.conv": {
+    "type": "Conv2d",
+    "params": 212992,
+    "macs": 3407872,
+    "weight_max_abs": 0.07802655547857285,
+    "weight_std": 0.011805320158600807,
+    "activation_in": {
+      "max": 0.8672692179679871,
+      "p999": 0.2413027137517929,
+      "p9999": 0.33727115392684937
+    },
+    "activation_out": {
+      "max": 0.22632001340389252,
+      "p999": 0.07688100636005402,
+      "p9999": 0.12868639826774597
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 832,
+    "out_channels": 256
+  },
+  "inception5a.branch2.0.conv": {
+    "type": "Conv2d",
+    "params": 133120,
+    "macs": 2129920,
+    "weight_max_abs": 0.09553397446870804,
+    "weight_std": 0.014747090637683868,
+    "activation_in": {
+      "max": 0.8672692179679871,
+      "p999": 0.2409820705652237,
+      "p9999": 0.3419710099697113
+    },
+    "activation_out": {
+      "max": 0.24240493774414062,
+      "p999": 0.10148438811302185,
+      "p9999": 0.13132810592651367
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 832,
+    "out_channels": 160
+  },
+  "inception5a.branch2.1.conv": {
+    "type": "Conv2d",
+    "params": 460800,
+    "macs": 7372800,
+    "weight_max_abs": 0.06261713802814484,
+    "weight_std": 0.008867359720170498,
+    "activation_in": {
+      "max": 1.0825179815292358,
+      "p999": 0.337299108505249,
+      "p9999": 0.5103538632392883
+    },
+    "activation_out": {
+      "max": 0.2245086282491684,
+      "p999": 0.09790723025798798,
+      "p9999": 0.1250583529472351
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 160,
+    "out_channels": 320
+  },
+  "inception5a.branch3.0.conv": {
+    "type": "Conv2d",
+    "params": 26624,
+    "macs": 425984,
+    "weight_max_abs": 0.06956847757101059,
+    "weight_std": 0.015254301019012928,
+    "activation_in": {
+      "max": 0.8672692179679871,
+      "p999": 0.24261462688446045,
+      "p9999": 0.33967405557632446
+    },
+    "activation_out": {
+      "max": 0.15569914877414703,
+      "p999": 0.0977502390742302,
+      "p9999": 0.1205449029803276
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 832,
+    "out_channels": 32
+  },
+  "inception5a.branch3.1.conv": {
+    "type": "Conv2d",
+    "params": 36864,
+    "macs": 589824,
+    "weight_max_abs": 0.048818189650774,
+    "weight_std": 0.011737103573977947,
+    "activation_in": {
+      "max": 0.8229337930679321,
+      "p999": 0.4352337718009949,
+      "p9999": 0.5902403593063354
+    },
+    "activation_out": {
+      "max": 0.1689399778842926,
+      "p999": 0.08401019871234894,
+      "p9999": 0.10714156925678253
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 32,
+    "out_channels": 128
+  },
+  "inception5a.branch4.1.conv": {
+    "type": "Conv2d",
+    "params": 106496,
+    "macs": 1703936,
+    "weight_max_abs": 0.1454640030860901,
+    "weight_std": 0.017576800659298897,
+    "activation_in": {
+      "max": 0.8672692179679871,
+      "p999": 0.31955695152282715,
+      "p9999": 0.4281865358352661
+    },
+    "activation_out": {
+      "max": 0.3138648271560669,
+      "p999": 0.2100134938955307,
+      "p9999": 0.25545012950897217
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 832,
+    "out_channels": 128
+  },
+  "inception5b.branch1.conv": {
+    "type": "Conv2d",
+    "params": 319488,
+    "macs": 5111808,
+    "weight_max_abs": 0.03619999811053276,
+    "weight_std": 0.002318653976544738,
+    "activation_in": {
+      "max": 1.4294441938400269,
+      "p999": 0.27898526191711426,
+      "p9999": 0.4116474688053131
+    },
+    "activation_out": {
+      "max": 0.08094432950019836,
+      "p999": 0.034426938742399216,
+      "p9999": 0.04858456552028656
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 832,
+    "out_channels": 384
+  },
+  "inception5b.branch2.0.conv": {
+    "type": "Conv2d",
+    "params": 159744,
+    "macs": 2555904,
+    "weight_max_abs": 0.31251272559165955,
+    "weight_std": 0.01794387772679329,
+    "activation_in": {
+      "max": 1.4294441938400269,
+      "p999": 0.2775081694126129,
+      "p9999": 0.4091581106185913
+    },
+    "activation_out": {
+      "max": 0.34297603368759155,
+      "p999": 0.19279439747333527,
+      "p9999": 0.2281067818403244
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 832,
+    "out_channels": 192
+  },
+  "inception5b.branch2.1.conv": {
+    "type": "Conv2d",
+    "params": 663552,
+    "macs": 10616832,
+    "weight_max_abs": 0.028343435376882553,
+    "weight_std": 0.008631663396954536,
+    "activation_in": {
+      "max": 2.054731607437134,
+      "p999": 0.7371808290481567,
+      "p9999": 1.2245326042175293
+    },
+    "activation_out": {
+      "max": 0.2523196041584015,
+      "p999": 0.15122859179973602,
+      "p9999": 0.18255354464054108
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 192,
+    "out_channels": 384
+  },
+  "inception5b.branch3.0.conv": {
+    "type": "Conv2d",
+    "params": 39936,
+    "macs": 638976,
+    "weight_max_abs": 0.14716854691505432,
+    "weight_std": 0.016408251598477364,
+    "activation_in": {
+      "max": 1.4294441938400269,
+      "p999": 0.2778398096561432,
+      "p9999": 0.4095325171947479
+    },
+    "activation_out": {
+      "max": 0.23509721457958221,
+      "p999": 0.1498796045780182,
+      "p9999": 0.17758376896381378
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 832,
+    "out_channels": 48
+  },
+  "inception5b.branch3.1.conv": {
+    "type": "Conv2d",
+    "params": 55296,
+    "macs": 884736,
+    "weight_max_abs": 0.047550443559885025,
+    "weight_std": 0.01370062306523323,
+    "activation_in": {
+      "max": 2.055940628051758,
+      "p999": 0.6710990071296692,
+      "p9999": 1.213649868965149
+    },
+    "activation_out": {
+      "max": 0.36993902921676636,
+      "p999": 0.21157707273960114,
+      "p9999": 0.2792201638221741
+    },
+    "kernel_size": [
+      3,
+      3
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      1,
+      1
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 48,
+    "out_channels": 128
+  },
+  "inception5b.branch4.1.conv": {
+    "type": "Conv2d",
+    "params": 106496,
+    "macs": 1703936,
+    "weight_max_abs": 0.08669368922710419,
+    "weight_std": 0.008757218718528748,
+    "activation_in": {
+      "max": 1.4294441938400269,
+      "p999": 0.36389073729515076,
+      "p9999": 0.5193180441856384
+    },
+    "activation_out": {
+      "max": 0.20253348350524902,
+      "p999": 0.10779520869255066,
+      "p9999": 0.1460828334093094
+    },
+    "kernel_size": [
+      1,
+      1
+    ],
+    "stride": [
+      1,
+      1
+    ],
+    "padding": [
+      0,
+      0
+    ],
+    "groups": 1,
+    "dilation": [
+      1,
+      1
+    ],
+    "in_channels": 832,
+    "out_channels": 128
+  },
+  "fc": {
+    "type": "Linear",
+    "params": 205000,
+    "macs": 204800,
+    "weight_max_abs": 0.187009796500206,
+    "weight_std": 0.033865831792354584,
+    "activation_in": {
+      "max": 2.250735282897949,
+      "p999": 1.3839881420135498,
+      "p9999": 1.7563904523849487
+    },
+    "activation_out": {
+      "max": 10.47761344909668,
+      "p999": 7.147730827331543,
+      "p9999": 8.824724197387695
+    }
+  }
+}

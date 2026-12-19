@@ -441,8 +441,8 @@ Each rule is in its log, fixed before any number. Wave 1 ~250–290 GPU-h; then 
 - [x] KD at T = 2 / 8: `phase_15_kd_soft_t{2,8}` (4 runs, seed 42); PHASE15_LOG "2026-12-11". Done 2026-12-12: gap closed
   1.99 / 2.02 pp vs T = 4's 2.90 at seed 42, so T = 4 stands, no seeds 43 / 44; in paper_recovery's limitations.
   2026-12-16: seeds 43 / 44 queued anyway (user), descriptive only: `phase_15_kd_soft_t{2,8}_seed{43,44}` (8 runs).
-- [ ] Seeds 43 / 44 of the ranked F(6,3) arm, `phase_14_winograd_f63_ranked_pack_seed{43,44}` (4 QATs; 2026-12-16, user;
-  beyond its rule, descriptive only).
+- [x] Seeds 43 / 44 of the ranked F(6,3) arm, `phase_14_winograd_f63_ranked_pack_seed{43,44}` (4 QATs; 2026-12-16, user;
+  beyond its rule, descriptive only). 2026-12-19: in; ranked - first half -1.1 / -2.2 pp over three seeds (resnet18 / vgg13).
 - [x] Phase 13's stride-1 two-per-stage 3x3 net on the accelerator: `phase_14_winograd_{f23,f43c,f63c}_k3x3stacked_pack` (3 QATs,
   FP32 copied from `phase_13_hybrids`); PHASE14_LOG "2026-12-11". Done 2026-12-13: +0.18 / +0.19 / -2.15 pp (f23 / f43c / f63c),
   the same cost as its stride-2 twin with F(2,3), less with the calibrated larger tiles; in paper_winograd_fpga and paper_recovery.
@@ -470,6 +470,7 @@ Rules in the logs before any number. `~/wave3_chain.sh` on PCAD: gates 845054 (b
 - [ ] BN folded into the weights: `phase_14_winograd_{f23,f43c,f63c}_bnfold_pack`, `f23_nopack_bnfold` (56 QATs, 14 nets,
   bridge `_m7`); PHASE14_LOG "2026-12-14 (wave 3)". 2026-12-16: 50 of 56 synced; f23 (-0.20 pp) and f43c (-0.54) read,
   f63c 13/14 (-4.14 so far) and f23_nopack_bnfold 9/14 wait; **then** paper_winograd_fpga's scope ("BatchNorm left in FP32").
+  2026-12-19: 56/56; medians -0.20 / -0.54 / -4.75 pp (f23 / f43c / f63c), unpacked -0.03; in the paper's scope.
 - [x] F(3,2) for the 2x2 nets: `phase_14_winograd_f32_{pack,nopack}` (8 QATs, bridge `~/winograd_bridge_f32` from sibling
   9610a4d2). Done 2026-12-15, rule met: the 2x2 mode costs what F(2,3) costs (arm - FP32 median -0.26 pp, saving 1.8x); in the
   slides (table, escada) and, 2026-12-16, paper_winograd_fpga (with the B1 packing and the f23 / f63c seeds) and
@@ -481,8 +482,9 @@ Rules in the logs before any number. `~/wave3_chain.sh` on PCAD: gates 845054 (b
 
 Rules in the logs before any number (PHASE11 / 13 / 14_LOG "2026-12-16").
 
-- [ ] Winograd on a net with both kernels: `phase_14_winograd_f23f32_pack` (4 QATs: kalt3-2 and its 3x3 twins, map8 GAP / FC,
-  F(2,3) on the 3x3 convs + F(3,2) on the 2x2 ones, bridge `_f32`).
+- [x] Winograd on a net with both kernels: `phase_14_winograd_f23f32_pack` (4 QATs: kalt3-2 and its 3x3 twins, map8 GAP / FC,
+  F(2,3) on the 3x3 convs + F(3,2) on the 2x2 ones, bridge `_f32`). 2026-12-19: in; arm - FP32 kalt3-2 GAP / FC -0.76 / -0.72,
+  3x3 -0.12 / -0.11 pp (one seed, PHASE14_LOG).
 - [ ] Seeds 43 / 44 of the single-seed alternating cells (14 runs): VGG16 kalt3-2 GAP / FC, the four multi-2x2-block VGG16
   patterns, ResNet-18 kalt3-2 (added to `phase_11_{vgg_kernel_head,vgg_kernel_blocks,resnet_kernel_stem}_seed{43,44}`).
 - [ ] `phase_13_mixed_kernels(_seed43/44)` (15 runs): AlexNet kalt2-3 GAP / FC, a 3x3 and a 2x2 per stage (kalt3-2stacked /
@@ -499,11 +501,13 @@ Rules in the logs before any number (PHASE11 / 13 / 14_LOG "2026-12-16").
 
 QAT-only, FP32 already on PCAD; rules in the log before any number.
 
-- [ ] F(3,2) seeds 43 / 44: `phase_14_winograd_f32_pack_seed{43,44}` (8 QATs, the four 2x2 nets, bridge `_f32`).
-- [ ] Phase 13's stride-1 3x3 net on the engine, seeds 43 / 44: `phase_14_winograd_{f23,f43c,f63c}_k3x3stacked_pack_seed{43,44}`
-  (6 QATs, bridge `_m7`).
-- [ ] The engine's own 64-px coverage: `phase_14_winograd_{f63c,f43c}_cover_pack` (7 QATs, `wino_on: cover`, the 6 / 1 nets
+- [x] F(3,2) seeds 43 / 44: `phase_14_winograd_f32_pack_seed{43,44}` (8 QATs, the four 2x2 nets, bridge `_f32`). 2026-12-19:
+  rule A holds (3-seed means -0.61 .. +0.37 pp); papers drop "at one seed".
+- [x] Phase 13's stride-1 3x3 net on the engine, seeds 43 / 44: `phase_14_winograd_{f23,f43c,f63c}_k3x3stacked_pack_seed{43,44}`
+  (6 QATs, bridge `_m7`). 2026-12-19: rule B holds (means +0.36 / -0.07 / -2.46 pp).
+- [x] The engine's own 64-px coverage: `phase_14_winograd_{f63c,f43c}_cover_pack` (7 QATs, `wino_on: cover`, the 6 / 1 nets
   with a map under the tile); then `scripts.phase14.winograd_numerics` -> `cover.csv`, paper_winograd_fpga's scope sentence.
+  2026-12-19: 4 of 7 within 0.3 pp, 3 F(6,3) arms gain 0.8-1.3 pp -> Fig. 7 (09) draws them from the cover arm (rule C).
 
 ## Phase 17 — width scaling (prepared 2026-12-16, user; `docs/logs/PHASE17_LOG.md`)
 

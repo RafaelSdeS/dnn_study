@@ -100,6 +100,13 @@ def _wino_arm(exp):
     return got
 
 
+def _wino_mean(exp):
+    """net -> the mean over seeds 42-44 of arm - same-seed FP32 (phase_14_winograd_<exp>{,_seed43,_seed44})."""
+    runs = [_wino_arm(exp + t) for t in ("", "_seed43", "_seed44")]
+    assert all(sorted(r) == sorted(runs[0]) for r in runs), [sorted(r) for r in runs]
+    return {n: float(np.mean([r[n][0] - r[n][1] for r in runs])) for n in runs[0]}
+
+
 def _eligible(layers):
     """(kernel, MACs) of the eligible convs."""
     return [(l["kernel_size"][0], l["macs"]) for l in _eligible_layers(layers)]
@@ -712,17 +719,20 @@ def recovery():
     put(("plainThreeFP", f(m(H, h("3x3", "stacked", 1), n=3))))
     put(("skipThreeFP", f(m(H, h("3x3", "residual", 1), n=3))))
     assert m(H, vgg) - m(H, h("3x3", "stacked", 1)) > band3 and abs(m(H, h("3x3", "residual", 1)) - m(H, vgg)) < band3  # below / ties VGG16
-    # that 3x3 net on the packed datapath (Phase 14's k3x3stacked arms, seed 42): arm - FP32 after QAT
-    K = pd.read_csv(RES / "phase_14_winograd_numerics/k3x3stacked.csv").set_index("variant")
-    assert (K.net == h("3x3", "stacked", 1)).all()
-    put(("packedTwo", s(K.d["f23"])))
-    put(("packedFourC", s(K.d["f43c"])))
-    put(("packedSixC", f(-K.d["f63c"])))
-    assert min(K.d["f23"], K.d["f43c"]) > -alex and -K.d["f63c"] > alex  # "keeps its accuracy ... and loses packedSixC"
-    # the 2x2 nets on the engine's 2x2 mode, F(3,2) (Phase 14 wave 3, seed 42; PHASE14_LOG 2026-12-15): arm - FP32 after QAT
-    d32 = {n: a - b for n, (a, b) in _wino_arm("f32_pack").items()}
+    # that 3x3 net on the packed datapath (Phase 14's k3x3stacked arms): arm - FP32 after QAT, the mean of seeds 42-44
+    # (PHASE14_LOG 2026-12-16 rule B: the assertion below on the 3-seed means)
+    K = pd.read_csv(RES / "phase_14_winograd_numerics/k3x3stacked.csv")
+    assert (K.net == h("3x3", "stacked", 1)).all() and sorted(K.seed.unique()) == [42, 43, 44]
+    K = K.groupby("variant").d.mean()
+    put(("packedTwo", s(K["f23"])))
+    put(("packedFourC", s(K["f43c"])))
+    put(("packedSixC", f(-K["f63c"])))
+    assert min(K["f23"], K["f43c"]) > -alex and -K["f63c"] > alex  # "keeps its accuracy ... and loses packedSixC"
+    # the 2x2 nets on the engine's 2x2 mode, F(3,2) (Phase 14 waves 3-4; PHASE14_LOG 2026-12-16 rule A): per net the mean of
+    # seeds 42-44 of arm - same-seed FP32 after QAT
+    d32 = _wino_mean("f32_pack")
     assert len(d32) == 4 and best["Plain"] in d32, sorted(d32)
-    assert min(d32.values()) > -alex  # every one within the single-run band: "keep their accuracy"
+    assert min(d32.values()) > -alex  # every mean above -bandAlex: "keep their accuracy"
     put(("twoModeBest", s(d32[best["Plain"]], 1)))
     put(("twoModeLo", s(min(d32.values()), 1)))
     put(("twoModeHi", s(max(d32.values()), 1)))
@@ -935,7 +945,7 @@ def winograd():
     put(("worstSixC", s(D.f63c.min(), 1)))
     # the companion paper's stride-1 two-per-stage 3x3 net, seed 42, against the two-per-stage AlexNet of the 16
     # (PHASE14_LOG 2026-12-11 rule: arm - FP32 within 0.8 pp of the twin's = the same cost; otherwise more / less)
-    K = pd.read_csv(W / "k3x3stacked.csv").set_index("variant").d
+    K = pd.read_csv(W / "k3x3stacked.csv").query("seed == 42").set_index("variant").d  # seed 42, the twin's only seed
     twin = D.loc["alexnet_stacked_fpga"]
     for v, name in (("f23", "Two"), ("f43c", "FourC"), ("f63c", "SixC")):
         put((f"strideOne{name}", s(K[v])))
@@ -1016,6 +1026,8 @@ def winograd():
         put((f"ranked{name}", f(arm(net, "f63_ranked"))))
         put((f"rankedDiff{name}", s(arm(net, "f63_ranked") - arm(net, "f63_firsthalf"), 1)))
         put((f"rankedTwoDiff{name}", s(arm(net, "f63_ranked_f23rest") - arm(net, "f63_firsthalf_f23rest"), 1)))
+        # its seeds 43 / 44 (PHASE14_LOG 2026-12-16, descriptive): the mean of seeds 42-44 against the first half's
+        put((f"rankedMeanDiff{name}", s(seeds(net, "f63_ranked").mean() - seeds(net, "f63_firsthalf").mean(), 1)))
         assert arm(net, "f63_ranked") < arm(net, "f63_firsthalf") + 2  # the ranked arm's rule: +2 pp to earn seeds
         put((f"fourHalfDiff{name}", s(arm(net, "f43_lasthalf") - arm(net, "f43_firsthalf"), 1)))
         assert arm(net, "f63_firsthalf") > max(arm(net, "f63_every2"), 5)  # "neither collapses nor costs more than interleaving"
@@ -1222,9 +1234,30 @@ def winograd():
     assert len(f32) == len(f32n) == 4 and sorted(f23n) == sorted(D.index), (len(f32), len(f32n), len(f23n))
     packing = abs(np.median([f32[n][0] - f32n[n][0] for n in f32]) - np.median([top.loc[n, "f23"] - f23n[n][0] for n in f23n]))
     assert packing <= noise_bands(frame())[("alexnet", True)]["fp32"], packing
-    put(("medTwoMode", s(np.median([a - b for a, b in f32.values()]), 1)))
-    put(("minTwoMode", s(min(a - b for a, b in f32.values()), 1)))
-    put(("maxTwoMode", s(max(a - b for a, b in f32.values()), 1)))
+    m32 = _wino_mean("f32_pack")  # PHASE14_LOG 2026-12-16 rule A: the 3-seed means, every one above -bandAlex
+    assert min(m32.values()) > -noise_bands(frame())[("alexnet", True)]["fp32"], m32
+    put(("medTwoMode", s(np.median(list(m32.values())), 1)))
+    put(("minTwoMode", s(min(m32.values()), 1)))
+    put(("maxTwoMode", s(max(m32.values()), 1)))
+    # BN folded into the weights (wave 3, PHASE14_LOG 2026-12-14 rule): median (bnfold - base arm), one seed, the 14 nets
+    # with BN
+    for exp, base, name in (("f23_bnfold_pack", "f23_pack", "Two"), ("f43c_bnfold_pack", "f43c_pack", "FourC"),
+                            ("f63c_bnfold_pack", "f63c_pack", "SixC")):
+        x, y = _wino_arm(exp), _wino_arm(base)
+        assert len(x) == 14 and set(x) <= set(y), (exp, len(x))
+        put((f"fold{name}", s(np.median([x[n][0] - y[n][0] for n in x]), 1)))
+    # the engine's own 64-px coverage (wave 4 rule C): cover - base arm per net, one seed; a net past bandAlex is drawn from its
+    # cover arm in Fig. 7 (winograd_numerics: dagger-dagger)
+    C = pd.read_csv(W / "cover.csv")
+    band = noise_bands(frame())[("alexnet", True)]["fp32"]
+    held, moved = C[C.d_base.abs() <= band], C[C.d_base.abs() > band]
+    assert len(C) == 7 and (moved.d_base > 0).all() and (moved.variant == "f63c").all(), C  # "all with F(6,3), gain"
+    put(("coverRuns", i(len(C))))
+    put(("coverHeldN", i(len(held))))
+    put(("coverHeld", f(held.d_base.abs().max(), 1)))
+    put(("coverMovedN", i(len(moved))))
+    put(("coverMovedLo", f(moved.d_base.min(), 1)))
+    put(("coverMovedHi", f(moved.d_base.max(), 1)))
     put(("packTwoMode", s(np.median([f32[n][0] - f32n[n][0] for n in f32]), 2)))
     put(("bandAlex", f(noise_bands(frame())[("alexnet", True)]["fp32"], 1)))
     # unpacked F(2,3) is bit-exact to a direct INT8 conv (tests/test_phase14_winograd.py): packed - unpacked = the packing

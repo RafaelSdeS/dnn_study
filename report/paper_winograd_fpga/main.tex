@@ -195,7 +195,7 @@ quantization of these convolutions and the 50 extra epochs.
 
 The $F(2,3)$ engine also has a $2\by2$ mode, $F(3,2)$, with the same $4\by4$ input tile and 16 products and the filter and
 inverse transforms exchanged \cite{lavin_gray_2016}. We run it, packed and unpacked, on every stride-1 $2\by2$ convolution
-of four AlexNets of a companion study \cite{souza_recovery_2026} (one seed): two in the 64-px layout, with a
+of four AlexNets of a companion study \cite{souza_recovery_2026} (three seeds packed, one unpacked): two in the 64-px layout, with a
 global-average-pooling or a fully connected classifier, and two at stride 1 with two convolutions per stage, with and
 without skips. By a rule fixed beforehand, the mode costs what $F(2,3)$ costs if its median of packed minus unpacked lies
 within \bandAlex\,pp of that of $F(2,3)$, the band within which two single AlexNet runs tie there.
@@ -307,8 +307,8 @@ their arithmetic's.
 
 A companion study \cite{souza_recovery_2026} finds its best networks in an AlexNet with two convolutions per stage and a
 stride-1 first layer, with $2\by2$ kernels. The engine's $2\by2$ mode runs them: with $F(3,2)$ the four $2\by2$ networks
-change by \medTwoMode\,pp in the median [\minTwoMode, \maxTwoMode], and packed minus unpacked is \packTwoMode\,pp against
-\packTwo\,pp for $F(2,3)$, inside the \bandAlex\,pp fixed beforehand: the $2\by2$ mode costs what $F(2,3)$ costs. The
+change by \medTwoMode\,pp in the median [\minTwoMode, \maxTwoMode], and packed minus
+unpacked (seed 42) is \packTwoMode\,pp against \packTwo\,pp for $F(2,3)$, inside the \bandAlex\,pp fixed beforehand: the $2\by2$ mode costs what $F(2,3)$ costs. The
 $3\by3$ twin of the best network, not among the \nNets\ networks, run through the arms of the $3\by3$ tiles (one seed),
 changes by
 \strideOneTwo\,pp with $F(2,3)$, \strideOneFourC\,pp with calibrated $F(4,3)$ and \strideOneSixC\,pp with calibrated $F(6,3)$,
@@ -408,8 +408,8 @@ second-half arms' weights would reach \afterLastExactRes\% and \afterLastExactVg
 with $F(6,3)$ against \afterFirstExactRes\% exact, and \afterFirstVgg\% against \afterFirstExactVgg\%). Choosing the convolutions with the
 lowest own error does not help: that half swaps two early convolutions for two late ones and reaches \rankedRes\% and
 \rankedVgg\%, \rankedDiffRes\ and \rankedDiffVgg\,pp from the first half at the same seed (\rankedTwoDiffRes\ and
-\rankedTwoDiffVgg\,pp with $F(2,3)$ elsewhere), short of the 2\,pp it needed, and on VGG-13 with the rest exact it falls more than 2\,pp below the first half (one
-seed). A convolution's error alone does not tell which half costs less after QAT.
+\rankedTwoDiffVgg\,pp with $F(2,3)$ elsewhere), short of the 2\,pp it needed, and on VGG-13 with the rest exact it falls more than 2\,pp below the first half at seed 42
+(\rankedMeanDiffRes\ and \rankedMeanDiffVgg\,pp over three seeds). A convolution's error alone does not tell which half costs less after QAT.
 
 \subsection{The shift of the transformed input}
 
@@ -429,7 +429,7 @@ circuit's, and calibrated per convolution (mean over each network's convolutions
 \caption{Time per image and accuracy cost of the \nNets\ networks, one row each, sorted by the time of $F(4,3)$. Left: time per
 image on the layers all three engines run, relative to $F(2,3)$ (the line at 1), at 64\,px; a point left of the line is faster
 than $F(2,3)$. Right: arm minus FP32, for $F(2,3)$ and for $F(4,3)$ and $F(6,3)$ with calibrated shifts. $\dagger$: the layers
-all three engines run hold under half of the network's operations.}
+all three engines run hold under half of the network's operations; $\ddagger$: calibrated $F(6,3)$ on the engine's 64-px layers only.}
 \label{fig:time}
 \end{figure*}
 
@@ -459,12 +459,14 @@ larger size survives its extra DSPs.
 
 \subsection{Scope of the evidence}
 
-Each network has one seed per arm, except ResNet-18 and VGG-13, whose $F(2,3)$ arms, calibrated $F(6,3)$ arms and $F(6,3)$
-halves have three; the arithmetic is a bit-accurate model of the datapath,
-not the hardware, and covers only the Winograd convolutions, with BatchNorm left in FP32 between them rather than folded into
-the per-tensor INT8 weights as a deployed network would be; and the 224-px times pair with accuracies measured at 64\,px. The QAT arms run the tile on every stride-1 $3\by3$ convolution, while at
-64\,px the larger engines skip the smallest maps, so accuracy and time are not measured on exactly the same layers. Among
-the placements, only the two halves ran with calibrated shifts, and $F(m,2)$ only as $F(3,2)$, on four networks at one seed,
+Each network has one seed per arm, except ResNet-18 and VGG-13, whose $F(2,3)$, calibrated $F(6,3)$, half and
+ranked arms have three; the arithmetic is a bit-accurate model of the datapath,
+not the hardware, and keeps BatchNorm in FP32 (folding it into the INT8 weights moves the median of the 14 that have it by \foldTwo,
+\foldFourC\ and \foldSixC\,pp with $F(2,3)$ and calibrated $F(4,3)$ and $F(6,3)$); and
+the 224-px times pair with accuracies measured at 64\,px. Skipping the smallest maps, as the larger
+engines do at 64\,px, moves \coverHeldN\ of \coverRuns\ calibrated arms by at most \coverHeld\,pp and raises
+\coverMovedN\ $F(6,3)$ arms by \coverMovedLo--\coverMovedHi\,pp ($\ddagger$, Fig.~\ref{fig:time}). Among
+the placements, only the two halves ran with calibrated shifts, and $F(m,2)$ only as $F(3,2)$, on four networks,
 with no time measured.
 
 \section{Conclusion}

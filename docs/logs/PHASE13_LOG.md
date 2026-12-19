@@ -643,6 +643,8 @@ Plan (user: "prepare todos os 4", seeds 42 / 43 / 44 from the start; rule fixed 
 Rule: 3-seed means; a difference counts past the band of 3-seed means (0.46 pp), else a tie. The questions: does the order of the
 alternation matter (kalt2-3 vs kalt3-2), and does a mixed stage sit between the two stacked bodies or match one at fewer MACs.
 No analysis script until the runs are in (`scripts/phase13/hybrids.py` keeps to its GRID; these runs do not enter it).
+- 2026-12-19 (sync): the first run in, `alexnet_kalt2-3_stride2_2pool2x2_map8_gap_bn` seed 42: 52.45 FP32 / 52.60 QAT / 52.51
+  INT8, against seed 42's kalt3-2 54.66, k3x3 53.50 and k2x2 52.39 (FP32). One seed: no reading.
 
 ## 2026-12-19 (unit hybrids): `phase_13_unit_hybrids` -- unit x skip x kernel on one body, the Phases 3-4 question redone
 

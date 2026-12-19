@@ -531,7 +531,7 @@ better (in INT8 the three lie within \kdTIntSpread\,pp). The teacher was trained
 \cite{muller_labelsmoothing_2019}; another $\alpha$ or teacher may close more of the gap, and distillation was not tried on
 the GAP networks, where the kernel costs less. The images have 64\,px. The Winograd share counts eligible convolutions and
 the multiplication counts take the tile arithmetic only, not the transforms or the cycles of a particular engine. The
-engine's numerics were measured after QAT at one seed \cite{souza_packedwino_2026}: on the packed datapath of an $F(m,3)$
+engine's numerics were measured after QAT, as the mean of three seeds \cite{souza_packedwino_2026}: on the packed datapath of an $F(m,3)$
 engine, the $3\by3$ network with two convolutions per stage and stride 1 keeps its accuracy with $F(2,3)$ and calibrated
 $F(4,3)$ (\packedTwo\ and \packedFourC\,pp) and loses \packedSixC\,pp with calibrated $F(6,3)$; on the engine's $2\by2$ mode,
 $F(3,2)$, four $2\by2$ networks keep theirs, changing by \twoModeLo\ to \twoModeHi\,pp (the best network,

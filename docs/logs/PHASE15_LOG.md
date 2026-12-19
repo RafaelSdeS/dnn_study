@@ -161,3 +161,6 @@ the kernel**; otherwise = none resolvable at 3 seeds. Per kind, on FP32 and on I
 - 2026-12-16 (user: "na dúvida é melhor rodar e ter do que esperar"; "sim coloque"): seeds 43 / 44 of KD at T = 2 and T = 8,
   `phase_15_kd_soft_t{2,8}_seed{43,44}` (8 runs, the teacher of each seed), beyond the 2026-12-11 rule, which kept T = 4 and
   asked for no seeds. Descriptive only: the rule's decision stands whatever they show. Queued in `~/queue_wave2_normal.txt`.
+- 2026-12-19 (user: "faça tudo"): 845052 (the teacher without label smoothing) sat PENDING behind the QOS-short jobs; moved
+  as the Phase 16 runs were (`scontrol update JobId=845052 Partition=tupi,beagle MinMemoryNode=16384`) and started on beagle
+  the same morning (beagle runs ~2-3x slower than a 4090).
