@@ -420,6 +420,8 @@ Status: `results/phase_11_geometry_analysis/design_status.csv`; findings: `docs/
   Table III in place of the Winograd-share figure, the FC width controls in kernel Fig. 6, placement qualified as worst-case
   only, one label per MACs row in recovery Figs. 3 / 5; slides updated the same day. PAPERS_PLAN "Revisão de 2026-12-13".
   Page cuts wait for a venue (user).
+- ✅ (2026-12-19) Papers and the long article brought up to the synced runs (559 runs, 30 pp; Phase 16 waits for its
+  128-px seeds). The 2026-12-15 slides are frozen (presented). PHASE14_LOG "2026-12-19 (papers + long article)".
 
 ## Runs for the papers' stated limitations (planned and submitted 2026-12-11, user)
 

@@ -308,12 +308,12 @@ their arithmetic's.
 A companion study \cite{souza_recovery_2026} finds its best networks in an AlexNet with two convolutions per stage and a
 stride-1 first layer, with $2\by2$ kernels. The engine's $2\by2$ mode runs them: with $F(3,2)$ the four $2\by2$ networks
 change by \medTwoMode\,pp in the median [\minTwoMode, \maxTwoMode], and packed minus
-unpacked (seed 42) is \packTwoMode\,pp against \packTwo\,pp for $F(2,3)$, inside the \bandAlex\,pp fixed beforehand: the $2\by2$ mode costs what $F(2,3)$ costs. The
-$3\by3$ twin of the best network, not among the \nNets\ networks, run through the arms of the $3\by3$ tiles (one seed),
-changes by
-\strideOneTwo\,pp with $F(2,3)$, \strideOneFourC\,pp with calibrated $F(4,3)$ and \strideOneSixC\,pp with calibrated $F(6,3)$,
-against \twinTwo, \twinFourC\ and \twinSixC\,pp for the AlexNet with two convolutions per stage above: the same cost with
-$F(2,3)$, and less with the larger calibrated tiles.
+unpacked (seed 42) is \packTwoMode\,pp against \packTwo\,pp for $F(2,3)$, inside the \bandAlex\,pp fixed beforehand: the $2\by2$ mode costs what $F(2,3)$ costs. With both modes on one
+engine, an AlexNet alternating the two kernels changes by \altGap\ and \altFc\,pp with GAP and FC classifiers (one seed),
+its all-$3\by3$ twin by \altThreeGap\ and \altThreeFc\,pp. The best
+network's $3\by3$ twin (one seed) changes by \strideOneTwo, \strideOneFourC\ and \strideOneSixC\,pp with $F(2,3)$ and
+calibrated $F(4,3)$ and $F(6,3)$, against \twinTwo, \twinFourC\ and \twinSixC\,pp for the AlexNet with two convolutions per
+stage above: the same cost with $F(2,3)$, less with the larger tiles.
 
 \subsection{Why \texorpdfstring{$F(6,3)$}{F(6,3)} collapses}
 
@@ -354,7 +354,7 @@ least \uKeptCal\% of the transformed values survive, and the three networks reac
 \centering
 \includegraphics[width=\textwidth]{phase_14_winograd_numerics/02_f63_placement.png}
 \caption{Where the $F(6,3)$ convolutions sit and what the network reaches after QAT, with worst-case shifts (seed 42; for the
-two halves, the bar is the mean of seeds 42--44 and each tick one seed). Each row shows the Winograd-eligible convolutions
+halves and ``lowest own error'', the bar is the mean of seeds 42--44 and each tick one seed). Each row shows the Winograd-eligible convolutions
 from input to output (filled: $F(6,3)$; light: $F(2,3)$; hollow: exact) and the test top-1; dashed: FP32 (mean of the
 seeds). Rows go from most to fewest $F(6,3)$ convolutions. ``Lowest own error'' takes the half of the convolutions that err
 least alone at the start of QAT (Fig.~\ref{fig:own}).}
@@ -466,8 +466,7 @@ not the hardware, and keeps BatchNorm in FP32 (folding it into the INT8 weights 
 the 224-px times pair with accuracies measured at 64\,px. Skipping the smallest maps, as the larger
 engines do at 64\,px, moves \coverHeldN\ of \coverRuns\ calibrated arms by at most \coverHeld\,pp and raises
 \coverMovedN\ $F(6,3)$ arms by \coverMovedLo--\coverMovedHi\,pp ($\ddagger$, Fig.~\ref{fig:time}). Among
-the placements, only the two halves ran with calibrated shifts, and $F(m,2)$ only as $F(3,2)$, on four networks,
-with no time measured.
+the placements, only the two halves ran with calibrated shifts, and $F(m,2)$ only as $F(3,2)$, untimed.
 
 \section{Conclusion}
 

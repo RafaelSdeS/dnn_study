@@ -926,3 +926,13 @@ split. The user asked for everything on one recipe, so this phase reruns them on
   - paper_winograd_fpga still 8 pages, paper_recovery 9; `macros --check` clean; the slides' `medTwoMode` -0,3 -> -0,1
     (numbers.tex only, the 2026-12-15 deck not rebuilt). `build_runs_index` +84 rows (1132 with the 54 archive rows appended
     back from git); `build_cross_phase_results` unchanged.
+- 2026-12-19 (papers + long article; user: "Atualize todos os artigos e suas figuras"). Phase 16 waits for its 128-px
+  seeds, the lone mixed-kernels run for its study.
+  - Figures rerun (pt / en / slides): only Phase 11's pt fig 11 (coloured by family like the en copy; same data) and
+    `design_status.csv` (+28 planned cells) changed. Fig 22 not redrawn (checkpoints on PCAD, data unchanged).
+  - paper_winograd_fpga: f23f32 in the text (`alt*`, asserted); the placement caption marks the ranked row as a 3-seed mean;
+    still 8 pp. The 2026-12-15 slides are frozen (presented; user): `slides()` left `macros.py`, numbers.tex stays at a2a9e83.
+  - artigo_kernel (frozen since 12-06) brought up to date: 559 runs (the Phase 11-15 (experiment, model) pairs of
+    runs_index.csv minus the mixed-kernels run), FC rows in tab:robustez, linear probe, KD T=2/8, 224-px times, F(3,2),
+    unpacked F(2,3), f23 / f63c seeds, calibrated halves, ranked seeds, BN fold, cover, f23f32, the k3x3stacked twin; two
+    new refs. 30 pp; `test_artigo_trim` 19 passed.

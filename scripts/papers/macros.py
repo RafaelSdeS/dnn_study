@@ -1,8 +1,9 @@
 """LaTeX number macros of the three papers (docs/plans/PAPERS_PLAN.md, 2026-12-06), in the accelerator group's pattern
 (~/Documents/Winograd-FPGA/scripts/avaliacao_redes/macros_iscas.py): no result number in a paper is typed by hand; each is a
 \\newcommand computed here from the tracked results tables (results/*.csv) and, where no table holds it, from the runs' own
-summaries under outputs/. A paper's main.tex does \\input{numbers}. The 2026-12-15 talk's slides take the papers' own macros
-(slides(), 2026-12-08), so a number on a slide is the one in the paper.
+summaries under outputs/. A paper's main.tex does \\input{numbers}. The 2026-12-15 talk's slides took the papers' own macros
+(slides(), 2026-12-08); the talk was given, so its numbers.tex is frozen as last built (user, 2026-12-19) and no longer built
+here. A macro the slides use still counts as used (check()).
 
     python -m scripts.papers.macros                          # self-test: every macro a paper uses is defined, names are valid
     python -m scripts.papers.macros --build --paper kernel   # writes report/paper_kernel_cost/numbers.tex
@@ -1239,6 +1240,15 @@ def winograd():
     put(("medTwoMode", s(np.median(list(m32.values())), 1)))
     put(("minTwoMode", s(min(m32.values()), 1)))
     put(("maxTwoMode", s(max(m32.values()), 1)))
+    # a net with both kernels on the F(2,3) engine (PHASE14_LOG 2026-12-16 "mixed kernels", descriptive, one seed): F(2,3) on
+    # its stride-1 3x3 convs and the 2x2 mode F(3,2) on its 2x2 ones, against the all-3x3 twin with F(2,3)
+    mix = {n: a - b for n, (a, b) in _wino_arm("f23f32_pack").items()}
+    assert len(mix) == 4, sorted(mix)
+    for head, name in (("gap", "Gap"), ("fcdrop", "Fc")):
+        alt, three = (f"alexnet_{k}_stride2_2pool2x2_map8_{head}_bn" for k in ("kalt3-2", "k3x3"))
+        put((f"alt{name}", s(mix[alt])))
+        put((f"altThree{name}", s(mix[three])))
+        assert mix[three] > mix[alt] > -noise_bands(frame())[("alexnet", True)]["fp32"]  # "within the band, below the twin"
     # BN folded into the weights (wave 3, PHASE14_LOG 2026-12-14 rule): median (bnfold - base arm), one seed, the 14 nets
     # with BN
     for exp, base, name in (("f23_bnfold_pack", "f23_pack", "Two"), ("f43c_bnfold_pack", "f43c_pack", "FourC"),
@@ -1278,23 +1288,7 @@ def winograd():
     return out
 
 
-def slides():
-    """The 2026-12-15 talk (presentation/2026-12_fases_11-14/): the papers' own macros as they print them, with a decimal
-    comma; nothing is recomputed. Plus the total of runs (the long article's tab:blocos): the current (experiment, model)
-    pairs of Phases 11-15 in results/runs_index.csv."""
-    used = _names(TEX["slides"])
-    have = {}
-    for paper in PAPERS:
-        for n, v in BUILDERS[paper]():
-            if n in used:
-                assert have.setdefault(n, v) == v, n  # a name two papers share must be the same number in both
-    r = pd.read_csv(RES / "runs_index.csv")
-    r = r[r.superseded.isna() & r.phase.isin([f"phase_{k}" for k in range(11, 16)])]
-    have["nRunsAll"] = i(len(r[["experiment", "model"]].drop_duplicates()))
-    return [(n, re.sub(r"(\d)\.(\d)", r"\1,\2", v)) for n, v in sorted(have.items())]
-
-
-BUILDERS = {"kernel": kernel, "recovery": recovery, "winograd": winograd, "slides": slides}
+BUILDERS = {"kernel": kernel, "recovery": recovery, "winograd": winograd}
 
 
 def render(paper, pairs):

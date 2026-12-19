@@ -67,7 +67,7 @@ mateus.grellert@inf.ufrgs.br}
 \begin{abstract}
 O algoritmo de Winograd faz convoluções com menos multiplicações, mas só compensa com kernels pequenos, como 2\by2 e 3\by3, enquanto
 redes clássicas, como a AlexNet, usam kernels maiores. Medimos quanto custa trocar esses kernels e como recuperar a
-acurácia perdida, com 404 treinos no Tiny ImageNet e no CIFAR-100, quase todos com uma única receita, mudando um fator por vez, em
+acurácia perdida, com 559 treinos no Tiny ImageNet e no CIFAR-100, quase todos com uma única receita, mudando um fator por vez, em
 FP32 e em INT8. Com classificador GAP e BatchNorm, passar de 3\by3 para 2\by2 custa de 1,0 a 2,4 pontos percentuais (p.p.) na AlexNet,
 na VGG16 e na ResNet-18; na AlexNet, essa perda some quando as duas redes têm a mesma capacidade, e a rede inteira em 2\by2 fica só
 0,5 p.p. abaixo dos kernels originais, com 69\% menos multiplicações. Com classificador totalmente conectado, a mesma AlexNet perde
@@ -75,7 +75,7 @@ na VGG16 e na ResNet-18; na AlexNet, essa perda some quando as duas redes têm a
 convoluções pequenas por estágio recuperam a perda, e a quantização INT8 quase não muda a acurácia: uma AlexNet só com kernels 2\by2
 chega a 60,63\% em INT8, contra 59,45\% da VGG16 (médias de 3 seeds), com um sexto dos parâmetros. Na aritmética simulada de um
 acelerador Winograd em FPGA, a perda mediana em 16 redes é de 0,2 p.p. com F(2,3) e de 6,3 p.p. com F(4,3), e o F(6,3) leva seis
-redes profundas para perto do acaso; com as escalas calibradas do circuito, as perdas caem para 0,8 e 4,6 p.p., sem nenhum colapso.
+redes profundas para perto do acaso; com as escalas calibradas do circuito, as perdas caem para 0,8 e 4,6 p.p., sem nenhum colapso. O modo 2\by2 do circuito de F(2,3), o F(3,2), custa o mesmo que o F(2,3).
 \end{abstract}
 
 \section{Introdução}
@@ -123,11 +123,11 @@ VGG16 3\by3 com GAP e BN.}
 Nossas principais conclusões são:
 \begin{itemize}
 \item O custo do kernel depende da rede e do classificador. Com GAP e BatchNorm, passar de 3\by3 para 2\by2 custa de 1,0 a 2,4 p.p. nas três famílias testadas. Com FC e Dropout, esse custo sobe na AlexNet e some na VGG16.
-\item Na AlexNet com GAP e BatchNorm, o 2\by2 perde para o 3\by3 por ter menos capacidade, não por causa do kernel: com os mesmos MACs e parâmetros, os dois empatam. Com FC e Dropout, é o contrário: com os mesmos MACs nas convoluções, o 2\by2 ainda perde de 1,9 a 2,7 p.p., e a perda é de generalização, porque as duas redes quase decoram o treino. Destilar a partir da 3\by3 fecha mais da metade dessa perda (de 5,03 para 2,27 p.p., 3 seeds).
+\item Na AlexNet com GAP e BatchNorm, o 2\by2 perde para o 3\by3 por ter menos capacidade, não por causa do kernel: com os mesmos MACs e parâmetros, os dois empatam. Com FC e Dropout, é o contrário: com os mesmos MACs nas convoluções, o 2\by2 ainda perde de 1,9 a 2,7 p.p., e a perda é de generalização, porque as duas redes quase decoram o treino. Ela se repete com outras taxas de aprendizado e no CIFAR-100, e uma sonda linear a localiza nas características do corpo 2\by2. Destilar a partir da 3\by3 fecha mais da metade dessa perda (de 5,03 para 2,27 p.p., 3 seeds).
 \item O stride da conv1 ($+$9,7 p.p.) e o BatchNorm ($+$5,2 p.p.) pesam mais que trocar os kernels originais por 3\by3 ($-$1,5 p.p.) ou 3\by3 por 2\by2 ($-$2,5 p.p.), nas medianas de todos os pares, com e sem FC.
 \item Duas convoluções pequenas por estágio recuperam a perda. Com esse corpo, o 2\by2 fica acima do 3\by3 nos 8 pares da seed 42, com cerca de metade dos MACs. Com as seeds 43 e 44, a vantagem se repete nas três seeds sem atalho e em duas de três com atalho.
 \item A quantização INT8 quase não muda a acurácia, seja qual for o kernel. Os grandes ``ganhos'' em INT8 vêm de treino extra.
-\item Na aritmética do acelerador Winograd, o tamanho do bloco de saída custa mais acurácia do que a troca de kernel custou no estudo principal: F(2,3) quase não custa, F(4,3) custa cerca de 6 p.p., e F(6,3) leva seis redes profundas ao acaso. Esse colapso vem das escalas de pior caso, com as quais o erro cresce de uma convolução F(6,3) para a seguinte: com as escalas calibradas do circuito, F(4,3) custa 0,8 p.p. e F(6,3), 4,6 p.p. (medianas das 16 redes), sem nenhum colapso.
+\item Na aritmética do acelerador Winograd, o tamanho do bloco de saída custa mais acurácia do que a troca de kernel custou no estudo principal: F(2,3) quase não custa, F(4,3) custa cerca de 6 p.p., e F(6,3) leva seis redes profundas ao acaso. Esse colapso vem das escalas de pior caso, com as quais o erro cresce de uma convolução F(6,3) para a seguinte: com as escalas calibradas do circuito, F(4,3) custa 0,8 p.p. e F(6,3), 4,6 p.p. (medianas das 16 redes), sem nenhum colapso. O modo 2\by2 do circuito de F(2,3), o F(3,2), custa o mesmo que ele nas quatro redes 2\by2 testadas (médias de 3 seeds).
 \item Boa parte dos ganhos atribuídos antes a blocos de compensação vinha das diferenças de treino: o atalho no Fire, por exemplo, ganha 0,7 p.p. com três seeds, e não mais de 6.
 \end{itemize}
 
@@ -141,12 +141,13 @@ em vez disso, calcula um bloco inteiro da saída de uma vez: transforma um trech
 elemento a elemento e transforma o resultado de volta \cite{lavin2016fast}.
 
 Escrevemos F($m$,$r$) para blocos de saída $m\times m$ e kernel $r\times r$. O método direto usa $m^2r^2$ multiplicações, e o de Winograd,
-$(m+r-1)^2$. Assim, F(2,2) usa 9 em vez de 16 (1,78 vez menos), F(2,3) usa 16 em vez de 36 (2,25 vezes menos) e F(4,3) usa 36 em vez de 144
-(4 vezes menos).
+$(m+r-1)^2$. Assim, F(2,2) usa 9 em vez de 16 (1,78 vez menos), F(2,3) usa 16 em vez de 36 (2,25 vezes menos), assim como F(3,2), que tem o mesmo bloco de entrada 4\by4, e F(4,3) usa 36
+em vez de 144 (4 vezes menos).
 
 Três consequências importam neste artigo. A primeira é que \textbf{o ganho tem um preço numérico}: o limite do erro cresce exponencialmente com
 o tamanho da convolução \cite{barabasz2020error}, e por isso se usam kernels e blocos pequenos. A segunda é que \textbf{um kernel menor
-economiza menos}: o 2\by2 ganha menos com Winograd que o 3\by3, e o 1\by1 não ganha nada, pois a fórmula dá $m^2$ nos dois métodos. A
+economiza menos}: com o mesmo bloco de saída, o 2\by2 ganha menos com Winograd que o 3\by3 (com o mesmo bloco de entrada, F(3,2)
+ganha tanto quanto F(2,3)), e o 1\by1 não ganha nada, pois a fórmula dá $m^2$ nos dois métodos. A
 terceira é que \textbf{nem toda convolução se beneficia}. Consideramos elegíveis só as convoluções densas de stride 1, porque o stride maior
 que 1 quebra os blocos de saída vizinhos e as convoluções \textit{depthwise} não recebem a aceleração nas implementações que medimos
 \cite{souza2026relatorio}.
@@ -204,7 +205,7 @@ segundo é \textbf{mudar uma coisa de cada vez}, para que cada diferença tenha 
 \subsection{Dados}
 
 O conjunto principal é o Tiny ImageNet \cite{le2015tiny}, com imagens 64\by64 de 200 classes, 100 mil imagens de treino e 10 mil de
-validação oficial. Escolhemos esse conjunto pela velocidade, já que 404 treinos longos no ImageNet completo seriam inviáveis, e porque
+validação oficial. Escolhemos esse conjunto pela velocidade, já que 559 treinos longos no ImageNet completo seriam inviáveis, e porque
 conclusões sobre hiperparâmetros obtidas em versões reduzidas do ImageNet costumam valer para o conjunto completo
 \cite{chrabaszcz2017downsampled}.
 
@@ -312,8 +313,8 @@ O \textit{estudo principal} mede cada fator isolado. Como uma grade completa ter
 escolhemos os pares que respondem às perguntas e repetimos com outras seeds onde o efeito era pequeno.
 
 Os \textit{testes de robustez} perguntam se as conclusões dependem da receita ou dos dados. Cada um muda uma coisa declarada: a taxa de
-aprendizado (metade e dobro), o ajuste fino de redes pré-treinadas (100 épocas, taxas 10$^{-3}$ e 10$^{-4}$, e QAT de 10 épocas com
-1/100 da taxa) \cite{li2020rethinking} ou o conjunto de dados. Um último refaz só o QAT da MobileNetV2, com a faixa das ativações
+aprendizado (metade e dobro, na AlexNet com GAP e com FC, uma seed cada), o ajuste fino de redes pré-treinadas (100 épocas, taxas 10$^{-3}$ e 10$^{-4}$, e QAT de 10 épocas com
+1/100 da taxa) \cite{li2020rethinking} ou o conjunto de dados (CIFAR-100, com 3 seeds: a AlexNet com os dois classificadores e a VGG16 com GAP). Um último refaz só o QAT da MobileNetV2, com a faixa das ativações
 cortada (Seção~\ref{sec:int8}).
 
 O \textit{estudo de combinações} pergunta se as técnicas que funcionaram se somam. Uma rede híbrida escolhida a dedo daria um número e
@@ -328,7 +329,7 @@ O \textit{estudo da aritmética Winograd} mede quanto a conta do acelerador cust
 acelerador Winograd em FPGA do grupo, que reproduz a aritmética de ponto fixo de F(2,3), F(4,3) e F(6,3) dentro do QAT (a versão F(2,3) do acelerador está descrita em \cite{schmitz2026multicore}). São 16 redes
 com kernels 3\by3: 14 treinadas em FP32 com a mesma receita e 2 vindas do estudo principal. Cada rede FP32 passa depois por três QATs,
 um por tamanho de bloco, com as mesmas 50 épocas e a mesma taxa do QAT comum, de modo que os três braços de uma rede partem dos mesmos
-pesos e só diferem na aritmética. Comparamos cada braço com o FP32 da própria rede, no conjunto de teste, com uma seed. Dois braços extras
+pesos e só diferem na aritmética. Comparamos cada braço com o FP32 da própria rede, no conjunto de teste, com a seed 42. Dois braços extras
 por rede, um de F(4,3) e um de F(6,3), partem dos mesmos pesos FP32 e trocam as escalas de pior caso do simulador pelas escalas calibradas do circuito sintetizado.
 Nos braços de pior caso, o deslocamento do bloco transformado U é o pior caso do circuito (a faixa toda do INT8 na entrada), e o do filtro
 transformado V acompanha os pesos de cada camada a cada passo; por isso, esses braços dão um teto para a acurácia do circuito com as escalas de
@@ -343,15 +344,32 @@ São sete arranjos de F(6,3): uma convolução a cada duas ou a cada três, a pr
 Os outros dois são F(4,3) na primeira ou na segunda metade. A ResNet-18 tem 19 convoluções que podem usar Winograd, e a VGG-13, 10. Uma metade são 10 e 5 delas (na ResNet-18, a convolução do meio entra nas duas),
 e o último estágio, 4 e 2. As duas metades de F(6,3) foram repetidas com as seeds 43 e 44, do FP32 ao QAT, cada QAT sobre o FP32 da mesma seed.
 
+Outros braços completam o estudo. Um sexto braço por rede roda o F(2,3) sem o empacotamento: U e V ficam exatos e a transformada
+inversa é inteira, de modo que ele é igual, bit a bit, a uma convolução INT8 direta com as mesmas escalas. O braço empacotado menos
+este mede o que o empacotamento e o bloco custam, e este menos o FP32, a quantização INT8 dessas convoluções e as 50 épocas extras.
+Com as seeds 43 e 44, cada uma sobre o FP32 da mesma seed, repetimos na ResNet-18 e na VGG-13 o F(2,3), com e sem empacotamento, o
+F(6,3) calibrado em todas as convoluções e em cada metade, e a metade de menor erro próprio. O modo 2\by2 do circuito de F(2,3), o
+F(3,2), tem o mesmo bloco de entrada 4\by4 e 16 produtos, com as transformações do filtro e inversa trocadas \cite{lavin2016fast,schmitz2027sustained};
+ele roda, com e sem empacotamento, em todas as convoluções 2\by2 de stride 1 de quatro AlexNets: as duas de layout 64 px, com GAP e
+com FC, e as duas de stride 1 com dois por estágio, com e sem atalho (o empacotado com 3 seeds). Pela regra fixada antes, o modo custa
+o mesmo que o F(2,3) se a sua mediana de empacotado menos não empacotado ficar a até 0,8 p.p. da do F(2,3). A AlexNet alternada 3-2 e
+sua gêmea 3\by3, com GAP e com FC, rodam F(2,3) nas convoluções 3\by3 e F(3,2) nas 2\by2, e a rede 3\by3 de stride 1 com dois por
+estágio passa por F(2,3) e por F(4,3) e F(6,3) calibrados, com 3 seeds. Os dois últimos grupos de braços tratam de diferenças entre a
+simulação e o circuito. No primeiro, cada BN que vem logo depois de uma convolução é incorporado aos pesos dela antes da conversão, como
+numa rede implantada (nas 14 redes com BN, com F(2,3), com e sem empacotamento, e com F(4,3) e F(6,3) calibrados). No segundo, F(4,3)
+e F(6,3) calibrados rodam só nas convoluções que o circuito executa a 64 px, e as de mapa menor que o bloco ficam exatas (nas seis redes
+em que isso muda alguma convolução).
+
 O \textit{estudo de destilação} pergunta se o treino, em vez da arquitetura, recupera a perda do 2\by2 com classificador FC. Um professor, a AlexNet 3\by3
 com FC, Dropout e BN já treinada com a mesma seed, ensina a 2\by2 de mesmo classificador durante o treino FP32; o QAT segue a receita. Há dois tipos:
 \textit{soft}, em que o aluno imita as probabilidades do professor suavizadas por uma temperatura $T = 4$, com peso 0,9 \cite{hinton2015distilling},
 e \textit{hard}, em que imita só a classe que o professor escolhe, com peso 0,5 \cite{touvron2021distillation}. Como a destilação também melhora um
 aluno igual ao professor \cite{furlanello2018born}, a própria 3\by3 é destilada como controle, e a parte da perda que a destilação fecha é o ganho
-do 2\by2 menos o ganho da 3\by3. São 2 tipos, 2 alunos e 3 seeds.
+do 2\by2 menos o ganho da 3\by3. São 2 tipos, 2 alunos e 3 seeds, e mais quatro treinos, com a seed 42, testam a destilação
+\textit{soft} com $T = 2$ e $T = 8$ nos dois alunos.
 
 \begin{table}[!t]
-\caption{Treinos por estudo (total: 404). Entre parênteses, os treinos extras com as seeds 43 e 44}
+\caption{Treinos por estudo (total: 559). Entre parênteses, os treinos extras com as seeds 43 e 44}
 \label{tab:blocos}
 \centering
 \footnotesize
@@ -373,25 +391,32 @@ VGG16: um kernel por bloco & 9 (+10) \\
 ResNet-18: kernel da conv1 e dos blocos & 8 (+4) \\
 MobileNetV2 e redes de compensação & 19 (+6) \\
 \midrule
-\multicolumn{2}{@{}l}{\textit{Testes de robustez (47)}} \\
-Taxa de aprendizado 0,005 e 0,02 & 6 \\
+\multicolumn{2}{@{}l}{\textit{Testes de robustez (62)}} \\
+Taxa de aprendizado 0,005 e 0,02, com GAP e com FC & 12 \\
 Ajuste fino de redes pré-treinadas & 12 \\
 QAT com a faixa das ativações cortada (MobileNetV2) & 8 \\
-CIFAR-100 (3 seeds) & 21 \\
+CIFAR-100 (3 seeds) & 30 \\
 \midrule
 \multicolumn{2}{@{}l}{\textit{Estudo de combinações (39; mais 7 redes do principal)}} \\
 Kernel, conv1, corpo e stride da conv1 & 18 (+10) \\
 Blocos Bottleneck e Fire no corpo de stride 1 & 7 (+4) \\
 \midrule
-\multicolumn{2}{@{}l}{\textit{Aritmética Winograd (134)}} \\
+\multicolumn{2}{@{}l}{\textit{Aritmética Winograd (270)}} \\
 Redes FP32 novas & 14 (+4) \\
-QAT com F(2,3), F(4,3) e F(6,3), 16 redes & 48 \\
-QAT com F(4,3) e F(6,3) calibrados, 16 redes & 32 \\
-QAT com Winograd em parte das convoluções, 2 redes & 22 (+8) \\
+QAT com F(2,3), F(4,3) e F(6,3), 16 redes & 48 (+4) \\
+QAT com F(2,3) sem empacotamento, 16 redes & 16 (+4) \\
+QAT com F(4,3) e F(6,3) calibrados, 16 redes & 32 (+4) \\
+QAT com Winograd em parte das convoluções, 2 redes & 26 (+20) \\
 QAT com outras escalas de U no F(6,3), 2 redes & 6 \\
+QAT com o BN incorporado aos pesos, 14 redes & 56 \\
+QAT só nas convoluções que o circuito executa, 6 redes & 7 \\
+QAT com F(3,2) nas redes 2\by2, 4 redes & 8 (+8) \\
+QAT com F(2,3) e F(3,2) na mesma rede, 4 redes & 4 \\
+QAT da rede 3\by3 de stride 1 com dois por estágio & 3 (+6) \\
 \midrule
-\multicolumn{2}{@{}l}{\textit{Destilação (12)}} \\
+\multicolumn{2}{@{}l}{\textit{Destilação (16)}} \\
 Alunos 2\by2 e 3\by3 com FC, \textit{soft} e \textit{hard} & 4 (+8) \\
+Alunos 2\by2 e 3\by3 com FC, \textit{soft} com $T = 2$ e $T = 8$ & 4 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -567,7 +592,9 @@ Com classificador FC e Dropout, porém, o 2\by2 perde \textbf{pelo kernel}. Repe
 
 A acurácia no próprio conjunto de treino mostra de onde vem essa diferença. Medida na última época, com o aumento de dados ligado (e o Dropout, quando há), ela fica longe de 100\% com GAP e BN: 57,8\% na 2\by2 e 73,6\% na 3\by3, e acompanha a capacidade, já que a 2\by2 alargada sobe para 70,6\% e a 3\by3 estreitada cai para 59,8\% (3 seeds cada). Com FC e Dropout, as duas redes quase decoram o treino (96,5\% e 97,6\%), e a 2\by2 alargada fica até acima da 3\by3 no treino (97,8\%), mas 2,66 p.p. abaixo no teste. Com FC, portanto, \textbf{a perda do 2\by2 é de generalização, não de ajuste}: o classificador, com cerca de 55M de parâmetros, decora o treino a partir de qualquer um dos dois corpos, mas as características do corpo 2\by2 generalizam pior, e mais capacidade não resolve isso. Duas medidas com uma seed apontam no mesmo sentido. Sem Dropout e sem BN, as duas redes chegam a 99,6\% e 99,8\% no treino, e o 2\by2 ainda perde 3,4 p.p. no teste, de modo que o Dropout não é a causa. No mapa 1\by1 do layout original, em que o classificador não recebe nenhuma informação de posição, o 2\by2 perde 3,7 p.p. com FC e ganha 1,4 p.p. com GAP, de modo que a perda também não vem da informação espacial que o FC usa e o GAP descarta.
 
-Se a perda é de generalização, um professor 3\by3 pode ensinar o 2\by2 a generalizar melhor, e a destilação \textit{soft} \textbf{fecha mais da metade da perda} (3 seeds). O 2\by2 destilado ganha 4,60 p.p. e chega a 50,25\%, só 0,4 p.p. abaixo da 3\by3 sem destilação (50,68\%). A própria 3\by3 também ganha com a destilação (1,84 p.p.), de modo que a diferença entre as duas cai de 5,03 para 2,27 p.p. em FP32 (de 4,80 para 2,75 p.p. em INT8), e o 2\by2 ganha mais que a 3\by3 nas três seeds. A destilação \textit{hard} não muda nada: a diferença fechada vai de $-$0,51 a $+$0,22 p.p. nas três seeds. Era o esperado, já que o professor acerta 97,6\% do treino e a classe que ele escolhe quase sempre é o próprio rótulo. O que o 2\by2 aprende com o professor, portanto, está nas probabilidades que ele dá às outras classes, não na classe certa.
+Uma sonda linear \cite{alain2016understanding} confirma que a perda está no corpo. Um classificador linear treinado, sem aumento de dados, sobre as médias por canal do último mapa de cada corpo congelado deixa o corpo 2\by2 6,10 p.p. atrás do 3\by3 quando os dois foram treinados com FC, e só 1,41 p.p. quando foram treinados com GAP (3 seeds cada). A primeira diferença passa dos 5,0 p.p. entre as redes inteiras, de modo que o classificador FC não acrescenta a perda: o corpo 2\by2 aprende características piores quando é treinado com esse classificador. A sonda, porém, só vê o que uma leitura linear consegue usar, e, nos corpos treinados com FC, ela fica bem abaixo das próprias redes.
+
+Se a perda é de generalização, um professor 3\by3 pode ensinar o 2\by2 a generalizar melhor, e a destilação \textit{soft} \textbf{fecha mais da metade da perda} (3 seeds). O 2\by2 destilado ganha 4,60 p.p. e chega a 50,25\%, só 0,4 p.p. abaixo da 3\by3 sem destilação (50,68\%). A própria 3\by3 também ganha com a destilação (1,84 p.p.), de modo que a diferença entre as duas cai de 5,03 para 2,27 p.p. em FP32 (de 4,80 para 2,75 p.p. em INT8), e o 2\by2 ganha mais que a 3\by3 nas três seeds. A destilação \textit{hard} não muda nada: a diferença fechada vai de $-$0,51 a $+$0,22 p.p. nas três seeds. Era o esperado, já que o professor acerta 97,6\% do treino e a classe que ele escolhe quase sempre é o próprio rótulo. O que o 2\by2 aprende com o professor, portanto, está nas probabilidades que ele dá às outras classes, não na classe certa. Com as temperaturas $T = 2$ e $T = 8$ (seed 42), a destilação \textit{soft} fecha 1,99 e 2,02 p.p., contra 2,90 p.p. com $T = 4$ na mesma seed, e em INT8 as três ficam a até 0,45 p.p. umas das outras; mantivemos $T = 4$.
 
 No sentido oposto, \textbf{kernels maiores não compram acurácia com GAP}. Com 5\by5 em todas as convoluções, a rede custa 2,8 vezes o 3\by3 e chega a 49,25\%, ou 4,56 p.p. abaixo dele (3 seeds, Figura~\ref{fig:controles}b). Com GAP e BN, portanto, gastar mais só compensou como largura, não como kernel maior. Com FC + Dropout, o 5\by5 chega a 52,14\% (uma seed), perto dos 52,23\% do 11-5-3-3-3,
 o que combina com o que a Tabela~\ref{tab:grade} já mostrou.
@@ -711,11 +738,11 @@ DepthwiseSep & 46,53 & 46,66 & 0,31 & 20 & 0,0 \\
 \end{table}
 
 É preciso lembrar que os MACs contam o método direto. Com Winograd, a vantagem do 2\by2 diminui, porque esse kernel economiza menos (Seção~\ref{sec:fundamentos}). Fizemos uma estimativa com a fórmula $(m+r-1)^2$, aplicada só às convoluções elegíveis: com F(2,3), a rede 3\by3 com dois por estágio cai de 451M para cerca de 202M multiplicações e, com F(2,2), a rede 2\by2 equivalente cai de 201M para cerca de
-114M. A vantagem do 2\by2 passa, assim, de 2,2 vezes para cerca de 1,8 vez. Note que, com F(2,3), a rede 3\by3 faz praticamente as mesmas multiplicações (202M) que a 2\by2 pelo método direto (201M). Essa conta é aritmética, não uma medição: ela ignora o custo das transformações e a precisão numérica, e supõe um acelerador com F(2,2).
+114M. A vantagem do 2\by2 passa, assim, de 2,2 vezes para cerca de 1,8 vez. Note que, com F(2,3), a rede 3\by3 faz praticamente as mesmas multiplicações (202M) que a 2\by2 pelo método direto (201M). O circuito F(2,3) do grupo roda os kernels 2\by2 em F(3,2), com o mesmo bloco de entrada 4\by4 \cite{schmitz2027sustained}; com blocos inteiros nos mapas de 32, 16 e 8 px dessa rede, a 2\by2 faz cerca de 111M multiplicações, quase as mesmas de F(2,2), e a vantagem continua em cerca de 1,8 vez. Essa conta é aritmética, não uma medição: ela ignora o custo das transformações e a precisão numérica.
 
 Também medimos a latência por imagem com batch 1. Para comparar as redes, reavaliamos o estudo principal em um só tipo de máquina (RTX 4090 e Core i9-14900KF), sem treinar de novo (Figura~\ref{fig:latencia}). \textbf{Na GPU, a latência não acompanha os MACs}: com uma imagem por vez, o tempo de disparar cada camada pesa mais que o cálculo, e as 82 redes ficam entre 0,15 e 3,4 ms, sem relação com os MACs (correlação de Spearman de 0,0). Na CPU, o FP32 acompanha mais os MACs (0,6), e 77 das 82 redes gastam menos tempo por MAC que a AlexNet sem adaptação. Já o INT8 na CPU, com batch 1, é mais lento que o FP32 em 75 das 82 redes (mediana de 2,9 vezes), e as ResNet-18 levam cerca de 86 ms (mediana). Em lotes, o mesmo INT8 é mais rápido que o FP32 nas 82 redes (mediana de 0,29 contra 0,78 ms por imagem); não investigamos a causa da lentidão com batch 1. Uma CPU ou GPU comum, portanto, não diz quanto uma rede custa em um acelerador Winograd, e os MACs continuam sendo a nossa medida de custo.
 
-No próprio acelerador, a vazão pode ser simulada. Simulamos os circuitos F(2,3), F(4,3) e F(6,3) camada por camada, com as 16 redes do estudo da aritmética Winograd (Seção~\ref{sec:numerica}) a 64 px, e a saída de cada camada saiu igual, bit a bit, à da referência. A frequência de cada circuito é a maior em que a sua síntese fechou: 250, 171 e 142 MHz. Os circuitos não executam camadas com saída menor que o bloco. Em cinco redes, F(6,3) deixa de fora as do último estágio, de 4 px (3 das 19 convoluções da ResNet-18, por exemplo); na AlexNet 3\by3 de layout original, F(4,3) e F(6,3) deixam de fora 3 das 4 convoluções, de 3 px. Por isso, comparamos os circuitos só nas camadas que os três executam; na AlexNet de layout original, elas são uma convolução, com 22\% das operações. Nelas, \textbf{F(2,3) é o mais rápido} em 11 das 16 redes, e F(4,3), nas outras 5. Em ciclos, os blocos maiores ganham: F(4,3) precisa de 0,77 vez os ciclos de F(2,3), e F(6,3), de 0,88 vez (medianas). Como rodam em frequência mais baixa, porém, F(4,3) leva 1,13 vez o tempo de F(2,3), e F(6,3), 1,55 vez. A 64 px, portanto, o bloco maior perde também em vazão. A Figura~\ref{fig:tempo} junta os dois lados: com as escalas calibradas, F(4,3) e F(6,3) perdem acurácia em relação a F(2,3) e, na maioria das redes, também levam mais tempo. A linha da imagem de entrada, de 66 px, foi completada até 128 px, porque o circuito só endereça linhas com um número de palavras que seja potência de 2; os ciclos já contam essa leitura a mais.
+No próprio acelerador, a vazão pode ser simulada. Simulamos os circuitos F(2,3), F(4,3) e F(6,3) camada por camada, com as 16 redes do estudo da aritmética Winograd (Seção~\ref{sec:numerica}) a 64 px, e a saída de cada camada saiu igual, bit a bit, à da referência. A frequência de cada circuito é a maior em que a sua síntese fechou: 250, 171 e 142 MHz. Os circuitos não executam camadas com saída menor que o bloco. Em cinco redes, F(6,3) deixa de fora as do último estágio, de 4 px (3 das 19 convoluções da ResNet-18, por exemplo); na AlexNet 3\by3 de layout original, F(4,3) e F(6,3) deixam de fora 3 das 4 convoluções, de 3 px. Por isso, comparamos os circuitos só nas camadas que os três executam; na AlexNet de layout original, elas são uma convolução, com 22\% das operações. Nelas, \textbf{F(2,3) é o mais rápido} em 11 das 16 redes, e F(4,3), nas outras 5. Em ciclos, os blocos maiores ganham: F(4,3) precisa de 0,77 vez os ciclos de F(2,3), e F(6,3), de 0,88 vez (medianas). Como rodam em frequência mais baixa, porém, F(4,3) leva 1,13 vez o tempo de F(2,3), e F(6,3), 1,55 vez. A 64 px, portanto, o bloco maior perde também em vazão. A 224 px, em que nenhum mapa fica menor que o bloco, a ordem muda: com os mesmos circuitos, F(4,3) é o mais rápido em 15 das 16 redes, com 0,80 vez o tempo de F(2,3) (mediana), e F(6,3) empata com F(2,3) (1,02 vez). Por DSP, o tempo de F(4,3) multiplicado pelos seus DSPs é 1,27 vez o de F(2,3) a 64 px e 0,90 vez a 224 px, de modo que a vantagem dele no tamanho maior sobrevive aos DSPs a mais. Esses tempos a 224 px mostram onde a ordem dos circuitos muda, não uma acurácia a 224 px, que não medimos. A Figura~\ref{fig:tempo} junta os dois lados: com as escalas calibradas, F(4,3) e F(6,3) perdem acurácia em relação a F(2,3) e, na maioria das redes, também levam mais tempo. A linha da imagem de entrada, de 66 px, foi completada até 128 px, porque o circuito só endereça linhas com um número de palavras que seja potência de 2; os ciclos já contam essa leitura a mais.
 
 \begin{figure*}[!t]
 \centering
@@ -740,9 +767,9 @@ fica acima do FP32 porque a melhor época FP32 veio cedo.}
 \subsection{Os resultados valem em outras condições?}
 \label{sec:robustez}
 
-Em boa parte, sim, mas \textbf{só testamos redes com GAP e BN}: os testes de taxa de aprendizado e de CIFAR-100 usam essa configuração, e o custo maior do 2\by2 com FC na AlexNet não foi repetido fora do cenário original. A Figura~\ref{fig:cenarios} resume os cenários.
+Sim, \textbf{com os dois classificadores}. A Figura~\ref{fig:cenarios} resume os cenários.
 
-O custo do kernel se repete. Trocar 3\by3 por 2\by2 custa de 0,7 a 2,4 p.p. em FP32 em todos os cenários e quase nada quando os MACs são iguais. Trocar os kernels originais por 3\by3 empata ou melhora um pouco nos cenários com AlexNet; na ResNet-18, a mesma troca fica em $-$0,95 p.p., dentro da faixa de uma seed.
+O custo do kernel se repete. Com GAP, trocar 3\by3 por 2\by2 custa de 0,7 a 2,4 p.p. em FP32 em todos os cenários e quase nada quando os MACs são iguais. Trocar os kernels originais por 3\by3 empata ou melhora um pouco nos cenários com AlexNet; na ResNet-18, a mesma troca fica em $-$0,95 p.p., dentro da faixa de uma seed.
 
 \begin{figure*}[!t]
 \centering
@@ -753,8 +780,10 @@ O custo do kernel se repete. Trocar 3\by3 por 2\by2 custa de 0,7 a 2,4 p.p. em F
 
 Com outras taxas de aprendizado (Tabela~\ref{tab:robustez}), a diferença entre 3\by3 e 11-5-3-3-3 fica dentro da faixa de uma seed nas taxas 0,005 e 0,02, então não afirmamos ordem entre eles. O 2\by2 fica abaixo do 3\by3 nas três taxas, de 0,7 a 1,1 p.p.; contra o 11-5-3-3-3, a diferença fica dentro da faixa nas taxas 0,005 e 0,02. Além disso, a taxa 0,02 fica acima da média das 3 seeds da taxa 0,01 nas três redes ($+$0,4 a $+$0,8 p.p., duas delas dentro da faixa), um sinal fraco de que a receita pode não ser a melhor para cada rede.
 
+Com FC e Dropout, a perda da AlexNet também se repete em todas as condições e continua maior que com GAP: o 2\by2 fica de 4,94 a 5,04 p.p. abaixo do 3\by3 nas duas taxas (uma seed cada) e 4,00 p.p. abaixo no CIFAR-100 (3 seeds), de 2,8 a 4,3 p.p. a mais que com GAP na mesma condição. Com FC, o 3\by3 também fica de 1,75 a 1,77 p.p. abaixo dos kernels originais nas duas taxas, como no estudo principal, e empata com eles no CIFAR-100.
+
 \begin{table}[!t]
-\caption{Robustez: acurácia FP32 (\%) por kernel}
+\caption{Robustez: acurácia FP32 (\%) por kernel (redes com BN)}
 \label{tab:robustez}
 \centering
 \footnotesize
@@ -763,14 +792,20 @@ Com outras taxas de aprendizado (Tabela~\ref{tab:robustez}), a diferença entre 
 \toprule
 \textbf{Cenário} & \textbf{11-5-3-3-3} & \textbf{3\by3} & \textbf{Alt. 3-2} & \textbf{2\by2} \\
 \midrule
-\multicolumn{5}{@{}l}{\textit{AlexNet, Tiny ImageNet, seed 42}} \\
+\multicolumn{5}{@{}l}{\textit{AlexNet com GAP, Tiny ImageNet, seed 42}} \\
 Taxa 0,005 & 52,15 & 52,27 & --- & 51,57 \\
 Taxa 0,01 (receita) & 52,83 & 53,50 & --- & 52,39 \\
 Taxa 0,02 & 53,89 & 54,22 & --- & 53,22 \\
 \midrule
+\multicolumn{5}{@{}l}{\textit{AlexNet com FC + Dropout, Tiny ImageNet, seed 42}} \\
+Taxa 0,005 & 52,55 & 50,78 & --- & 45,74 \\
+Taxa 0,01 (receita) & 52,23 & 50,75 & --- & 45,68 \\
+Taxa 0,02 & 52,35 & 50,60 & --- & 45,66 \\
+\midrule
 \multicolumn{5}{@{}l}{\textit{CIFAR-100, 3 seeds}} \\
-AlexNet & 63,00 & 63,34 & 63,42 & 62,09 \\
-VGG16 & --- & 71,08 & 70,99 & 70,31 \\
+AlexNet com GAP & 63,00 & 63,34 & 63,42 & 62,09 \\
+AlexNet com FC + Dropout & 63,91 & 64,18 & --- & 60,17 \\
+VGG16 com GAP & --- & 71,08 & 70,99 & 70,31 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -852,6 +887,11 @@ para o FP32, no conjunto de teste, é de $-$0,2 p.p. em F(2,3) (de $-$0,7 a $+$3
 (de $-$59,8 a $-$10,5). Os valores mais altos de F(2,3) e F(4,3) são da AlexNet 3\by3 de layout original, cuja melhor época FP32 veio cedo: ali o QAT
 também é treino extra (Seção~\ref{sec:int8}).
 
+Parte do custo do F(2,3) não vem do Winograd. Sem o empacotamento, o F(2,3) é igual, bit a bit, a uma convolução INT8 direta, e muda as redes
+em $-$0,1 p.p. (mediana): é a quantização dessas convoluções somada às 50 épocas extras. O braço empacotado fica a $-$0,04 p.p. dele na
+mediana (de $-$0,49 a $+$0,29), de modo que o empacotamento não custa nada mensurável ao F(2,3), e o que os blocos maiores perdem além disso
+vem da aritmética deles.
+
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.86\textwidth]{phase_14_winograd_numerics/01_winograd_numerics.png}
@@ -881,7 +921,7 @@ F(6,3), mas só a GoogLeNet chega a 48,5\%. O que decide, portanto, é \textbf{s
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{phase_14_winograd_numerics/02_f63_placement.png}
-\caption{Onde ficam as convoluções F(6,3) e quanto a rede acerta depois do QAT, com as escalas de pior caso (seed 42; nas duas metades, a barra é a média das seeds 42 a 44 e cada traço é uma seed). Em cada linha, as convoluções
+\caption{Onde ficam as convoluções F(6,3) e quanto a rede acerta depois do QAT, com as escalas de pior caso (seed 42; nas duas metades e na de menor erro próprio, a barra é a média das seeds 42 a 44 e cada traço é uma seed). Em cada linha, as convoluções
 que podem usar Winograd, da entrada à saída (cheias em F(6,3), claras em F(2,3) e vazadas exatas), e ao lado o top-1 no teste; a linha tracejada é o FP32 (média das seeds).
 As linhas vão do maior para o menor número de convoluções F(6,3), e os traços horizontais separam os grupos com números diferentes. As linhas
 ``menor erro próprio'' põem F(6,3) na metade das convoluções que menos erram sozinhas no início do QAT (Figura~\ref{fig:erro_conv}).}
@@ -934,8 +974,8 @@ Se cada convolução erra de um jeito sozinha, \textbf{escolher as que menos err
 convoluções com o menor erro próprio no início do QAT, em vez da primeira metade (Figura~\ref{fig:erro_conv}). A escolha troca duas convoluções
 do início por duas do fim. A ResNet-18 chega a 49,94\% e a VGG-13, a 47,45\%, 1,0 e 3,6 p.p. abaixo da primeira metade na mesma seed; com F(2,3)
 nas outras convoluções, ficam 1,3 e 0,4 p.p. abaixo (uma seed). Pela regra que fixamos antes, o braço precisava ficar mais de 2 p.p. acima da
-primeira metade para ganhar mais seeds, e não ficou em nenhuma das redes. O erro de cada convolução sozinha, portanto, não diz qual metade custa
-menos depois do QAT.
+primeira metade para ganhar mais seeds, e não ficou em nenhuma das redes. Mesmo assim, repetimos o braço com as seeds 43 e 44: na média das
+três, ele fica 1,1 e 2,2 p.p. abaixo da primeira metade. O erro de cada convolução sozinha, portanto, não diz qual metade custa menos depois do QAT.
 
 \begin{figure*}[!t]
 \centering
@@ -953,7 +993,20 @@ Depois das 50 épocas de QAT, nas 16 redes, a mediana da diferença para o FP32 
 $-$4,6 p.p. em F(6,3) (de $-$6,6 a $+$0,3), contra $-$6,3 e $-$40,1 p.p. com as escalas de pior caso. A calibrada fica acima da de pior caso nas 16 redes, nos dois
 tamanhos, e nenhuma rede colapsa: a pior em F(6,3), a WRN-28-2, perde 6,6 p.p. A ResNet-18, por exemplo, vai de 0,56\% a 54,66\% em F(6,3), contra 57,81\% em F(4,3)
 e 59,22\% em FP32; com F(6,3) em uma convolução a cada duas e as escalas de pior caso, ela fica em 44,51\%. O bloco maior continua custando: com as escalas calibradas, o F(4,3) fica acima do F(6,3) nas 16 redes (3,6 p.p. de diferença mediana), e o
-F(2,3), acima do F(4,3) em 15 delas.
+F(2,3), acima do F(4,3) em 15 delas. Três seeds na ResNet-18 e na VGG-13 mantêm essa ordem: o F(2,3) muda as duas redes de $-$0,54 a
+$+$0,25 p.p., e o F(6,3) calibrado, de $-$5,1 a $-$3,3 p.p.
+
+Com as escalas calibradas, \textbf{o efeito da posição some}. Na média das três seeds, a primeira e a segunda metade em F(6,3) mudam a
+ResNet-18 em $-$2,7 e $-$2,1 p.p. (a segunda custa menos em todas as seeds, 0,6 p.p. em média, abaixo dos 2 p.p. fixados antes) e a VGG-13
+em $-$2,7 e $-$2,9 p.p., com um sinal que muda entre as seeds. Cada metade, com a outra exata, ainda muda a rede de $-$3,2 a $-$2,0 p.p.
+nas seeds, contra $-$4,1 e $-$4,8 p.p. com todas as convoluções em F(6,3) calibrado.
+
+Testamos também duas diferenças entre a simulação e o circuito. Incorporar cada BN aos pesos INT8 da convolução anterior, como numa rede
+implantada, muda a mediana das 14 redes que o têm em $-$0,2, $-$0,5 e $-$4,8 p.p. com F(2,3) e F(4,3) e F(6,3) calibrados, e em $-$0,03 p.p.
+no F(2,3) sem empacotamento (uma seed): a incorporação não custa nada no INT8 exato nem no F(2,3), custa meio ponto no F(4,3) calibrado e,
+no F(6,3) calibrado, quase tanto quanto o próprio bloco, por um motivo que não investigamos. Já deixar exatas as convoluções de mapa menor
+que o bloco, que os circuitos de F(4,3) e F(6,3) não executam a 64 px (Seção~\ref{sec:hardware}), muda 4 dos 7 braços calibrados afetados
+em no máximo 0,3 p.p. e melhora os outros 3, todos em F(6,3) (VGG16, VGG-Style e a AlexNet de layout original), em 0,8 a 1,3 p.p.
 
 \textbf{O custo que sobra não vem da escala de U.} No F(6,3), cada posição do bloco transformado U desce um número fixo de bits para caber na
 largura do circuito: de 9 a 11 bits na escala de pior caso (10,5 em média) e de 7 a 9 na do circuito (8,3) (Figura~\ref{fig:escalas}). Testamos outras três formas de
@@ -965,6 +1018,15 @@ aprendido por convolução, a partir do de pior caso; e aprendido para a rede to
 caso. Mudar a escala de U, portanto, não reduz o que o F(6,3) ainda custa com as escalas do circuito. Como o calibrado só muda o deslocamento de U e mantém as
 outras escalas como nos braços de pior caso, ele mostra também que \textbf{o colapso vem só do deslocamento de U}: com o deslocamento de pior caso e as mesmas outras escalas,
 as duas redes ficam no acaso (0,56\% e 0,48\%).
+
+Por fim, \textbf{o modo 2\by2 do circuito custa o mesmo que o F(2,3)}. Com F(3,2) em todas as convoluções 2\by2 de stride 1 das quatro
+AlexNets 2\by2, as redes mudam de $-$0,6 a $+$0,4 p.p. na média das três seeds (mediana de $-$0,1), e o braço empacotado menos o não
+empacotado fica em $-$0,10 p.p. na mediana (seed 42), contra $-$0,04 p.p. no F(2,3), dentro dos 0,8 p.p. fixados antes. Com os dois modos no
+mesmo circuito, a AlexNet alternada 3-2 muda $-$0,76 e $-$0,72 p.p. com GAP e com FC (uma seed), mais que a gêmea toda 3\by3 ($-$0,12 e
+$-$0,11) e que a toda 2\by2 com F(3,2) ($-$0,56 e $-$0,25), mas ainda dentro da faixa de uma seed; com GAP, ela continua acima da 3\by3 no
+circuito (53,91\% contra 53,36\%). A gêmea 3\by3 das melhores redes do estudo de combinações (Seção~\ref{sec:combinacoes}: conv1 com stride
+1 e duas convoluções por estágio) muda $+$0,36, $-$0,07 e $-$2,46 p.p. com F(2,3) e F(4,3) e F(6,3) calibrados (média de três seeds), contra
+$-$0,16, $-$1,07 e $-$6,04 p.p. na AlexNet de stride 2 com duas por estágio (seed 42): o mesmo custo com F(2,3) e menos com os blocos maiores.
 
 \begin{figure*}[!t]
 \centering
@@ -993,10 +1055,10 @@ Os resultados apontam para algumas escolhas:
 \subsection{2\by2 ou 3\by3?}
 \label{sec:2x2ou3x3}
 
-A escolha \textbf{depende do hardware}. Em acurácia, com dois por estágio, o 2\by2 fica à frente e faz cerca de metade dos MACs diretos, ou cerca de 1,8 vez menos com Winograd (Seção~\ref{sec:hardware}). Esse kernel, porém, precisa de um acelerador preparado para ele.
+A escolha \textbf{depende do hardware}. Em acurácia, com dois por estágio, o 2\by2 fica à frente e faz cerca de metade dos MACs diretos, ou cerca de 1,8 vez menos com Winograd (Seção~\ref{sec:hardware}). Esse kernel, porém, precisa de um acelerador preparado para ele, como o modo F(3,2) do circuito de F(2,3) do grupo \cite{schmitz2027sustained}.
 
-A aritmética do acelerador também pesa (Seção~\ref{sec:numerica}). Os resultados de F($m$,3) vêm da simulação, não do hardware, e o kernel 2\by2
-fica fora dessas transformações, então não há medida equivalente para F($m$,2). Assim, um acelerador com F(2,3) e redes 3\by3 é \textbf{a opção sem custo de acurácia medido}. Com F(4,3) e as escalas de pior caso, a perda é de cerca de 6 p.p. (no pior caso, 8,6); com as escalas calibradas do circuito, cai para 0,8 p.p. (no pior caso, 1,5). Com F(6,3) e as escalas de pior caso, sete das oito redes profundas ficam inutilizáveis; a exceção, a GoogLeNet, tem uma convolução 1\by1 exata antes de quase todas as convoluções F(6,3), o que impede o erro de se acumular, e intercalar convoluções exatas tem o mesmo efeito, mas a ResNet-18 e a VGG-13 ainda perdem 14,7 e 12,2 p.p. Nessas duas redes, a perda com F(6,3) em parte das convoluções vai de 1,5 a 20,6 p.p., conforme quantas são e onde ficam; a exceção é a VGG-13 com 8 de 10, que fica em 4,00\%. Com as calibradas, a perda é de 4,6 p.p. (no pior caso, 6,6) e nenhuma rede colapsa (16 redes, uma seed cada).
+A aritmética do acelerador também pesa (Seção~\ref{sec:numerica}). Os resultados vêm da simulação, não do hardware. Para o kernel 2\by2,
+medimos só o F(3,2), que custa o mesmo que o F(2,3); blocos maiores para 2\by2, como F(4,2), ficaram de fora. Assim, um acelerador com F(2,3), com redes 3\by3 ou, no modo F(3,2), com redes 2\by2, é \textbf{a opção sem custo de acurácia medido}. Com F(4,3) e as escalas de pior caso, a perda é de cerca de 6 p.p. (no pior caso, 8,6); com as escalas calibradas do circuito, cai para 0,8 p.p. (no pior caso, 1,5). Com F(6,3) e as escalas de pior caso, sete das oito redes profundas ficam inutilizáveis; a exceção, a GoogLeNet, tem uma convolução 1\by1 exata antes de quase todas as convoluções F(6,3), o que impede o erro de se acumular, e intercalar convoluções exatas tem o mesmo efeito, mas a ResNet-18 e a VGG-13 ainda perdem 14,7 e 12,2 p.p. Nessas duas redes, a perda com F(6,3) em parte das convoluções vai de 1,5 a 20,6 p.p., conforme quantas são e onde ficam; a exceção é a VGG-13 com 8 de 10, que fica em 4,00\%. Com as calibradas, a perda é de 4,6 p.p. (no pior caso, 6,6) e nenhuma rede colapsa (16 redes, uma seed cada), mas incorporar o BN aos pesos, como numa rede implantada, acrescenta outros 4,8 p.p. (mediana).
 
 \subsection{O que muda em relação ao trabalho anterior}
 
@@ -1009,16 +1071,16 @@ As demais fases do projeto entram só como contexto, porque usaram protocolos di
 
 A principal limitação é \textbf{o número de seeds}: a maioria das comparações usa uma só. As três melhores redes do estudo de combinações foram repetidas com as seeds 43 e 44 e continuam acima da VGG16, mas 15 das 24 combinações têm só a seed 42. Os blocos Bottleneck e Fire também têm só a seed 42, exceto os dois Fire com dois blocos por estágio, repetidos com as seeds 43 e 44; das redes de compensação do estudo principal, só Fire, FireBypass e FinalBottleneckResidual têm três seeds.
 
-O alcance da receita e dos controles também é limitado. A receita única não é a melhor para cada rede, e uma receita pode mudar a ordem entre arquiteturas \cite{bello2021revisiting,wightman2021resnet}; a taxa 0,02, por exemplo, pode melhorar as três redes testadas. Os testes de taxa e de CIFAR-100 usam GAP e BN. Com FC, o controle de capacidade e a acurácia de treino mostram que a perda do 2\by2 na AlexNet vem do kernel e é de generalização, mas não por que as características do corpo 2\by2 generalizam pior. A destilação usou um só ajuste (temperatura e pesos fixos) e um professor treinado com \textit{label smoothing}, que costuma tornar os professores piores \cite{muller2019when}; outro ajuste pode fechar mais da perda. Os dados têm 64 px e 32 px, e as imagens de 224 px são apenas ampliações. Além disso, os três treinos da MobileNetV2 pré-treinada ficaram abaixo da nossa guarda de conversão; o QAT com a faixa das ativações cortada, que os faz passar, foi testado com uma seed só.
+O alcance da receita e dos controles também é limitado. A receita única não é a melhor para cada rede, e uma receita pode mudar a ordem entre arquiteturas \cite{bello2021revisiting,wightman2021resnet}; a taxa 0,02, por exemplo, pode melhorar as redes com GAP testadas. Os testes de taxa têm uma seed por rede. Com FC, o controle de capacidade, a acurácia de treino e a sonda linear mostram que a perda do 2\by2 na AlexNet vem do kernel, é de generalização e está nas características do corpo, mas não por que elas generalizam pior. A destilação usou um só peso entre as perdas e, com três seeds, uma só temperatura (outras duas, com uma seed, não foram melhores), além de um professor treinado com \textit{label smoothing}, que costuma tornar os professores piores \cite{muller2019when}; outro ajuste pode fechar mais da perda. Os dados têm 64 px e 32 px, e as imagens de 224 px são apenas ampliações. Além disso, os três treinos da MobileNetV2 pré-treinada ficaram abaixo da nossa guarda de conversão; o QAT com a faixa das ativações cortada, que os faz passar, foi testado com uma seed só.
 
-Do lado do hardware, \textbf{nada foi medido em um acelerador real}. Os resultados F($m$,3) têm uma seed por rede (três só nas duas metades de F(6,3) da ResNet-18 e da VGG-13) e vêm da simulação, que aplica a conta do acelerador só às convoluções Winograd. As escalas calibradas, que evitam o colapso em F(6,3), vêm de um circuito sintetizado, foram escolhidas numa VGG16 da ImageNet e não nestas redes, e também têm uma seed por rede. A explicação do acúmulo do erro vem de três redes medidas no início do QAT. Os arranjos com Winograd em parte das convoluções cobrem só duas delas, com uma seed cada, de modo que diferenças perto de 2 p.p., como a das duas metades na VGG-13, não se resolvem. O mesmo vale para os braços que mudam a escala de U e para os que escolhem as convoluções pelo erro próprio; o deslocamento aprendido mal se moveu com a taxa de aprendizado do QAT, então não sabemos o que ele faria com uma taxa maior. A parcela de MACs e a estimativa com Winograd usam só a geometria das camadas, e a vazão vem da simulação, só a 64 px. A latência foi medida só em uma GPU e uma CPU comuns, e não sabemos por que o INT8 com batch 1 é mais lento que o FP32. Os treinos rodaram em GPUs diferentes; essa diferença faz parte da variação entre execuções e também afeta a seed 42 do estudo de combinações: as duas melhores redes foram treinadas em GPUs diferentes.
+Do lado do hardware, \textbf{nada foi medido em um acelerador real}. Os resultados F($m$,3) têm uma seed por rede (três só em alguns braços da ResNet-18 e da VGG-13 e da gêmea 3\by3 das melhores redes) e vêm da simulação, que aplica a conta do acelerador só às convoluções Winograd. As escalas calibradas, que evitam o colapso em F(6,3), vêm de um circuito sintetizado, foram escolhidas numa VGG16 da ImageNet e não nestas redes, e também têm, na maioria, uma seed por rede. A explicação do acúmulo do erro vem de três redes medidas no início do QAT. Os arranjos com Winograd em parte das convoluções cobrem só duas delas, a maioria com uma seed, de modo que diferenças perto de 2 p.p., como a das duas metades na VGG-13, não se resolvem. O mesmo vale para os braços que mudam a escala de U; o deslocamento aprendido mal se moveu com a taxa de aprendizado do QAT, então não sabemos o que ele faria com uma taxa maior. O F(3,2) foi medido só em quatro redes, sem tempo, e não investigamos por que incorporar o BN custa tanto no F(6,3). A parcela de MACs e a estimativa com Winograd usam só a geometria das camadas, e a vazão vem da simulação, a 64 e a 224 px, mas a acurácia só foi medida a 64 px. A latência foi medida só em uma GPU e uma CPU comuns, e não sabemos por que o INT8 com batch 1 é mais lento que o FP32. Os treinos rodaram em GPUs diferentes; essa diferença faz parte da variação entre execuções e também afeta a seed 42 do estudo de combinações: as duas melhores redes foram treinadas em GPUs diferentes.
 
 \section{Conclusão}
 
 Restringir o kernel \textbf{custa pouco quando o resto da rede está bem escolhido}. Com GAP e BN, trocar os kernels originais da AlexNet por 3\by3 não custa nada, e a rede inteira em 2\by2 perde só 0,5 p.p. Nessa configuração, o custo do 2\by2 em relação ao 3\by3 vem da capacidade: com os mesmos MACs e parâmetros, os dois empatam. Com FC, porém, o custo na AlexNet chega a 6,6 p.p. e vem do próprio kernel, porque com o mesmo custo nas convoluções o 2\by2 ainda perde de 1,9 a 2,7 p.p.; na VGG16, os dois empatam. Por isso, o custo do kernel
-deve ser lido junto com o classificador e a família da rede. Essa perda com FC é de generalização e cede em parte ao treino: destilar a partir de uma 3\by3 fecha mais da metade dela.
+deve ser lido junto com o classificador e a família da rede. Essa perda com FC se repete com outras taxas de aprendizado e no CIFAR-100, é de generalização, está nas características do corpo 2\by2 e cede em parte ao treino: destilar a partir de uma 3\by3 fecha mais da metade dela.
 
-A geometria e o BN costumam pesar mais que o kernel, e a quantização INT8 quase não pesa. Duas convoluções pequenas por estágio recuperam a perda e, nos pares testados, o 2\by2 fica à frente do 3\by3 com cerca de metade dos MACs. Com três seeds, essa vantagem de 1 a 2 p.p. se confirma sem atalho, mas não com atalho. Na aritmética do acelerador, o tamanho do bloco de saída custa mais acurácia do que a troca de kernel: F(2,3) quase não custa, e F(6,3) inutiliza a maioria das redes profundas com as escalas de pior caso, mas não com as escalas calibradas do circuito, com as quais F(4,3) custa 0,8 p.p. e F(6,3), 4,6 p.p. (medianas das 16 redes). Com GAP e BN, o custo e a ordem dos kernels se repetem com outras taxas de aprendizado e no CIFAR-100.
+A geometria e o BN costumam pesar mais que o kernel, e a quantização INT8 quase não pesa. Duas convoluções pequenas por estágio recuperam a perda e, nos pares testados, o 2\by2 fica à frente do 3\by3 com cerca de metade dos MACs. Com três seeds, essa vantagem de 1 a 2 p.p. se confirma sem atalho, mas não com atalho. Na aritmética do acelerador, o tamanho do bloco de saída custa mais acurácia do que a troca de kernel: F(2,3) quase não custa, e F(6,3) inutiliza a maioria das redes profundas com as escalas de pior caso, mas não com as escalas calibradas do circuito, com as quais F(4,3) custa 0,8 p.p. e F(6,3), 4,6 p.p. (medianas das 16 redes). O modo 2\by2 do circuito de F(2,3), o F(3,2), custa o mesmo que ele, de modo que o circuito de bloco pequeno serve tanto às redes 3\by3 quanto às 2\by2. Com GAP e BN, o custo e a ordem dos kernels também se repetem com outras taxas de aprendizado e no CIFAR-100.
 
 Para quem projeta redes para aceleradores Winograd, a mensagem é simples: \textbf{não é preciso manter kernels grandes no corpo da rede para ter boa acurácia}, desde que a geometria e o classificador sejam escolhidos para isso.
 
@@ -1028,7 +1090,7 @@ Queremos:
 \begin{itemize}
 \item entender por que, com classificador FC, as características do corpo 2\by2 generalizam pior que as do 3\by3, e se outro ajuste da destilação fecha o resto da diferença;
 \item medir se o número de canais explica por que as convoluções do fim erram mais com F(6,3), e por que o QAT corrige menos esse erro, e repetir os outros arranjos com mais seeds;
-\item aprender o deslocamento de U com uma taxa de aprendizado maior que a do QAT;
+\item aprender o deslocamento de U com uma taxa de aprendizado maior que a do QAT, e entender por que incorporar o BN aos pesos custa tanto no F(6,3);
 \item medir a vazão em um acelerador real;
 \item repetir as comparações principais em imagens de resolução maior.
 \end{itemize}
@@ -1120,6 +1182,9 @@ H. Li \textit{et al.}, ``Rethinking the hyperparameters for fine-tuning,'' in \t
 \bibitem{schmitz2026multicore}
 T. H. Schmitz, L. Picinin, P. T. L. Pereira, and M. Grellert, ``A multi-core Winograd F(2,3) FPGA accelerator with low on-chip memory footprint for VGG16 convolution,'' in \textit{Proc. Symposium on Integrated Circuits and Systems Design (SBCCI)}, 2026.
 
+\bibitem{schmitz2027sustained}
+T. H. Schmitz, P. T. L. Pereira, R. S. de Souza, and M. Grellert, ``A sustained-throughput Winograd CNN accelerator with an on-chip activation hierarchy,'' submetido ao \textit{IEEE Int. Symp. Circuits and Systems (ISCAS)}, 2027.
+
 \bibitem{hinton2015distilling}
 G. Hinton, O. Vinyals, and J. Dean, ``Distilling the knowledge in a neural network,'' arXiv:1503.02531, 2015.
 
@@ -1146,6 +1211,9 @@ B. Efron and R. J. Tibshirani, \textit{An Introduction to the Bootstrap}. Chapma
 
 \bibitem{bouthillier2021accounting}
 X. Bouthillier \textit{et al.}, ``Accounting for variance in machine learning benchmarks,'' in \textit{Proc. Machine Learning and Systems (MLSys)}, 2021.
+
+\bibitem{alain2016understanding}
+G. Alain and Y. Bengio, ``Understanding intermediate layers using linear classifier probes,'' \textit{arXiv preprint arXiv:1610.01644}, 2016.
 
 \bibitem{kendall1938new}
 M. G. Kendall, ``A new measure of rank correlation,'' \textit{Biometrika}, vol. 30, no. 1--2, pp. 81--93, 1938.
