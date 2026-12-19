@@ -643,3 +643,45 @@ Plan (user: "prepare todos os 4", seeds 42 / 43 / 44 from the start; rule fixed 
 Rule: 3-seed means; a difference counts past the band of 3-seed means (0.46 pp), else a tie. The questions: does the order of the
 alternation matter (kalt2-3 vs kalt3-2), and does a mixed stage sit between the two stacked bodies or match one at fewer MACs.
 No analysis script until the runs are in (`scripts/phase13/hybrids.py` keeps to its GRID; these runs do not enter it).
+
+## 2026-12-19 (unit hybrids): `phase_13_unit_hybrids` -- unit x skip x kernel on one body, the Phases 3-4 question redone
+
+Plan (user: "Todas as ondas. Não espere nada, FAÇA TODOS. Prioridade baixa. 3 SEEDS"; plan
+`~/.claude/plans/soft-launching-hammock.md`; rule fixed before any number). Phases 3-4 ranked Bottleneck, Fire, depthwise and
+residual and their pairs, each net with its own geometry and width; under the one recipe (`phase_11_families`) the ranking
+moved (FinalBottleneckResidual 55.93, TinyMobileNetV2 57.96, FinalFireResidual 54.96) and none was crossed with the kernel.
+Stage B and `phase_13_mixed_kernels` did the matched-pair version only in part: conv / residual x 3x3 / 2x2, Fire /
+Bottleneck without a skip, the mixed stage only in plain convs. Thirteen nets x seeds 42 / 43 / 44 = 39 runs, all on the
+stride-1 two-per-stage GAP + BN body (every conv, conv1 included, becomes the unit, as in Stage B) except `kmix3-2`:
+
+| cell (`alexnet_<cell>_stride1_2pool2x2_map16_gap_bn`) | what | MACs | params | matched against (3 seeds) |
+|---|---|---|---|---|
+| `k3x3fireresidual` / `k2x2fireresidual` | Fire + a skip around each unit, 1x1 projection where the channels change (Iandola et al. 2016 Sec. 6, simple + complex bypass) | 427M / 270M | 1.18M / 0.79M | `k{3x3,2x2}firestacked` |
+| `k3x3bottleneckresidual` / `k2x2bottleneckresidual` | He et al. 2016's bottleneck block (Sec. 4.1, option B shortcut) | 387M / 277M | 0.92M / 0.72M | `k{3x3,2x2}bottleneckstacked` |
+| `kalt3-2residual` | the residual pair 3x3 then 2x2 | 1233M | 3.77M | `k{3x3,2x2}residual` (`phase_13_hybrids`) |
+| `kalt3-2firestacked` / `kalt3-2bottleneckstacked` | each stage's two units 3x3 then 2x2 | 289M / 274M | 0.80M / 0.63M | `k{3x3,2x2}{fire,bottleneck}stacked` |
+| `k3x3mbconvstacked` / `k2x2mbconvstacked` | MobileNetV2 inverted residual: expansion 6, k x k depthwise, linear projection, skip where the shape holds (Sandler et al. 2018) | 2443M / 2414M | 7.07M / 7.01M | `k{3x3,2x2}stacked`, the Fire / Bottleneck cells |
+| `k3x3dwsepstacked` / `k2x2dwsepstacked` | k x k depthwise + 1x1, BN + ReLU after each (Howard et al. 2017 Fig. 3) | 214M / 209M | 0.65M / 0.64M | same |
+| `kmix3-2stacked` | every conv half 3x3, half 2x2 filters (MixConv's equal split, Tan & Le BMVC 2019, on a dense conv) | 1303M | 3.76M | `k{3x3,2x2}stacked`, `kalt3-2stacked` |
+| `kmix3-2` (`_stride2_2pool2x2_map8_gap_bn`) | the same on Phase 11's 5-conv GAP + BN body | 121M | 1.68M | `alexnet_{k3x3,k2x2,kalt3-2}_stride2_2pool2x2_map8_gap_bn` |
+
+The 3-2 order is Phase 11's convention (the user did not wait for `phase_13_mixed_kernels`' order contrast). 2x2 convs sit behind
+SymmetricPad2d (C2sp, Wu et al. NeurIPS 2019) via `models.compensation._conv_bn`. Code: `AlexNetStacked` (residual on Bottleneck /
+Fire units through `_BottleneckResBlock` / `_FireResBlock`, `second_kernel` on units and on the residual pair, units `mbconv` /
+`dwsep` / `mixconv`); `kernel_size` on `_FireResBlock`, `_BottleneckResBlock`, `InvertedResidual`; `_MixConv` new;
+`ml.model_registrations.UNIT_HYBRIDS`. The existing nets build as before: structure, keys and seeded initial weights compared
+against HEAD on AlexNetFinal{Bottleneck,Fire}Residual, TinyMobileNetV2, TinyHybridNet, AlexNetFire / Bottleneck and the Phase 13
+stacked / residual / Stage B / mixed cells -- identical. Tests: `test_registry` (the new cells' kernels, depthwise and skips
+read off the built net), the 13 cells through QAT -> INT8 in `test_quantization` (26 passed).
+
+Rule: 3-seed means per matched pair; a difference counts past the band of 3-seed means (0.46 pp), else a tie; no net is picked on
+the test set (Cawley & Talbot, JMLR 2010). The questions: does a skip help Fire / Bottleneck on this body as it did not help the
+plain pair (+0.4 pp median, inside the noise); does a 3x3 + 2x2 stage keep the 2x2 body's accuracy at fewer MACs with units too;
+where do MBConv and depthwise-separable units sit against plain / Fire / Bottleneck at the same kernel; does a mixed conv
+(MixConv) match the conv-by-conv alternation. The `k*bottleneckstacked` partners still need seeds 43 / 44 (queued, wave 2).
+
+Cost: 3.5-13.5 h FP32 + ~0.5 h QAT per run on this body (Stage B / hybrids on a 4090); MBConv is the heaviest (2.4 G MACs).
+~200-300 GPU-h. Low priority: 39 lines (seed 42 x 13, then 43, then 44) appended at the end of PCAD's `~/queue_wave2_normal.txt`
+(QOS normal, `tupi_4090`, 24 h + requeue), behind every short job and the normal backlog (KD, Phase 16 128 px, wave 2 seeds). No
+`--smoke` (it would wait in the same queue): the gate is each unit type's first real run (a clean `.err` past epoch 1). No
+analysis script until the runs are in (`scripts/phase13/bottleneck_fire.py`'s `CELLS` / `CHANGES` extend to them then).

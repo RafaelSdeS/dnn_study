@@ -294,12 +294,13 @@ class _SEBlock(nn.Module):
         return x * self.fc(s).view(x.size(0), -1, 1, 1)
 
 
-def _conv_bn(in_ch: int, out_ch: int, k: int, stride: int = 1) -> list:
+def _conv_bn(in_ch: int, out_ch: int, k: int, stride: int = 1, groups: int = 1) -> list:
     """Conv + BN with 'same' padding: odd k pads k // 2; k=2 gets SymmetricPad2d (C2sp, Wu et al. NeurIPS 2019) before a
-    stride-1 conv and no padding when strided -- the rule VGGAdapted and AlexNetAdapted follow."""
+    stride-1 conv and no padding when strided -- the rule VGGAdapted and AlexNetAdapted follow. groups = in_ch: depthwise."""
     assert k % 2 or k == 2, k
     pad = [SymmetricPad2d()] if k == 2 and stride == 1 else []
-    return pad + [nn.Conv2d(in_ch, out_ch, k, stride=stride, padding=k // 2 if k % 2 else 0, bias=False), nn.BatchNorm2d(out_ch)]
+    return pad + [nn.Conv2d(in_ch, out_ch, k, stride=stride, padding=k // 2 if k % 2 else 0, groups=groups, bias=False),
+                  nn.BatchNorm2d(out_ch)]
 
 
 class _ResBlock(nn.Module):
@@ -404,6 +405,21 @@ class _FireModule(nn.Module):
     def forward(self, x):
         s = self.squeeze(x)
         return self.cat.cat([self.expand1(s), self.expand3(s)], dim=1)
+
+
+class _MixConv(nn.Module):
+    """One conv whose filters are half 3x3, half 2x2 (phase_13_unit_hybrids): MixConv's equal channel partition (Tan & Le,
+    BMVC 2019) on a dense conv -- two Conv-BN-ReLU branches on the same input, concatenated through FloatFunctional.cat
+    for the reason _FireModule gives. Both branches keep the map ('same' 3x3, C2sp or strided 2x2: `_conv_bn`)."""
+
+    def __init__(self, in_ch: int, out_ch: int, stride: int = 1):
+        super().__init__()
+        self.k3 = nn.Sequential(*_conv_bn(in_ch, out_ch // 2, 3, stride), nn.ReLU(inplace=False))
+        self.k2 = nn.Sequential(*_conv_bn(in_ch, out_ch - out_ch // 2, 2, stride), nn.ReLU(inplace=False))
+        self.cat = _float_functional()
+
+    def forward(self, x):
+        return self.cat.cat([self.k3(x), self.k2(x)], dim=1)
 
 
 class AlexNetFire(nn.Module):

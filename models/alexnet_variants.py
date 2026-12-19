@@ -5,7 +5,9 @@ import torch.ao.quantization as tq
 from torchvision.models import alexnet
 
 from models.baselines import SymmetricPad2d, he_init
-from models.compensation import _AlexBottleneck, _FireModule, _ResBlock
+from models.compensation import _AlexBottleneck, _FireModule, _MixConv, _ResBlock, _conv_bn
+from models.final_architecture import _BottleneckResBlock, _FireResBlock
+from models.tinyhybridnet import InvertedResidual
 
 
 def _conv_relu(in_c: int, out_c: int, k: int, batch_norm: bool, stride: int = 1, padding: int = 0) -> list:
@@ -367,6 +369,11 @@ class AlexNetStacked(nn.Module):
     _FireModule, AlexNetFire's widths) -- and per_stage = units per stage (2, or 1 = one per stage like the 5-conv body).
     phase_13_mixed_kernels: second_kernel = the kernel of each stage's second conv (the kalt<a>-<b>stacked cells: a 3x3
     and a 2x2 in the same stage); None = kernel_size.
+    phase_13_unit_hybrids: residual also on Bottleneck / Fire units (a skip around each unit: _BottleneckResBlock = He et
+    al. 2016's bottleneck block, _FireResBlock = SqueezeNet's bypass), second_kernel also on units and on the residual
+    pair, and three more units: "mbconv" (InvertedResidual: Sandler et al. 2018, expansion 6, k x k depthwise), "dwsep"
+    (k x k depthwise + 1x1, BN + ReLU after each: Howard et al. 2017) and "mixconv" (_MixConv: half the filters 3x3,
+    half 2x2, kernel_size unused).
     The defaults build the same flat Sequential as before (same indices: the trained stacked cells load unchanged).
     """
 
@@ -377,18 +384,26 @@ class AlexNetStacked(nn.Module):
         self.quant = tq.QuantStub()
         self.dequant = tq.DeQuantStub()
         assert kernel_size in (2, 3), kernel_size
-        assert second_kernel in (None, 2, 3) and (second_kernel is None or (unit == "conv" and not residual)), second_kernel
+        assert second_kernel in (None, 2, 3) and (second_kernel is None or (per_stage == 2 and unit in ("conv", "bottleneck", "fire"))), second_kernel
         assert batch_norm or not residual, "the residual blocks always have BN"
-        assert unit in ("conv", "bottleneck", "fire") and per_stage in (1, 2), (unit, per_stage)
-        assert unit == "conv" or (batch_norm and not residual), "the units always have BN and no skip"
+        assert unit in ("conv", "bottleneck", "fire", "mbconv", "dwsep", "mixconv") and per_stage in (1, 2), (unit, per_stage)
+        assert unit == "conv" or batch_norm, "the units always have BN"
+        assert not residual or unit in ("conv", "bottleneck", "fire"), "a skip only around a conv pair or a Bottleneck / Fire unit"
         stem_kernel = stem_kernel or kernel_size
 
         def conv(in_c, out_c, stride=1, k=kernel_size):
             if unit == "bottleneck":
-                return [_AlexBottleneck(in_c, out_c, stride, kernel_size=k)]
+                return [(_BottleneckResBlock if residual else _AlexBottleneck)(in_c, out_c, stride, kernel_size=k)]
             if unit == "fire":
                 assert stride == 1, "a Fire module has no stride"
-                return [_FireModule(in_c, out_c // 4, out_c // 2, kernel_size=k)]
+                return [(_FireResBlock if residual else _FireModule)(in_c, out_c // 4, out_c // 2, kernel_size=k)]
+            if unit == "mbconv":
+                return [InvertedResidual(in_c, out_c, stride, kernel_size=k)]
+            if unit == "dwsep":
+                return [*_conv_bn(in_c, in_c, k, stride, groups=in_c), nn.ReLU(inplace=False),
+                        *_conv_bn(in_c, out_c, 1), nn.ReLU(inplace=False)]
+            if unit == "mixconv":
+                return [_MixConv(in_c, out_c, stride)]
             if k % 2:
                 return _conv_relu(in_c, out_c, k, batch_norm, stride=stride, padding=k // 2)
             return ([] if stride > 1 else [SymmetricPad2d()]) + _conv_relu(in_c, out_c, 2, batch_norm, stride=stride)
@@ -398,8 +413,8 @@ class AlexNetStacked(nn.Module):
                   (384, 256, 1, kernel_size), (256, 256, 1, kernel_size)]
         layers = []
         for i, (cin, cout, s, k) in enumerate(stages):
-            if residual:
-                layers.append(_ResBlock(cin, cout, s, kernel_size=kernel_size, first_kernel=k))
+            if residual and unit == "conv":
+                layers.append(_ResBlock(cin, cout, s, kernel_size=second_kernel or kernel_size, first_kernel=k))
             else:
                 layers += conv(cin, cout, s, k)
                 if per_stage == 2:

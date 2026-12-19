@@ -1,0 +1,20 @@
+# Replicates of phase_13_unit_hybrids.yaml (2026-12-19, docs/logs/PHASE13_LOG.md "2026-12-19 (unit hybrids)"): the same 13
+# nets, three seeds from the start (user). Same protocol as every Phase 11 run (_protocols/no_patience.yaml), enforced by
+# tests/test_config.py: only the seed differs (it also moves the 90/10 split).
+extends: _protocols/no_patience
+seed: 43
+name: phase_13_unit_hybrids_seed43
+models:
+  - alexnet_k3x3fireresidual_stride1_2pool2x2_map16_gap_bn
+  - alexnet_k2x2fireresidual_stride1_2pool2x2_map16_gap_bn
+  - alexnet_k3x3bottleneckresidual_stride1_2pool2x2_map16_gap_bn
+  - alexnet_k2x2bottleneckresidual_stride1_2pool2x2_map16_gap_bn
+  - alexnet_kalt3-2residual_stride1_2pool2x2_map16_gap_bn
+  - alexnet_kalt3-2firestacked_stride1_2pool2x2_map16_gap_bn
+  - alexnet_kalt3-2bottleneckstacked_stride1_2pool2x2_map16_gap_bn
+  - alexnet_k3x3mbconvstacked_stride1_2pool2x2_map16_gap_bn
+  - alexnet_k2x2mbconvstacked_stride1_2pool2x2_map16_gap_bn
+  - alexnet_k3x3dwsepstacked_stride1_2pool2x2_map16_gap_bn
+  - alexnet_k2x2dwsepstacked_stride1_2pool2x2_map16_gap_bn
+  - alexnet_kmix3-2_stride2_2pool2x2_map8_gap_bn
+  - alexnet_kmix3-2stacked_stride1_2pool2x2_map16_gap_bn

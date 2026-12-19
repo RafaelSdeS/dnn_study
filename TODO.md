@@ -488,6 +488,13 @@ Rules in the logs before any number (PHASE11 / 13 / 14_LOG "2026-12-16").
 - [ ] `phase_13_mixed_kernels(_seed43/44)` (15 runs): AlexNet kalt2-3 GAP / FC, a 3x3 and a 2x2 per stage (kalt3-2stacked /
   kalt2-3stacked, stride 1), VGG16 kalt2-3 GAP.
 
+## Unit hybrids (prepared 2026-12-19, user: "todas as ondas ... prioridade baixa, 3 seeds"; PHASE13_LOG "2026-12-19 (unit hybrids)")
+
+- [ ] `phase_13_unit_hybrids(_seed43/44)` (39 runs, end of PCAD's `~/queue_wave2_normal.txt`): Fire / Bottleneck + skip at 3x3 / 2x2,
+  the 3x3 + 2x2 stage in the residual / Fire / Bottleneck bodies, MBConv and depthwise-separable units at 3x3 / 2x2, MixConv on
+  the stride-1 body and on Phase 11's 5-conv body. Gate: each unit type's first run past epoch 1. When in: sync, extend
+  `scripts/phase13/bottleneck_fire.py` (`CELLS` / `CHANGES`), read the matched pairs by the log's rule.
+
 ## Wave 4 for the papers' limitations (prepared 2026-12-16, user: "faça todas"; PHASE14_LOG "2026-12-16 (wave 4)")
 
 QAT-only, FP32 already on PCAD; rules in the log before any number.

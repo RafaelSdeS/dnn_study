@@ -10,16 +10,17 @@ import torch.nn as nn
 import torch.ao.quantization as tq
 
 from .baselines import he_init
-from .compensation import _AlexBottleneck, _FireModule, _float_functional
+from .compensation import _AlexBottleneck, _FireModule, _conv_bn, _float_functional
 
 
 class _FireResBlock(nn.Module):
-    """Fire module (squeeze -> parallel 1x1+3x3 expand) with a residual shortcut."""
+    """Fire module (squeeze -> parallel 1x1+3x3 expand) with a residual shortcut. kernel_size = the spatial expand's
+    (phase_13_unit_hybrids: 2 is the 2x2 expand of `_FireModule`); the default 3 builds the same modules as before."""
 
-    def __init__(self, in_ch: int, squeeze_ch: int, expand_ch: int):
+    def __init__(self, in_ch: int, squeeze_ch: int, expand_ch: int, kernel_size: int = 3):
         super().__init__()
         out_ch = expand_ch * 2
-        self.fire = _FireModule(in_ch, squeeze_ch, expand_ch)
+        self.fire = _FireModule(in_ch, squeeze_ch, expand_ch, kernel_size=kernel_size)
         self.shortcut = nn.Identity() if in_ch == out_ch else nn.Sequential(
             nn.Conv2d(in_ch, out_ch, 1, bias=False), nn.BatchNorm2d(out_ch),
         )
@@ -30,16 +31,16 @@ class _FireResBlock(nn.Module):
 
 
 class _BottleneckResBlock(nn.Module):
-    """1x1->3x3->1x1 bottleneck with a residual shortcut (Bottleneck + Residual)."""
+    """1x1->3x3->1x1 bottleneck with a residual shortcut (Bottleneck + Residual). kernel_size = the middle conv's
+    (phase_13_unit_hybrids: 2 behind SymmetricPad2d, `_conv_bn`); the default 3 builds the same modules as before."""
 
-    def __init__(self, in_ch: int, out_ch: int, stride: int = 1, reduction: int = 4):
+    def __init__(self, in_ch: int, out_ch: int, stride: int = 1, reduction: int = 4, kernel_size: int = 3):
         super().__init__()
         mid_ch = max(out_ch // reduction, 32)
         self.block = nn.Sequential(
             nn.Conv2d(in_ch, mid_ch, 1, bias=False),
             nn.BatchNorm2d(mid_ch), nn.ReLU(inplace=False),
-            nn.Conv2d(mid_ch, mid_ch, 3, stride=stride, padding=1, bias=False),
-            nn.BatchNorm2d(mid_ch), nn.ReLU(inplace=False),
+            *_conv_bn(mid_ch, mid_ch, kernel_size, stride), nn.ReLU(inplace=False),
             nn.Conv2d(mid_ch, out_ch, 1, bias=False),
             nn.BatchNorm2d(out_ch),
         )

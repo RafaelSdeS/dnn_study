@@ -148,7 +148,8 @@ def test_factorial_grid_is_complete_and_every_gap_cell_runs():
 def test_every_cell_name_says_what_the_net_is():
     """The descriptive names are only useful if true: on every registered cell (meta device, shapes only), the kernels,
     conv1 stride, max-pools, last-map side, head, Dropout and BN read off the built net match its name."""
-    from ml.model_registrations import CELL_FACTORS, CONTROL_KERNELS, FX_KERNELS, RESNET_FX_KERNELS, VGG_FX_KERNELS, _cell_name
+    from ml.model_registrations import (CELL_FACTORS, CONTROL_KERNELS, FX_KERNELS, RESNET_FX_KERNELS, UNIT_HYBRIDS,
+                                        VGG_FX_KERNELS, _cell_name)
     from models.baselines import RESNET_STEMS
 
     for name, f in CELL_FACTORS.items():
@@ -167,6 +168,13 @@ def test_every_cell_name_says_what_the_net_is():
                 == [k for k, _, _ in RESNET_STEMS[stem]] + list(blocks) * 8, name
         elif f["kernels"] in kernels:
             assert tuple(c.kernel_size[0] for c in convs) == kernels[f["kernels"]], name
+        elif (kn := f["kernels"]) in UNIT_HYBRIDS:
+            # phase_13_unit_hybrids: the k x k convs as named, two per stage (kmix: a 3x3 and a 2x2 in every conv);
+            # depthwise only in MBConv / dwsep; a skip only where named (MBConv carries its own)
+            a, b = (int(kn[1]), int(kn[3])) if kn[1].isdigit() else (int(kn[4]), int(kn[6]))
+            assert [c.kernel_size[0] for c in convs] == [a, b] * (10 if kn == "kmix3-2stacked" else 5), name
+            assert all(c.groups == c.in_channels for c in convs) == ("mbconv" in kn or "dwsep" in kn), name
+            assert any(hasattr(x, "skip_add") for x in m.features.modules()) == ("residual" in kn or "mbconv" in kn), name
         elif f["kernels"][4:].startswith(("bottleneck", "fire")):  # Stage B: one k x k conv per unit, 1 or 2 units per stage
             unit, body = f["kernels"][4:].removesuffix("stacked"), int(f["kernels"][1])
             per_stage = 2 if f["kernels"].endswith("stacked") else 1

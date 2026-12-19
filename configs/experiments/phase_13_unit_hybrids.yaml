@@ -1,0 +1,37 @@
+# Phase 13 unit hybrids (2026-12-19, docs/logs/PHASE13_LOG.md "2026-12-19 (unit hybrids)"): which unit, with or without a skip,
+# at which kernel -- the Phases 3-4 question (Bottleneck, Fire, depthwise, residual and their combinations) on ONE body, every
+# contrast a matched pair, with 3x3, 2x2 and mixed 3x3 + 2x2 kernels. Body = Phase 13's stride-1 GAP + BN AlexNet (two units
+# per stage, channels 64-192-384-256-256, two 2x2 max-pools, 16x16 last map); every conv, conv1 included, becomes the unit.
+#   k{3x3,2x2}fireresidual        Fire + a skip around each unit (Iandola et al. 2016 Sec. 6; 1x1 projection where the
+#                                 channels change)                         vs k{3x3,2x2}firestacked (phase_13_bottleneck_fire)
+#   k{3x3,2x2}bottleneckresidual  He et al. 2016's bottleneck block (Sec. 4.1, option B)  vs k{3x3,2x2}bottleneckstacked
+#   kalt3-2residual               the residual pair 3x3 then 2x2              vs k{3x3,2x2}residual (phase_13_hybrids)
+#   kalt3-2{fire,bottleneck}stacked  each stage's two units 3x3 then 2x2      vs k{3x3,2x2}{fire,bottleneck}stacked
+#   k{3x3,2x2}mbconvstacked       MobileNetV2 inverted residual, expansion 6, k x k depthwise (Sandler et al. 2018)
+#   k{3x3,2x2}dwsepstacked        k x k depthwise + 1x1 (Howard et al. 2017 Fig. 3)  -- both vs k{3x3,2x2}stacked and the
+#                                 Fire / Bottleneck cells at the same kernel
+#   kmix3-2stacked                every conv half 3x3, half 2x2 filters (MixConv's equal split, Tan & Le BMVC 2019)
+#                                 vs k{3x3,2x2}stacked, kalt3-2stacked (phase_13_mixed_kernels)
+#   kmix3-2 (conv1 stride 2, map 8)  the same on Phase 11's 5-conv GAP + BN body
+#                                 vs alexnet_{k3x3,k2x2,kalt3-2}_stride2_2pool2x2_map8_gap_bn (phase_11_kernel_head_bn)
+# The 3-2 order is Phase 11's convention (user, 2026-12-19: "não espere nada" -- not waiting for phase_13_mixed_kernels).
+# Seeds 42 / 43 / 44 from the start (user). Read: 3-seed means, a difference counts past the band of 3-seed means; no net
+# picked on the test set (Cawley & Talbot, JMLR 2010). Same protocol as every Phase 11 run (_protocols/no_patience.yaml),
+# enforced by tests/test_config.py. Low priority: the 39 lines sit at the end of PCAD's ~/queue_wave2_normal.txt, e.g.
+#   python -m scripts.cluster submit --runtime pcad --experiment phase_13_unit_hybrids --slurm tupi_4090 --model <m>
+extends: _protocols/no_patience
+name: phase_13_unit_hybrids
+models:
+  - alexnet_k3x3fireresidual_stride1_2pool2x2_map16_gap_bn
+  - alexnet_k2x2fireresidual_stride1_2pool2x2_map16_gap_bn
+  - alexnet_k3x3bottleneckresidual_stride1_2pool2x2_map16_gap_bn
+  - alexnet_k2x2bottleneckresidual_stride1_2pool2x2_map16_gap_bn
+  - alexnet_kalt3-2residual_stride1_2pool2x2_map16_gap_bn
+  - alexnet_kalt3-2firestacked_stride1_2pool2x2_map16_gap_bn
+  - alexnet_kalt3-2bottleneckstacked_stride1_2pool2x2_map16_gap_bn
+  - alexnet_k3x3mbconvstacked_stride1_2pool2x2_map16_gap_bn
+  - alexnet_k2x2mbconvstacked_stride1_2pool2x2_map16_gap_bn
+  - alexnet_k3x3dwsepstacked_stride1_2pool2x2_map16_gap_bn
+  - alexnet_k2x2dwsepstacked_stride1_2pool2x2_map16_gap_bn
+  - alexnet_kmix3-2_stride2_2pool2x2_map8_gap_bn
+  - alexnet_kmix3-2stacked_stride1_2pool2x2_map16_gap_bn

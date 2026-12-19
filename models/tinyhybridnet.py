@@ -5,7 +5,7 @@ import torch.nn as nn
 import torch.ao.quantization as tq
 
 from .baselines import he_init
-from .compensation import _float_functional
+from .compensation import _conv_bn, _float_functional
 
 
 class FireMobileResidual(nn.Module):
@@ -76,9 +76,10 @@ class TinyHybridNet(nn.Module):
 
 
 class InvertedResidual(nn.Module):
-    """MobileNetV2-style inverted residual block (expand → depthwise → project)."""
+    """MobileNetV2-style inverted residual block (expand → depthwise → project). kernel_size = the depthwise conv's
+    (phase_13_unit_hybrids: 2 behind SymmetricPad2d, `_conv_bn`); the default 3 builds the same modules as before."""
 
-    def __init__(self, in_ch: int, out_ch: int, stride: int = 1, expand_ratio: int = 6):
+    def __init__(self, in_ch: int, out_ch: int, stride: int = 1, expand_ratio: int = 6, kernel_size: int = 3):
         super().__init__()
         hidden_ch = in_ch * expand_ratio
         self.use_residual = stride == 1 and in_ch == out_ch
@@ -91,8 +92,7 @@ class InvertedResidual(nn.Module):
                 nn.ReLU(inplace=False),
             ]
         layers += [
-            nn.Conv2d(hidden_ch, hidden_ch, 3, stride=stride, padding=1, groups=hidden_ch, bias=False),
-            nn.BatchNorm2d(hidden_ch),
+            *_conv_bn(hidden_ch, hidden_ch, kernel_size, stride, groups=hidden_ch),
             nn.ReLU(inplace=False),
             nn.Conv2d(hidden_ch, out_ch, 1, bias=False),
             nn.BatchNorm2d(out_ch),

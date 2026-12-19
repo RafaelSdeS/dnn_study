@@ -436,6 +436,24 @@ for _a, _b in ((3, 2), (2, 3)):
         _f = _ctor().features
     _register_cell(_ctor, find_fuse_groups(_f), 1e-3, family="alexnet", kernels=f"kalt{_a}-{_b}stacked", stride=1,
                    pool_kernel=2, pool_count=2, map_side=_map_side(_f), head="gap", dropout=False, bn=True, pretrained=False)
+# phase_13_unit_hybrids (2026-12-19, docs/logs/PHASE13_LOG.md "2026-12-19 (unit hybrids)"): unit x skip x kernel on the same
+# stride-1 two-per-stage GAP + BN body -- Bottleneck / Fire with a skip around each unit, the stage's pair 3x3 then 2x2 in
+# the residual / Fire / Bottleneck bodies, MBConv and depthwise-separable units, and MixConv (half the filters 3x3, half 2x2)
+# on this body and on the Phase 11 5-conv one (kmix3-2: conv1 stride 2, map 8)
+UNIT_HYBRIDS = {
+    **{f"k{k}x{k}{u}residual": dict(kernel_size=k, unit=u, residual=True) for u in ("fire", "bottleneck") for k in (3, 2)},
+    "kalt3-2residual": dict(kernel_size=3, second_kernel=2, residual=True),
+    **{f"kalt3-2{u}stacked": dict(kernel_size=3, second_kernel=2, unit=u) for u in ("fire", "bottleneck")},
+    **{f"k{k}x{k}{u}stacked": dict(kernel_size=k, unit=u) for u in ("mbconv", "dwsep") for k in (3, 2)},
+    "kmix3-2": dict(unit="mixconv", per_stage=1, stem_stride=2),
+    "kmix3-2stacked": dict(unit="mixconv"),
+}
+for _kn, _kw in UNIT_HYBRIDS.items():
+    _ctor = partial(AlexNetStacked, head="gap", **{"stem_stride": 1, **_kw})
+    with torch.device("meta"):
+        _f = _ctor().features
+    _register_cell(_ctor, find_fuse_groups(_f), 1e-3, family="alexnet", kernels=_kn, stride=_ctor.keywords["stem_stride"],
+                   pool_kernel=2, pool_count=2, map_side=_map_side(_f), head="gap", dropout=False, bn=True, pretrained=False)
 # Phase 16 (phase_16_resolution_in{64,128}.yaml, docs/logs/PHASE16_LOG.md): does the kernel's cost depend on the image size?
 # Tiny ImageNet's 200 classes rebuilt from full-resolution ImageNet at 64 and 128 px. The 64 px arm runs these cells as they
 # are; the 128 px arm their _in128 twins: the same ctor (GAP, or an FC head that resamples its map to 6x6), so only the map

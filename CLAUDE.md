@@ -25,7 +25,7 @@ Scope: classification on **Tiny ImageNet-200** (64×64, 200 classes), FP32 → Q
 | 9 | `phase_9_bypass_ablation` (+`_large_scale`, `_pruning`, `_compression`) | SqueezeNet-style bypass, pruning, compression |
 | 11 | `phase_11_kernel_size_comparison` — experiments `phase_11_*` | **the main study**: 152 runs on ONE recipe + controls (FC width, FC + BN seeds 43/44) |
 | 12 | `phase_12_robustness` | Phase 11's conclusions under another lr, fine-tuning, CIFAR-100 |
-| 13 | `phase_13_hybrids`, `phase_13_bottleneck_fire`, `phase_13_mixed_kernels` | do two convs per stage / skip / 11×11 conv1 / conv1 stride 1 add up? Stage B: Bottleneck / Fire units; mixed kernels: 2-3-2-3-2, a 3×3 + a 2×2 per stage |
+| 13 | `phase_13_hybrids`, `phase_13_bottleneck_fire`, `phase_13_mixed_kernels`, `phase_13_unit_hybrids` | do two convs per stage / skip / 11×11 conv1 / conv1 stride 1 add up? Stage B: Bottleneck / Fire units; mixed kernels: 2-3-2-3-2, a 3×3 + a 2×2 per stage; unit hybrids: unit (Fire / Bottleneck / MBConv / depthwise / MixConv) × skip × 3×3 / 2×2 / mixed on one body |
 | 14 | `phase_14_winograd_numerics` | packed Winograd-FPGA `qat_wino` numerics on Phase 11's recipe: F23/F43/F63, calibrated `f43c` / `f63c`, placement arms (Winograd on part of the convs, resnet18 / vgg13), F(3,2) `f32` on the 2×2 nets, `f23f32` on the alternating 3-2 net, BN folded `*_bnfold` |
 | 15 | `phase_15_distillation` | does a 3×3 teacher close the 2×2 FC nets' gap? soft / hard distillation + 3×3 self-distillation control, 3 seeds: soft closes 2.76 of the 5.03 pp, hard nothing |
 | 16 | `phase_16_resolution` | does the kernel's cost depend on the image size? Tiny's 200 classes rebuilt from ImageNet (PCAD `~/datasets/imagenet_hf`) at 64 and 128 px, 7 nets |
