@@ -1,6 +1,6 @@
 # Plano: arrumação do repositório (2026-12-22, revisto em 2026-12-23)
 
-**Etapa 1 feita em 2026-12-23; as outras não começaram.** Cada etapa começa com o ok do usuário e termina com o seu aceite. A versão de 2026-12-22 está em
+**Etapas 1 e 2 feitas em 2026-12-23; a 3 está desenhada e não começou; a 4 espera a fila do PCAD.** Cada etapa começa com o ok do usuário e termina com o seu aceite. A versão de 2026-12-22 está em
 `d45b9b4f`; o que mudou, e por quê, está no fim.
 
 ## Objetivo, em três critérios que dá para testar
@@ -118,6 +118,10 @@ análises passam, por arquivo.
 **Aceite:** `regenerate.sh` com `git diff` vazio, fora a pasta renomeada; nenhum caminho citado em documento vivo ou código falta no repo; cada linha
 da tabela 2a leva a um arquivo que existe.
 
+**Resultado (2026-12-23):** `regenerate.sh` deixa `results/` e `report/` idênticos byte a byte. `tests/test_cited_paths.py` (novo) falha se um
+documento vivo ou o código citar um caminho que não existe; os YAMLs de runs já feitos ficam fora dele, porque são registro. O texto longo
+do `REFERENCE.md` e do `TODO.md` está em `7c2a46d3`.
+
 ## Etapa 3 — modular: as análises
 
 Nenhum job da fila importa estes módulos. `phase15.probe` roda no PCAD, mas já terminou.
@@ -127,6 +131,14 @@ Nenhum job da fila importa estes módulos. `phase15.probe` roda no PCAD, mas já
    rótulos, vírgula decimal, idioma) e `stats` (faixas de ruído, testes pareados). A Phase 11 passa a importar dali como as outras.
 2. **`scripts/papers/`**: `kernel`, `recovery` e `winograd` têm 363-375 linhas cada dentro de `macros.py`. Um módulo por artigo, um de
    auxiliares; `python -m scripts.papers.macros` continua igual.
+
+**Desenho (2026-12-23, ainda não escrito):** mover as funções sem mudar o corpo.
+- `runs`: `load`, `frame`, `core`, `LEGACY`, `seed42`, `grid_cells`, `baseline`, `healthy_run`, `design_cells`, `_test_hits`, `winograd_share`,
+  `update_curves` / `curves`, e `_side` (hoje a Phase 14 a importa dos artigos).
+- `style`: `savefig`, `_Comma`, `comma_decimals`, `early_*`, `int8_bar`, `reference_*`, `K4`, `KLABEL`, `KCOLOR`, `FMARK`, `cell_label`, `seed_dots`.
+- `stats`: `NOISE_KEYS`, `noise_band(s)`, `band_for`, `pair_band`, `pareto_front`.
+- `papers/english.py` e a parte de `slides.py` que redimensiona figuras vão para `scripts/analysis/`, porque `savefig` as chama. `summary()` fica em `slides.py`.
+- Os testes trocam `RUNS`, `FIGS` e `TABLES` por módulo (`monkeypatch`): apontá-los para os módulos novos.
 
 **Aceite:** `regenerate.sh` com `git diff` vazio (tabelas, figuras e `numbers.tex`); `papers.macros --check`; testes das Phases 11-17, artigos e
 slides, por arquivo; um teste novo de poucas linhas garante que `scripts/analysis/` não importa de `phase*`, `papers` nem `slides`.

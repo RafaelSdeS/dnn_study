@@ -376,7 +376,7 @@ Accuracy: F(2,3), F(4,3) and F(6,3) Across 16 CNNs*.
 - Figuras: `scripts/phase11/analyze_geometry.py` (`savefig`, `comma_decimals`, `pt_br`) e os scripts que o chamam:
   `scripts/phase11/design_figures.py`, `scripts/phase12/robustness.py`, `scripts/phase13/{hybrids,bottleneck_fire}.py`,
   `scripts/phase14/winograd_numerics.py`, `scripts/phase15/distillation.py`.
-- Números: `results/phase_11_geometry_analysis/*.csv`, `results/phase_12_robustness/all_runs.csv`, `results/phase_13_*/`,
+- Números: `results/phase_11_kernel_size_comparison/*.csv`, `results/phase_12_robustness/all_runs.csv`, `results/phase_13_*/`,
   `results/phase_14_winograd_numerics/{medians,placement,su_arms,throughput_64px}.csv`, `results/phase_15_distillation/`.
 
 ### Verificação

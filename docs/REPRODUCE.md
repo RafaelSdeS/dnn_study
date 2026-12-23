@@ -81,7 +81,7 @@ Its output is tracked, so level A does not need it again. Checkpoints are on PCA
 | `phase_12_cifar100*` | CIFAR-100 as folders | `phase12.export_cifar100 OUT_DIR` | `3ae5a0556885...` |
 | `phase_16_resolution_in64*` | Tiny's 200 classes from ImageNet, 64 px | `phase16.export_imagenet200` | `571c54042474...` |
 | `phase_16_resolution_in128*` | the same images at 128 px | `phase16.export_imagenet200` | `1e06c6962208...` |
-| Phase 7 | PASCAL VOC 07+12 | `docs/logs/PHASE7_QUICKSTART.md` | not recorded |
+| Phase 7 | PASCAL VOC 07+12 | `docs/PHASE7_GUIDE.md` | not recorded |
 
 The CIFAR-100 and Phase 16 runs need `PCAD_DATASET_ROOT`. Without it a CIFAR-100 run stops (100 classes, not 200), but a Phase 16 run
 trains on Tiny ImageNet without a warning; `phase16.resolution` refuses it afterwards.
@@ -108,5 +108,7 @@ their tables are in `results/phase_<N>_*/`, and the runs are in `results/runs_in
 ## What a fresh clone does not show
 
 - `*.pth` and logs are not in git: PCAD only.
+- One-off fixes already applied, the per-run training-curve figures of Phases 1-9 and `environment.yml` were removed on 2026-12-23. The last commit
+  that has them is `7c2a46d3`: `git show 7c2a46d3:scripts/oneoff/backfill_model_size.py`.
 - This laptop hides some tracked files (`.git/info/sparse-checkout`): INT8 weights, validation logits and part of the test logits. Level A
   does not read them. `git sparse-checkout disable` brings them back.

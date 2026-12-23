@@ -1,5 +1,7 @@
 # Phase 6 — Hardware Profiling & Winograd Efficiency Validation (Implementation Plan)
 
+> **CLOSED (2026-09-10; RTX 4090 only).** Results: `results/phase_6_hardware_profiling/`, `docs/plans/BEST_MODELS.md`. Kept as written.
+
 Profiling is **inference-only** — no FP32/QAT/INT8 training happens in this phase. Latency and
 memory-bandwidth timings depend on layer shapes and dtypes, not on trained weight values, so models
 are built directly from `MODEL_REGISTRY` (random init). No checkpoint files need to exist or be

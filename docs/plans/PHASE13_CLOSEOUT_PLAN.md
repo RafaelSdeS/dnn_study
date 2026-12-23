@@ -1,6 +1,8 @@
 <!-- Handoff para outra sessao/maquina (2026-11-04). Origem: plano aprovado no Claude Code. Regra do projeto: nada de treino, submissao ou commit sem pedido explicito. Estado de jobs (835242-835245) e verificado em 2026-11-04; reconfira com squeue/sacct antes de agir. -->
 # Plano: o que dá para adiantar agora (Fase 13 → fechamento), sem erro
 
+> **ENCERRADO (2026-11-17).** Resultado: `docs/logs/PHASE13_LOG.md`, `docs/plans/BEST_MODELS.md`. Mantido como foi escrito.
+
 ## Context
 Fase 13 está 18/18 em seed 42 (commits 75a4a65, 9082ce8 já no origin). Falta: seeds 43/44 (jobs 835242-835245 no PCAD), os
 3 itens "depois da Fase 13" do TODO (tirar `exclude: tupi4`; reavaliar as 152 células em tupi3-6; relatório -- **fora de escopo**,

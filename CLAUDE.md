@@ -4,7 +4,7 @@
 
 For non-trivial changes: inspect the relevant files, give a short plan, wait for approval. Don't edit immediately.
 Never run notebooks/training or commit unless explicitly asked.
-Per-file notes, fix history, the full model inventory and the PCAD / beagle / nyx operating notes are in **`docs/REFERENCE.md`**; dated decisions in `docs/logs/PHASE*_LOG.md`; results and rankings in `docs/plans/BEST_MODELS.md`; open work in `TODO.md`.
+What a file does is in its docstring; conventions, the model inventory and the PCAD operating notes are in **`docs/REFERENCE.md`**; dated decisions in `docs/logs/PHASE*_LOG.md`; results and rankings in `docs/plans/BEST_MODELS.md`; open work in `TODO.md`.
 
 ## What this is
 
@@ -31,7 +31,7 @@ Scope: classification on **Tiny ImageNet-200** (64×64, 200 classes), FP32 → Q
 | 16 | `phase_16_resolution` | does the kernel's cost depend on the image size? Tiny's 200 classes rebuilt from ImageNet (PCAD `~/datasets/imagenet_hf`) at 64 and 128 px, 7 nets |
 | 17 | `phase_17_width_scaling` | what a MAC buys: the AlexNet 64px GAP + BN net widened 33M → 840M (2×2 and 3×3 at equal MACs on every level, the alternating 3-2 at three widths); the layout's other designs against that curve |
 
-What is done and what is queued: `TODO.md` and the phase logs (`docs/logs/PHASE<N>_LOG.md`). The article (`report/artigo_kernel/`) covers Phases 11–15.
+What is queued or open: `TODO.md`; what is done: the phase logs (`docs/logs/PHASE<N>_LOG.md`). The article (`report/artigo_kernel/`) covers Phases 11–15.
 Phases 13–17 are **extra studies kept apart from Phase 11**: nothing under Phase 11 (yamls, figures, tests, log) reads their runs. A new experiment gets its own slug.
 Phase 11's one recipe (`configs/experiments/_protocols/no_patience.yaml`): 500 ep SGD m0.9 lr 0.01 wd 5e-4 bs128, cosine, pad4-crop-flip + AutoAugment, He init, no early stopping; QAT 50 ep lr 1e-4 → 1e-6, BN intact, EMA observers. Every value is cited in the yaml and `docs/logs/PHASE11_LOG.md`.
 
@@ -41,7 +41,7 @@ Phase 11's one recipe (`configs/experiments/_protocols/no_patience.yaml`): 500 e
 
 - `outputs/{local,pcad,notebooks}/` splits by where the run happened; the tree is per experiment: `outputs/<runtime>/<experiment>/<model>/{checkpoints,logs,tensorboard,results}/`, except Phase 11's, grouped as `outputs/<runtime>/phase_11/phase_11_*/<model>/` (`ml/runtime.py:experiment_dir`, 2026-11-28; `archive_adamw_recipe/` stays flat). Roll-up CSVs: `outputs/<runtime>/aggregates/`.
 - Git-ignored: `*.pth`, logs, `*_best.pth.gz`. Tracked (analysis reads them): `metrics.json`, `config.yaml`, `resolved_config.json`, `*_summary.json`, `*_meta.json`, `*_logits.npz`, and the small `qat_*.pth.gz` INT8 artifact (VGG16 FC-head ones are over GitHub's 100 MB and ignored by pattern).
-- **The analyses need no gitignored file**: the training curves (figures 18 / 19 / 29, `convergence.csv`, two papers' numbers) are in `results/phase_11_geometry_analysis/curves.csv.gz` and figure 22's maps in `receptive_field.npz` beside it. PCAD (`~/dnn_study`) holds every `*.pth` and log at the same relative path (`rsync -avP rsdsouza@gppd-hpc.inf.ufrgs.br:dnn_study/<relpath> <relpath>`; compare md5 before deleting a checkpoint). That one copy is enough: nothing big goes to Hestia.
+- **The analyses need no gitignored file**: the training curves (figures 18 / 19 / 29, `convergence.csv`, two papers' numbers) are in `results/phase_11_kernel_size_comparison/curves.csv.gz` and figure 22's maps in `receptive_field.npz` beside it. PCAD (`~/dnn_study`) holds every `*.pth` and log at the same relative path (`rsync -avP rsdsouza@gppd-hpc.inf.ufrgs.br:dnn_study/<relpath> <relpath>`; compare md5 before deleting a checkpoint). That one copy is enough: nothing big goes to Hestia.
 - **Hidden by git sparse-checkout** (`.git/info/sparse-checkout`; blobs stay in the local pack, `git sparse-checkout disable` restores them): `archive_adamw_recipe/`, every `qat_*.pth.gz`, every `outputs/pcad/**/*_val_logits.npz`, and the `*_test_logits.npz` of `outputs/pcad/phase_1{2,3,5}_*` except `phase_12_finetune_pretrained_lr1e{3,4}/mobilenetv2` (`scripts/phase12/mobilenetv2_int8.py` reads those). No laptop analysis reads them (Phase 11 / 14 test logits stay). Commit newly synced ones with `git add --sparse`, then `git sparse-checkout reapply`.
 - The laptop's clone is **partial** (`blob:limit=1m`; PCAD's is full): never sweep `outputs/` with git (`git ls-tree -l` downloads every blob it touches). A commit prefetches the working tree's big blobs (`.git` ~9 GB); deleting that pack only re-downloads it.
 - **One canonical result per model + phase + protocol** (more completed epochs wins for the same protocol; a different protocol is a separate experiment).
@@ -58,7 +58,7 @@ ml/          core package; notebooks and scripts import everything from here
 models/      architectures by phase: baselines, alexnet_variants, compensation, tinyhybridnet, final_architecture, vit_variants
 configs/     YAML via configs/loader.py:load_config(name); runtime/ (local, pcad), slurm/ (partitions), experiments/ (+ _protocols/ extends-only fragments)
 scripts/     CLI entry points: train.py, cluster.py, train_det_seg.py, profile_hardware.py, aggregate_results.py,
-             build_runs_index.py, build_cross_phase_results.py; per-phase dirs phase6/ phase7/ phase9/ phase11/ phase12/ phase13/ phase14/ phase15/ phase16/ phase17/ papers/ winograd_fpga/ lab/ pcad/ slurm/ oneoff/
+             build_runs_index.py, build_cross_phase_results.py; per-phase dirs phase6/ phase7/ phase9/ phase11/ phase12/ phase13/ phase14/ phase15/ phase16/ phase17/ papers/ winograd_fpga/ lab/ pcad/ slurm/
 tests/       pytest (by file; see Running)
 notebooks/   by phase slug (Phases 1–5, 7–10)
 results/     curated tracked CSV/JSON/figures; figures_generated/phase_*/; results_aggregate/ (regenerated, never hand-edited)
@@ -66,7 +66,7 @@ outputs/     raw per-run artifacts
 presentation/ report/   slides and LaTeX writeups: report/ic_report/ (IC report, Phases 1-10, its figures/ + generators), report/artigo_kernel/ (article, Phases 11-15); report/paper_{kernel_cost,recovery,winograd_fpga}/ (the three English IEEE papers split from it, the accelerator group's
              pattern: numbers only from `python -m scripts.papers.macros --build` (the three papers; `--check` before a commit; the 2026-12-15 slides are frozen since presented); papers' figures
              from results/figures_generated_en/ (the phase scripts with FIG_LANG=en), the slides' from results/figures_generated_slides/ (FIG_MEDIUM=slides))
-docs/        REPRODUCE.md (what command makes each result), logs/ (dated, per phase), plans/ (BEST_MODELS, MODELS, PROTOCOL.tex/.pdf, per-phase plans), REFERENCE.md
+docs/        REPRODUCE.md (what command makes each result), REFERENCE.md, PHASE7_GUIDE.md, logs/ (dated, per phase), plans/ (BEST_MODELS, MODELS, PROTOCOL.tex/.pdf, per-phase plans, closed ones marked at the top)
 ```
 
 ## Stack

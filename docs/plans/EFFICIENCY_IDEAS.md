@@ -1,5 +1,7 @@
 # Efficiency Ideas — Candidate Techniques (Unscoped)
 
+> **Not scheduled.** A list of ideas from before Phase 14; what was done since is in the phase logs.
+
 Brainstormed techniques for reducing size/FLOPs or improving accuracy, beyond what Phases 1–9
 already cover (kernel restriction, compensation blocks, QAT/INT8, mixed-precision PTQ, structured
 pruning, k-means/entropy weight compression). None of these are scoped or scheduled — this is a

@@ -1,5 +1,7 @@
 # Phase 8 — Efficient Vision Transformers & Hybrid Attention Architectures (Implementation Plan)
 
+> **CLOSED (2026-09-12).** Results: `results/phase_8_efficient_vit/`, `docs/plans/BEST_MODELS.md`. Kept as written.
+
 **STATUS (2026-08-29):** Tasks 1–7 complete — all 7 models trained on PCAD, results in
 (`docs/plans/BEST_MODELS.md`'s Phase 8 section, `results/phase_8_efficient_vit/`).
 FP32 accuracy for the 5 CLI-trained models was corrected after a `Trainer.fit()` checkpoint-restore

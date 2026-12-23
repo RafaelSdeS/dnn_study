@@ -1,5 +1,7 @@
 # Phase 7 — Detection & Segmentation Kernel Study (Implementation Plan)
 
+> **CLOSED (2026-09-12).** Results: `results/phase_7_detection_segmentation/`, `docs/plans/BEST_MODELS.md`; how to run it: `docs/PHASE7_GUIDE.md`. Kept as written.
+
 Phases 1–6 answer the kernel-restriction question for **classification** only (Tiny ImageNet-200,
 64×64, single label per image). Phase 7 asks whether the same finding — that Bottleneck/Fire
 (small-kernel + channel-compression) backbones match or beat large-kernel baselines at a fraction

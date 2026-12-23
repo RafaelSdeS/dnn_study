@@ -1,5 +1,7 @@
 # Plano — Relatório de acurácia sob quantização para o acelerador Winograd F(4,3)
 
+> **ENCERRADO.** O código é do repo Winograd-FPGA; a acurácia no acelerador foi medida na Phase 14 (`docs/logs/PHASE14_LOG.md`). Mantido como foi escrito.
+
 > **Estudo satélite. Não é uma fase do dnn_study.**
 >
 > Pedido do Thomas (via Mateus) para o projeto de acelerador FPGA dele, que é um repo separado:

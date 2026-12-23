@@ -1,5 +1,7 @@
 # Phase 9 — SqueezeNet-Style Bypass Ablation + Structured Compression (Implementation Plan)
 
+> **CLOSED (2026-09-10).** Results: `results/phase_9_bypass_ablation/`, `docs/plans/BEST_MODELS.md`. Kept as written.
+
 Phase 4's `alexnet_final_fire_residual` (FP32 49.79%/INT8 49.20%, 8.09→0.75 MB,
 `results/phase_4_compression_and_final_architecture/alexnet_final_fire_residual_summary.json`) beats Phase 3's
 `alexnet_fire` (FP32 43.98%/INT8 44.30%, 5.99→0.55 MB, `results/results_aggregate/model_details_cross_phase.csv:19`) by

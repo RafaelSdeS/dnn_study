@@ -7,7 +7,7 @@ Results after implementing phases 1–4, 6, 8, and 9. **Most baselines (MobileNe
 >training checkpoint, which also carries AdamW's two momentum buffers — ~3x the model — while
 >the INT8 column was already weights-only, so every FP32-vs-INT8 size claim was inflated ~3x
 >(recorded ~11.9x compression where the true FP32->INT8 ratio is ~4x). Fixed in
->`ml/reporting.py`; data backfilled by `scripts/oneoff/backfill_model_size.py`. Accuracies, params
+>`ml/reporting.py`; data backfilled by `7c2a46d3:scripts/oneoff/backfill_model_size.py`. Accuracies, params
 >and MACs are unaffected, and no ranking changed.
 
 ---
@@ -40,7 +40,7 @@ sections below come from earlier protocols (early stopping, BN / geometry / head
 | Dropout 0 → 0.5 (FC head only) | 6 | +4.9 | [+0.2, +5.6] | 5/6 | +6.7 | 0% | 0% |
 | ImageNet pretraining | 4 | +4.1 | [+1.4, +7.9] | 4/4 | +5.7 | 0% | 0% |
 
-Source: `results/phase_11_geometry_analysis/factorial_pair_summary.csv`, figure 11. A pair is two nets equal in every other
+Source: `results/phase_11_kernel_size_comparison/factorial_pair_summary.csv`, figure 11. A pair is two nets equal in every other
 factor; pairs pool the kernel / head / BN / geometry cells that exist in the design. INT8 contrasts in the FC + Dropout, no-BN
 regime carry a ±4.4 pp band, and an early-best net's INT8 is QAT's extra training (finding 5): read those with the rings of
 figures 02, 11, 14 and 16.
@@ -568,7 +568,7 @@ work. Full plan: `docs/plans/PHASE9_PLAN.md`.
 `Trainer.fit()` returned the last epoch's weights instead of reloading the best checkpoint, so
 FP32 (measured post-fit) and INT8 (measured from a QAT run that correctly started from the best
 checkpoint) were scored on different weights. `ml/trainer.py` is fixed and this run's FP32 was
-re-evaluated from the surviving best checkpoint (`scripts/oneoff/backfill_best_epoch_eval.py`); INT8 is
+re-evaluated from the surviving best checkpoint (`7c2a46d3:scripts/oneoff/backfill_best_epoch_eval.py`); INT8 is
 unchanged (the QAT stage already started from the correct checkpoint). See `docs/logs/PHASE8_LOG.md`
 Stage 11 and `report/ic_report/ic_report.tex` Eixo 4.
 
@@ -623,7 +623,7 @@ history: `docs/plans/PHASE8_PLAN.md`, `docs/logs/PHASE8_LOG.md`.
 **Note on corrected data:** FP32 accuracy for 5 of these 7 models (all but `vit_tiny`/`deit_tiny`,
 which used the notebook's `load_best_model()` path and were unaffected) was corrected 2026-08-29
 after finding `Trainer.fit()` returned the last epoch's weights instead of reloading the best
-checkpoint — see the Phase 9 section above and `scripts/oneoff/backfill_best_epoch_eval.py`. INT8 numbers
+checkpoint — see the Phase 9 section above and `7c2a46d3:scripts/oneoff/backfill_best_epoch_eval.py`. INT8 numbers
 for these 5 could not be rebuilt (no full-precision QAT-best checkpoint survived) and are left as
 previously measured.
 
