@@ -5,7 +5,8 @@ Only what is not finished. What is done is in `docs/logs/PHASE<N>_LOG.md`, its r
 
 ## Runs on PCAD (2026-12-23)
 
-PCAD's checkout stays at `81eb309` until this queue is empty. When a group is in: sync it (`CLAUDE.md` "Artifacts"), run `scripts/regenerate.sh <phase>`, read
+PCAD's checkout stays at `81eb309` until this queue is empty (on 2026-12-23: 3 jobs running, 29 pending, more in the feeders' lists; the feeders run on PCAD,
+so the laptop can be off). When a group is in: sync it (`CLAUDE.md` "Artifacts"), run `scripts/regenerate.sh <phase>`, read
 the log's rule, then `python -m scripts.papers.macros --check`.
 
 | Experiment | Runs left | What it settles | Rule |
@@ -29,6 +30,14 @@ the log's rule, then `python -m scripts.papers.macros --check`.
 - Which email the authors use: the papers say `rassouza@`, the long article `rafael.souza@inf.ufrgs.br`.
 - Page cuts wait for a venue.
 - Phases 16 and 17 and the mixed-kernel nets are not in the papers yet.
+- Figures printed under 0.75 of their drawn size (measured 2026-12-23; not decided yet whether to fix them):
+  - paper 3 (`report/paper_recovery/`): `phase_15_distillation/01_distillation.png` at 0.56 and `phase_11_kernel_size_comparison/27_large_stem.png` at 0.61,
+    small enough to be hard to read. Same fix as `01_bottleneck_fire` (`cb4075cc`): shorter legend lines, a wider `\includegraphics`, a lower figure if
+    the paper gains a page (it has 9).
+  - paper 1 (`report/paper_kernel_cost/`): figures 11, 16, 18 and 26 of Phase 11 and 04 of Phase 12 at 0.742-0.745; 0.95 of the text width instead of 0.94
+    is enough.
+  - `test_article_figures_print_at_a_readable_scale` (`tests/test_phase11_figures.py`) reads only the long article: once these pass, make it read the three
+    papers too (their PNGs are at 300 dpi, the article's at 150).
 
 ## Repository
 
