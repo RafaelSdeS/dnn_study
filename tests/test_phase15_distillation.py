@@ -10,7 +10,8 @@ matplotlib.use("Agg")
 SEEDS = ("", "_seed43", "_seed44")
 REF = [f"phase_11_kernel_head_bn{s}" for s in SEEDS]
 KD = ([f"phase_15_kd_{k}{s}" for k in ("soft", "hard", "soft_gap") for s in SEEDS]
-      + ["phase_15_kd_soft_t2", "phase_15_kd_soft_t8"])  # T: seed 42
+      + ["phase_15_kd_soft_t2", "phase_15_kd_soft_t8"]  # T: seed 42
+      + ["phase_15_teacher_nols"])  # a teacher, not a student: must not become a kind
 
 
 def test_tables_and_figure(tmp_path, monkeypatch):

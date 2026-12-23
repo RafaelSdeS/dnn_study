@@ -2819,3 +2819,18 @@ generalization paragraph with `alain_probes_2016`); macros `lrFcCostLo/Hi`, `fcE
   `f23f32_pack`. Rule, the 2026-12-13 one: a contrast keeps its seed-42 sign if its 3-seed mean has that sign and is past the
   band of a 3-seed mean (0.46 pp); inside it = a tie at 3 seeds; the opposite sign past it = the seed-42 reading was wrong.
   For the block patterns: whether the four multi-block patterns separate from each other, or only from 3x3 / 2x2.
+
+- 2026-12-23 (sync): 10 of the 14 runs of 2026-12-16 in; seed 44 of `vgg16_kalt3-2` FC + Dropout and of
+  `vgg16_kblocks{2-3-2-3-2,3-2-3-2-3,3-3-3-2-2}` still queued (846493 / 846494 / 846504 / 846509). By the rule (3-seed means,
+  band 0.46 pp), test top-1 FP32 / INT8:
+  - VGG16 GAP alternating 3-2, 58.96 / 59.04: **ties** 3x3 (-0.31 / -0.40) at -32 % MACs, above 2x2 (+2.12 / +2.04).
+  - ResNet-18 alternating 3-2, 43.96 FP32: **above** 3x3 (+1.08; +1.00 / +1.44 / +0.81 by seed) and 2x2 (+2.10) at -24 % MACs vs
+    3x3. INT8 not read on the means: 3x3 seed 43 and 2x2 seeds 43 / 44 are early-best runs (47-49 % after QAT).
+  - VGG16 blocks 2-2-2-3-3, 58.57 / 58.53: **below** 3x3 (-0.70 / -0.91), above 2x2 (+1.72 / +1.53).
+  - Two seeds only, not read: blocks 2-3-2-3-2 58.65, 3-2-3-2-3 58.32, 3-3-3-2-2 58.43; FC alternating 59.36 (FP32). Whether the
+    four multi-block patterns separate waits for seed 44.
+  - Noise floors (they pool every replicated cell): VGG16 FP32 +-0.8 -> **+-0.9**, ResNet-18 +-1.0 -> **+-0.95**. No median and no
+    conclusion of paper_kernel_cost changes, but two sentences did: it gave one band for AlexNet and VGG16 (now `bandAlex` 0.8 /
+    `bandVgg` 0.9), and ResNet-18's 7-3 -> 3x3 (-0.95, one seed) is now "at the edge of", not "inside", the single-seed band.
+    `nRuns` 228 -> 238; still 10 pp. The VGG16 floor moves again with the four runs left: `macros --build --paper kernel` then.
+  - `tests/test_phase11_figures.py` had expected the VGG16 seed yamls without kalt3-2 since 192b7fa: fixed.

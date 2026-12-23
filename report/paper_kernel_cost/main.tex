@@ -230,7 +230,7 @@ Pairs are summarized by their median, with a 95\% bootstrap interval over 10\,00
 the interval describes how the effect varies with the rest of the network, not a measurement error, and is not a formal test, since
 the pairs share a design. The networks of each family (AlexNet, VGG16, ResNet-18) that carry the conclusions are repeated with seeds 43 and 44~\cite{bouthillier_variance_2021}; the
 band that a difference of two single runs has to clear is $\pm2\sqrt{2}$ times the pooled seed standard deviation,
-$\pm$\bandAlex{}\,pp for AlexNet and VGG16 and $\pm$\bandResNet{}\,pp for ResNet-18 in FP32, and $\sqrt{3}$ times narrower for
+$\pm$\bandAlex{}\,pp for AlexNet, $\pm$\bandVgg{}\,pp for VGG16 and $\pm$\bandResNet{}\,pp for ResNet-18 in FP32, and $\sqrt{3}$ times narrower for
 3-seed means. Differences inside the band are ties.
 
 A run is \emph{flagged} when its best FP32 epoch came before 80\% of training: its QAT then starts from weights taken at a high
@@ -415,7 +415,7 @@ the network trained from scratch stays put (\clipScratch\%).
 \label{sec:robustness}
 Fig.~\ref{fig:scenarios} repeats the kernel comparisons under each robustness condition. With GAP, replacing $3\times3$ by
 $2\times2$ costs \robCostLo{} to \robCostHi{}\,pp in FP32 in every scenario and almost nothing when the MACs are equal, and replacing
-the original kernels by $3\times3$ ties or helps slightly in AlexNet; in ResNet-18 the same swap gives \resOrigThree{}\,pp, inside the
+the original kernels by $3\times3$ ties or helps slightly in AlexNet; in ResNet-18 the same swap gives \resOrigThree{}\,pp, at the edge of the
 single-seed band. At learning rates 0.005 and 0.02, $2\times2$ with GAP stays below $3\times3$ by \lrCostLo{} and \lrCostHi{}\,pp,
 the first inside the single-run band of \bandAlex{}\,pp and the second past it, while $3\times3$ and \mbox{11-5-3-3-3} stay within
 the band, and the doubled rate lifts all three networks above their 3-seed means at the recipe's rate (by \lrUpLo{} to

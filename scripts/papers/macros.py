@@ -255,9 +255,9 @@ def kernel():
     from scripts.phase11.design_figures import frame
 
     bands = noise_bands(frame())  # on core() runs, as factor_effects and the long article do (the width controls stay out)
-    alex = bands[("alexnet", True)]["fp32"]
-    assert f(alex, 1) == f(bands[("vgg16", True)]["fp32"], 1)  # the text gives one band for AlexNet and VGG16
+    alex, vgg = bands[("alexnet", True)]["fp32"], bands[("vgg16", True)]["fp32"]
     put(("bandAlex", f(alex, 1)))
+    put(("bandVgg", f(vgg, 1)))
     put(("bandResNet", f(bands[("resnet18", True)]["fp32"], 1)))
     put(("bandMean", f(alex / math.sqrt(3))))
     band3 = alex / math.sqrt(3)
@@ -291,7 +291,8 @@ def kernel():
     assert min(gap_costs) > 0
     blocks = {b: v("3x3") - m(f"vgg16_kblocks{'-'.join('2' if j == b else '3' for j in range(1, 6))}_stride1_5pool2x2_map2_gap_bn")
               for b in range(1, 6)}
-    assert all(abs(blocks[b]) <= alex / math.sqrt(3) for b in (1, 2, 3, 5)) and blocks[4] > alex / math.sqrt(3)
+    assert all(abs(blocks[b]) <= vgg / math.sqrt(3) for b in (1, 2, 3, 5)) and blocks[4] > vgg / math.sqrt(3)
+    assert abs(v("2x2", "fcdrop") - v("3x3", "fcdrop")) < vgg / math.sqrt(3) and v("3x3", "fc") - v("2x2", "fc") > vgg  # FC alone: one seed
     put(("vggBlockFour", f(blocks[4])))
 
     # C. width controls, training accuracy, the probes, 5x5
@@ -442,7 +443,7 @@ def kernel():
     put(("lrUpLo", f(min(up_), 1)))
     put(("lrUpHi", f(max(up_), 1)))
     ro = med("Kernel 7-3 (ResNet) → 3×3").fp32_median
-    assert abs(ro) < bands[("resnet18", True)]["fp32"]  # "inside the single-seed band"
+    assert abs(abs(ro) - bands[("resnet18", True)]["fp32"]) < 0.05  # "at the edge of the single-seed band" (2026-12-23)
     put(("resOrigThree", s(ro)))
     taus = [kendalltau([g[kk] for kk in ks], [fam(kk) for kk in ks]).statistic
             for ks, fam in ((("11-5-3", "3x3", "alt3-2", "2x2"), ca),)]

@@ -170,6 +170,9 @@ figures 02, 11, 14 and 16.
 
 ### What is not established yet
 
+- **Mixed kernels (2026-12-23, `phase_13_mixed_kernels`, 3 seeds; PHASE13_LOG "2026-12-23").** They do not change the ranking: a
+  3x3 + 2x2 stage reaches 58.8-59.1 % FP32, level with the 3x3 body and 1.4-1.8 pp below the all-2x2 one (60.47, fewer MACs).
+  Alternating conv by conv, 3x3 must come first (2x2 first loses 0.7-3.4 pp).
 - **Nothing out on PCAD (2026-12-06).** Last in: Phase 15's 12 distillation runs (PHASE15_LOG "2026-12-06": soft KD from the
   same-seed 3x3 closes part of the 2x2 FC + BN gap, +2.76 pp FP32 / +2.04 INT8 in 3 of 3 seeds, 5.03 -> 2.27 pp; the distilled 2x2,
   50.25 %, sits 0.44 pp under the undistilled 3x3; hard KD does nothing) and Phase 13's seeds 43 / 44 of FireBypass, Fire and

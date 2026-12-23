@@ -46,3 +46,6 @@ FP32 test top-1 is the reading; INT8 in the tables (|INT8 - FP32| <= 0.5 pp in t
 - 2026-12-16: first run of `scripts.phase17.width_scaling` on the existing runs (no phase_17 run yet): the two Phase 11 levels
   (75M d = -0.01, 167M +0.02 pp: both collapse), the alternating 3-2 +1.27 and the 11x11 conv1 + 2x2 +2.94 above the curve,
   the five designs past 167M "fora da curva" until the 375M / 840M levels land.
+- 2026-12-23 (sync): 1 of 24 in, 3x3 at w44 (33M) seed 42: 49.09 FP32 / 48.85 INT8. One seed, one kernel at the level: no rule
+  read. Descriptive: 33M -> 75M gives 3.01 pp per doubling of MACs against 1.07 from 75M to 167M. The alternating 2-3
+  (`phase_13_mixed_kernels`, 3 seeds, 122M) falls **below** the width curve (-0.76, band 0.46), the 3-2 above it (+1.27).

@@ -687,3 +687,23 @@ Cost: 3.5-13.5 h FP32 + ~0.5 h QAT per run on this body (Stage B / hybrids on a 
 (QOS normal, `tupi_4090`, 24 h + requeue), behind every short job and the normal backlog (KD, Phase 16 128 px, wave 2 seeds). No
 `--smoke` (it would wait in the same queue): the gate is each unit type's first real run (a clean `.err` past epoch 1). No
 analysis script until the runs are in (`scripts/phase13/bottleneck_fire.py`'s `CELLS` / `CHANGES` extend to them then).
+
+## 2026-12-23: `phase_13_mixed_kernels`, 15 of 15 in -- 3x3 first; a mixed stage ties 3x3, never 2x2
+
+`scripts.phase13.mixed_kernels` (new) -> `results/phase_13_mixed_kernels/{cells,contrasts}.csv`. 3-seed means, test top-1 FP32 /
+INT8, band 0.46 pp:
+
+| body | 3x3 | 2x2 | alternating 3-2 | alternating 2-3 |
+|---|---|---|---|---|
+| AlexNet GAP | 53.81 / 53.89 (167M) | 52.58 / 52.36 (75M) | **54.58 / 54.52** (120M) | 52.57 / 52.61 (122M) |
+| AlexNet FC + Dropout | **50.68 / 50.62** (223M) | 45.65 / 45.82 (130M) | 49.78 / 49.75 (175M) | 46.40 / 46.45 (177M) |
+| AlexNet stride 1, two per stage | 58.70 / 58.61 (1803M) | **60.47 / 60.63** (803M) | 58.82 / 58.83 (1174M) | 59.08 / 59.24 (1432M) |
+| VGG16 GAP | **59.27 / 59.45** (1255M) | 56.84 / 57.01 (559M) | 58.96 / 59.04 (857M) | 58.24 / 58.15 (958M) |
+
+- **The order matters when the convs alternate one by one**: 2x2 first loses to 3x3 first by 2.01 / 1.90 pp (GAP), 3.38 / 3.31
+  (FC) and 0.72 / 0.90 (VGG16) at the same or more MACs. On AlexNet GAP 2-3 only ties the pure 2x2 net (-0.01) at +63 % MACs.
+- **Inside a stage it does not** (+0.26 / +0.41, a tie), and a mixed stage does not sit between the two pure bodies: it ties 3x3
+  (+0.12 / +0.21 for 3-2, +0.38 FP32 for 2-3; 2-3's INT8 +0.62 is past the band) at -35 / -21 % MACs, and stays 1.4-1.8 pp below the all-2x2 body, the
+  cheapest of the four. The all-2x2 stacked body stays the recommendation.
+- Confound, not separated here: in the AlexNet and VGG16 alternations the order also sets how many convs are 3x3 (3 of 5 vs 2 of
+  5; 7 vs 6 of 13) and which kernel the first conv has.

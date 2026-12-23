@@ -1,0 +1,17 @@
+body,kernels,key,n,fp32,fp32_min,fp32_max,int8,macs
+AlexNet 2 por estágio,k2x2,alexnet_k2x2stacked_stride1_2pool2x2_map16_gap_bn,3,60.4700,60.3500,60.6500,60.6300,802.9327
+AlexNet 2 por estágio,kalt3-2,alexnet_kalt3-2stacked_stride1_2pool2x2_map16_gap_bn,3,58.8233,58.4800,59.1300,58.8267,1173.8665
+AlexNet 2 por estágio,kalt2-3,alexnet_kalt2-3stacked_stride1_2pool2x2_map16_gap_bn,3,59.0833,58.9300,59.2000,59.2367,1432.0783
+AlexNet 2 por estágio,k3x3,alexnet_k3x3stacked_stride1_2pool2x2_map16_gap_bn,3,58.7033,58.5300,58.8500,58.6133,1803.0121
+AlexNet FC,k2x2,alexnet_k2x2_stride2_2pool2x2_map8_fcdrop_bn,3,45.6467,45.4900,45.7700,45.8233,129.8924
+AlexNet FC,kalt3-2,alexnet_kalt3-2_stride2_2pool2x2_map8_fcdrop_bn,3,49.7833,49.6600,50.0000,49.7533,175.4399
+AlexNet FC,kalt2-3,alexnet_kalt2-3_stride2_2pool2x2_map8_fcdrop_bn,3,46.4000,46.0200,46.9100,46.4467,177.0783
+AlexNet FC,k3x3,alexnet_k3x3_stride2_2pool2x2_map8_fcdrop_bn,3,50.6833,50.5600,50.7500,50.6200,222.6258
+AlexNet GAP,k2x2,alexnet_k2x2_stride2_2pool2x2_map8_gap_bn,3,52.5767,52.3900,52.7000,52.3600,74.5984
+AlexNet GAP,kalt3-2,alexnet_kalt3-2_stride2_2pool2x2_map8_gap_bn,3,54.5767,54.4400,54.6600,54.5167,120.1459
+AlexNet GAP,kalt2-3,alexnet_kalt2-3_stride2_2pool2x2_map8_gap_bn,3,52.5700,52.1200,53.1400,52.6133,121.7843
+AlexNet GAP,k3x3,alexnet_k3x3_stride2_2pool2x2_map8_gap_bn,3,53.8100,53.5000,54.0000,53.8900,167.3318
+VGG16 GAP,k2x2,vgg16_k2x2_stride1_5pool2x2_map2_gap_bn,3,56.8433,56.8300,56.8600,57.0067,559.1101
+VGG16 GAP,kalt3-2,vgg16_kalt3-2_stride1_5pool2x2_map2_gap_bn,3,58.9600,58.6400,59.5300,59.0433,856.6436
+VGG16 GAP,kalt2-3,vgg16_kalt2-3_stride1_5pool2x2_map2_gap_bn,3,58.2400,57.8100,58.8100,58.1467,957.5690
+VGG16 GAP,k3x3,vgg16_k3x3_stride1_5pool2x2_map2_gap_bn,3,59.2700,59.0900,59.3700,59.4467,1255.1025

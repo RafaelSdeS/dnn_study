@@ -307,6 +307,8 @@ scripts/                  # CLI entry points (used instead of notebooks for PCAD
                                #   results/phase_13_hybrids/; reads phase_13_* plus the 6 Phase 11 reference cells, never writes Phase 11's;
                                #   02_caminho.png's slide copy (FIG_MEDIUM=slides) ends on accelerator_step: the last net in F(3,2)
                                #   (phase_14_winograd_f32_pack, seed 42), its INT8 against the same seed's, the same MACs
+    mixed_kernels.py           # cells.csv / contrasts.csv (3x3, 2x2, alternating 3-2 / 2-3 on four bodies, 3-seed means, the log's rule) ->
+                               #   results/phase_13_mixed_kernels/; tables only, no figure
   phase15/                 # `python -m scripts.phase15.distillation` (2026-12-06, docs/logs/PHASE15_LOG.md)
     distillation.py            # gap_closed.csv (per kind and seed: gains of the 2x2 student and the 3x3 control, gap closed = their difference)
                                #   and verdict.csv (the log's rule) -> results/phase_15_distillation/; 01_distillation.png ->

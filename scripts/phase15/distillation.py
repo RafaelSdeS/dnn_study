@@ -36,6 +36,7 @@ def runs():
     cells = [v.replace("fcdrop", h) for v in STUDENTS.values() for h in ("fcdrop", "gap")]  # soft_gap: the GAP + BN cells
     ref = ref[ref.exp.str.match(r"kernel_head_bn(_seed4[34])?$") & ref.key.isin(cells)].set_index(["key", "seed"])
     kd = load(*RUNS, prefix="phase_15_")
+    kd = kd[kd.exp.str.startswith("kd_")]  # not the teachers (phase_15_teacher_nols)
     rows = []
     for r in kd.itertuples():
         base = ref.loc[(r.key, r.seed)]

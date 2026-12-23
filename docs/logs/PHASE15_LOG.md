@@ -164,3 +164,7 @@ the kernel**; otherwise = none resolvable at 3 seeds. Per kind, on FP32 and on I
 - 2026-12-19 (user: "faça tudo"): 845052 (the teacher without label smoothing) sat PENDING behind the QOS-short jobs; moved
   as the Phase 16 runs were (`scontrol update JobId=845052 Partition=tupi,beagle MinMemoryNode=16384`) and started on beagle
   the same morning (beagle runs ~2-3x slower than a 4090).
+- 2026-12-23 (sync): the teacher without label smoothing is in (846868 on beagle; 845052 had died with the node, NODE_FAIL
+  2026-12-19): 48.90 FP32 / 48.81 INT8 at seed 42, 1.85 / 1.81 pp under the recipe's teacher (50.75 / 50.62). Its two students
+  wait: 847065 (2x2) in Slurm, the 3x3 control in `~/queue_wave3_kd_nols.txt`. `distillation.py` now reads `kd_*` experiments only: a
+  teacher entered `gap_closed.csv` as a kind of its own.

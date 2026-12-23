@@ -1,0 +1,21 @@
+body,A,B,n_A,n_B,macs_change_pct,band,d_fp32,verdict_fp32,d_int8,verdict_int8
+AlexNet GAP,kalt3-2,kalt2-3,3,3,1.3637,0.4619,-2.0067,B abaixo,-1.9033,B abaixo
+AlexNet GAP,k3x3,kalt3-2,3,3,-28.1990,0.4619,0.7667,B acima,0.6267,B acima
+AlexNet GAP,k2x2,kalt3-2,3,3,61.0570,0.4619,2.0000,B acima,2.1567,B acima
+AlexNet GAP,k3x3,kalt2-3,3,3,-27.2199,0.4619,-1.2400,B abaixo,-1.2767,B abaixo
+AlexNet GAP,k2x2,kalt2-3,3,3,63.2533,0.4619,-0.0067,empate,0.2533,empate
+AlexNet FC,kalt3-2,kalt2-3,3,3,0.9339,0.4619,-3.3833,B abaixo,-3.3067,B abaixo
+AlexNet FC,k3x3,kalt3-2,3,3,-21.1952,0.4619,-0.9000,B abaixo,-0.8667,B abaixo
+AlexNet FC,k2x2,kalt3-2,3,3,35.0656,0.4619,4.1367,B acima,3.9300,B acima
+AlexNet FC,k3x3,kalt2-3,3,3,-20.4592,0.4619,-4.2833,B abaixo,-4.1733,B abaixo
+AlexNet FC,k2x2,kalt2-3,3,3,36.3269,0.4619,0.7533,B acima,0.6233,B acima
+AlexNet 2 por estágio,kalt3-2,kalt2-3,3,3,21.9967,0.4619,0.2600,empate,0.4100,empate
+AlexNet 2 por estágio,k3x3,kalt3-2,3,3,-34.8941,0.4619,0.1200,empate,0.2133,empate
+AlexNet 2 por estágio,k2x2,kalt3-2,3,3,46.1974,0.4619,-1.6467,B abaixo,-1.8033,B abaixo
+AlexNet 2 por estágio,k3x3,kalt2-3,3,3,-20.5730,0.4619,0.3800,empate,0.6233,B acima
+AlexNet 2 por estágio,k2x2,kalt2-3,3,3,78.3560,0.4619,-1.3867,B abaixo,-1.3933,B abaixo
+VGG16 GAP,kalt3-2,kalt2-3,3,3,11.7815,0.4619,-0.7200,B abaixo,-0.8967,B abaixo
+VGG16 GAP,k3x3,kalt3-2,3,3,-31.7471,0.4619,-0.3100,empate,-0.4033,empate
+VGG16 GAP,k2x2,kalt3-2,3,3,53.2155,0.4619,2.1167,B acima,2.0367,B acima
+VGG16 GAP,k3x3,kalt2-3,3,3,-23.7059,0.4619,-1.0300,B abaixo,-1.3000,B abaixo
+VGG16 GAP,k2x2,kalt2-3,3,3,71.2666,0.4619,1.3967,B acima,1.1400,B acima

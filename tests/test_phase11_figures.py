@@ -153,7 +153,8 @@ def test_the_design_has_every_contrast_and_no_orphan_cell():
     # VGG16: 3x3 and 2x2 x 3 seeds at its own head (FC + Dropout) and at GAP, the kernel blocks' regime (2026-10-17), and
     # since 2026-12-13 FC without Dropout too (the paper's one-seed -1.12 pp): every from-scratch 3x3 / 2x2 head
     vgg = [set(load_config(f"experiments/phase_11_vgg_kernel_head_seed{s}.yaml")["models"]) for s in (43, 44)]
-    assert vgg[0] == vgg[1] == set(cells[(cells.family == "vgg16") & ~cells.pretrained & cells.kernels.isin(["k3x3", "k2x2"])].cell)
+    alt = {f"vgg16_kalt3-2_stride1_5pool2x2_map2_{h}_bn" for h in ("gap", "fcdrop")}  # since 2026-12-16
+    assert vgg[0] == vgg[1] == alt | set(cells[(cells.family == "vgg16") & ~cells.pretrained & cells.kernels.isin(["k3x3", "k2x2"])].cell)
 
 
 def test_every_phase_12_figure_renders(tmp_path, monkeypatch):

@@ -440,6 +440,7 @@ Each rule is in its log, fixed before any number. Wave 1 ~250–290 GPU-h; then 
   Seed 42: 14 of 14 synced 2026-12-16, `scripts.phase16.resolution` run; one seed, no rule read (PHASE16_LOG "2026-12-16").
   Seeds 43 / 44 submitted 2026-12-16 (64 px 845564-845577, QOS short / beagle; 128 px through `~/queue_wave2_normal.txt`'s
   feeder); the rule reads at 3 seeds (PHASE16_LOG "2026-12-16").
+  2026-12-23: `k3x3stacked` 64 px seed 44 had been scored on the wrong dataset; re-evaluation 847085 (PHASE16_LOG).
 - [x] KD at T = 2 / 8: `phase_15_kd_soft_t{2,8}` (4 runs, seed 42); PHASE15_LOG "2026-12-11". Done 2026-12-12: gap closed
   1.99 / 2.02 pp vs T = 4's 2.90 at seed 42, so T = 4 stands, no seeds 43 / 44; in paper_recovery's limitations.
   2026-12-16: seeds 43 / 44 queued anyway (user), descriptive only: `phase_15_kd_soft_t{2,8}_seed{43,44}` (8 runs).
@@ -479,6 +480,7 @@ Rules in the logs before any number. `~/wave3_chain.sh` on PCAD: gates 845054 (b
   paper_recovery's limitations.
 - [ ] KD alpha 0.5 and a teacher without label smoothing: `phase_15_kd_soft_a05`, `phase_15_teacher_nols` ->
   `phase_15_kd_soft_nolsteacher` (5 runs of 500 epochs, QOS normal); PHASE15_LOG "2026-12-14 (wave 3)".
+  2026-12-23: the teacher is in (48.90 FP32, 1.85 pp under the recipe's); the four students are queued.
 
 ## Mixed 2x2 / 3x3 nets (prepared 2026-12-16, user: "prepare todos os 4")
 
@@ -489,8 +491,11 @@ Rules in the logs before any number (PHASE11 / 13 / 14_LOG "2026-12-16").
   3x3 -0.12 / -0.11 pp (one seed, PHASE14_LOG).
 - [ ] Seeds 43 / 44 of the single-seed alternating cells (14 runs): VGG16 kalt3-2 GAP / FC, the four multi-2x2-block VGG16
   patterns, ResNet-18 kalt3-2 (added to `phase_11_{vgg_kernel_head,vgg_kernel_blocks,resnet_kernel_stem}_seed{43,44}`).
-- [ ] `phase_13_mixed_kernels(_seed43/44)` (15 runs): AlexNet kalt2-3 GAP / FC, a 3x3 and a 2x2 per stage (kalt3-2stacked /
-  kalt2-3stacked, stride 1), VGG16 kalt2-3 GAP.
+  2026-12-23: 10 of 14 in, three cells read (PHASE11_LOG); left: seed 44 of VGG16 kalt3-2 FC and of three block patterns, then
+  `scripts.papers.macros --build --paper kernel` (the VGG16 noise band moves with them).
+- [x] `phase_13_mixed_kernels(_seed43/44)` (15 runs): AlexNet kalt2-3 GAP / FC, a 3x3 and a 2x2 per stage (kalt3-2stacked /
+  kalt2-3stacked, stride 1), VGG16 kalt2-3 GAP. 2026-12-23: in; 3x3 first wins (by 0.7-3.4 pp), a mixed stage ties 3x3 and stays
+  1.4-1.8 pp below all-2x2 (PHASE13_LOG "2026-12-23"). Not in the papers.
 
 ## Unit hybrids (prepared 2026-12-19, user: "todas as ondas ... prioridade baixa, 3 seeds"; PHASE13_LOG "2026-12-19 (unit hybrids)")
 
@@ -515,7 +520,7 @@ QAT-only, FP32 already on PCAD; rules in the log before any number.
 
 - [ ] `phase_17_width_scaling(_seed43/44)` (24 runs): the AlexNet 64px GAP + BN ladder 33M -> 840M, 2x2 and 3x3 at equal MACs
   on every level, the alternating 3-2 at widths 0.67 / 1.5. Then `scripts.phase17.width_scaling` (figure 01 "O que um MAC
-  compra?", rule in the log).
+  compra?", rule in the log). 2026-12-23: 1 of 24 in.
 
 ## Phase 10 — Extended Architecture Search (Future)
 

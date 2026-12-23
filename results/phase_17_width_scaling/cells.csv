@@ -1,8 +1,10 @@
 key,n,fp32,fp32_min,fp32_max,int8,macs,kernels,width
+alexnet_k3x3_stride2_2pool2x2_map8_gap_bn_w44,1,49.0900,49.0900,49.0900,48.8500,33.5261,k3x3,0.4444
 alexnet_k2x2_stride2_2pool2x2_map8_gap_bn,3,52.5767,52.3900,52.7000,52.3600,74.5984,k2x2,1.0000
 alexnet_k3x3_stride2_2pool2x2_map8_gap_bn_w67,3,52.5867,52.4200,52.9000,52.5900,75.0775,k3x3,0.6667
 alexnet_k11-2_stride2_2pool2x2_map8_gap_bn,3,55.9333,55.6400,56.1000,56.1100,97.6015,k11-2,1.0000
 alexnet_kalt3-2_stride2_2pool2x2_map8_gap_bn,3,54.5767,54.4400,54.6600,54.5167,120.1459,kalt3-2,1.0000
+alexnet_kalt2-3_stride2_2pool2x2_map8_gap_bn,3,52.5700,52.1200,53.1400,52.6133,121.7843,kalt2-3,1.0000
 alexnet_k2x2_stride2_2pool2x2_map8_gap_bn_w150,3,53.8300,53.7100,53.9700,53.7700,166.9478,k2x2,1.5000
 alexnet_k3x3_stride2_2pool2x2_map8_gap_bn,3,53.8100,53.5000,54.0000,53.8900,167.3318,k3x3,1.0000
 alexnet_k11-3_stride2_2pool2x2_map8_gap_bn,3,54.1400,53.5400,54.5500,54.0067,189.3519,k11-3,1.0000

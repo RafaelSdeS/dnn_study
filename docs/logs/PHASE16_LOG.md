@@ -88,3 +88,10 @@ of the export only, not a rule.
   64 px at 3 seeds (two per stage at 2), FP32 mean difference [band of 3-seed means]: GAP 3x3 -> 2x2 -1.79 [0.68],
   original -> 3x3 +2.42 [0.66], FC 3x3 -> 2x2 -4.52 [0.23], two per stage 3x3 -> 2x2 +1.51 [0.87]. 128 px still at seed 42 only
   (its seeds in `~/queue_wave2_normal.txt`): the rule waits for them.
+- 2026-12-23 (sync): **846384 evaluated on the wrong dataset.** It was resubmitted (2026-12-19) without `PCAD_DATASET_ROOT`, so
+  `k3x3stacked_..._in64` seed 44 was scored on Kaggle's Tiny ImageNet (35.72 FP32) and not on `imagenet200_64`; `resolution.py`'s
+  dataset assertion caught it. FP32 and QAT were trained by 845572 on the right data (`provenance_history`), so only the
+  evaluation is redone: **847085**, same command with `PCAD_DATASET_ROOT=$HOME/datasets/imagenet200_64`. The wrong copy was not
+  kept on the laptop; PCAD's is overwritten by 847085 (its aggregate row too: check it on the next sync). The other 26 runs of
+  this sync read the right dataset, and every Phase 16 line left in `~/queue_wave2_normal.txt` sets the variable. 64 px therefore
+  stays at 13 of 14, 128 px at seed 42 only.

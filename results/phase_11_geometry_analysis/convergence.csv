@@ -205,10 +205,14 @@ resnet_kernel_stem_seed43,resnet18_k2x2_stride2_1pool3x3_map2_gap_bn,43,fp32,500
 resnet_kernel_stem_seed43,resnet18_k2x2_stride2_1pool3x3_map2_gap_bn,43,qat,50,True,47.22,31,6,12,0.0,34,66.69,True
 resnet_kernel_stem_seed43,resnet18_k3x3_stride2_1pool3x3_map2_gap_bn,43,fp32,500,True,43.54,37,37,37,0.0,37,99.91,True
 resnet_kernel_stem_seed43,resnet18_k3x3_stride2_1pool3x3_map2_gap_bn,43,qat,50,True,48.53,46,7,12,0.060000000000002274,42,66.59,True
+resnet_kernel_stem_seed43,resnet18_kalt3-2_stride2_1pool3x3_map2_gap_bn,43,fp32,500,True,43.81,491,54,59,0.46999999999999886,37,99.85,True
+resnet_kernel_stem_seed43,resnet18_kalt3-2_stride2_1pool3x3_map2_gap_bn,43,qat,50,True,43.92,36,1,1,0.0,18,99.83,True
 resnet_kernel_stem_seed44,resnet18_k2x2_stride2_1pool3x3_map2_gap_bn,44,fp32,500,True,42.37,78,52,66,0.0,75,99.33,True
 resnet_kernel_stem_seed44,resnet18_k2x2_stride2_1pool3x3_map2_gap_bn,44,qat,50,True,47.21,39,4,15,0.0,40,70.83,True
 resnet_kernel_stem_seed44,resnet18_k3x3_stride2_1pool3x3_map2_gap_bn,44,fp32,500,True,43.93,474,48,59,0.4399999999999977,30,99.91,True
 resnet_kernel_stem_seed44,resnet18_k3x3_stride2_1pool3x3_map2_gap_bn,44,qat,50,True,44.04,28,1,1,0.0,13,99.91,True
+resnet_kernel_stem_seed44,resnet18_kalt3-2_stride2_1pool3x3_map2_gap_bn,44,fp32,500,True,44.49,489,392,412,0.5600000000000023,42,99.82,True
+resnet_kernel_stem_seed44,resnet18_kalt3-2_stride2_1pool3x3_map2_gap_bn,44,qat,50,True,44.53,45,1,1,0.020000000000003126,45,99.83,True
 stacked,alexnet_k2x2stacked_stride2_2pool2x2_map8_fcdrop_bn,42,fp32,500,True,56.74,478,404,427,1.0399999999999991,478,98.81,False
 stacked,alexnet_k2x2stacked_stride2_2pool2x2_map8_fcdrop_bn,42,qat,50,True,56.73,46,1,1,0.04999999999999716,45,98.88,True
 stacked,alexnet_k2x2stacked_stride2_2pool2x2_map8_gap_bn,42,fp32,500,True,57.62,446,371,410,0.6999999999999957,461,90.83,True
@@ -243,6 +247,10 @@ vgg_kernel_head_seed43,vgg16_k3x3_stride1_5pool2x2_map2_fcdrop_bn,43,fp32,500,Tr
 vgg_kernel_head_seed43,vgg16_k3x3_stride1_5pool2x2_map2_fcdrop_bn,43,qat,50,True,58.93,45,1,1,0.030000000000001137,31,99.92,True
 vgg_kernel_head_seed43,vgg16_k3x3_stride1_5pool2x2_map2_gap_bn,43,fp32,500,True,59.26,483,404,428,1.1999999999999957,352,99.96,False
 vgg_kernel_head_seed43,vgg16_k3x3_stride1_5pool2x2_map2_gap_bn,43,qat,50,True,59.31,34,1,1,0.0,6,99.97,True
+vgg_kernel_head_seed43,vgg16_kalt3-2_stride1_5pool2x2_map2_fcdrop_bn,43,fp32,500,True,58.77,438,391,421,0.8400000000000034,438,99.88,False
+vgg_kernel_head_seed43,vgg16_kalt3-2_stride1_5pool2x2_map2_fcdrop_bn,43,qat,50,True,58.83,27,1,1,0.0,7,99.87,True
+vgg_kernel_head_seed43,vgg16_kalt3-2_stride1_5pool2x2_map2_gap_bn,43,fp32,500,True,58.52,495,400,433,0.990000000000002,337,99.96,False
+vgg_kernel_head_seed43,vgg16_kalt3-2_stride1_5pool2x2_map2_gap_bn,43,qat,50,True,58.52,4,1,1,0.0,4,99.93,True
 vgg_kernel_head_seed44,vgg16_k2x2_stride1_5pool2x2_map2_fcdrop_bn,44,fp32,500,True,59.18,499,397,435,0.8100000000000023,456,99.73,False
 vgg_kernel_head_seed44,vgg16_k2x2_stride1_5pool2x2_map2_fcdrop_bn,44,qat,50,True,59.15,15,1,1,0.0,2,99.77,True
 vgg_kernel_head_seed44,vgg16_k2x2_stride1_5pool2x2_map2_gap_bn,44,fp32,500,True,57.79,465,407,419,1.2899999999999991,48,99.83,False
@@ -251,3 +259,5 @@ vgg_kernel_head_seed44,vgg16_k3x3_stride1_5pool2x2_map2_fcdrop_bn,44,fp32,500,Tr
 vgg_kernel_head_seed44,vgg16_k3x3_stride1_5pool2x2_map2_fcdrop_bn,44,qat,50,True,59.62,6,1,1,0.0,9,99.91,True
 vgg_kernel_head_seed44,vgg16_k3x3_stride1_5pool2x2_map2_gap_bn,44,fp32,500,True,60.29,460,403,433,1.1700000000000017,30,99.97,False
 vgg_kernel_head_seed44,vgg16_k3x3_stride1_5pool2x2_map2_gap_bn,44,qat,50,True,60.32,31,1,1,0.0,2,99.96,True
+vgg_kernel_head_seed44,vgg16_kalt3-2_stride1_5pool2x2_map2_gap_bn,44,fp32,500,True,59.2,490,408,419,1.0400000000000063,349,99.93,False
+vgg_kernel_head_seed44,vgg16_kalt3-2_stride1_5pool2x2_map2_gap_bn,44,qat,50,True,59.27,35,1,1,0.0,32,99.92,True
