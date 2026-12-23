@@ -1,6 +1,7 @@
+import csv
 import json
 
-from scripts.build_runs_index import build_index
+from scripts.build_runs_index import FIELDS, build_index, keep_hidden_archives
 
 
 def test_build_index_covers_all_four_layouts(tmp_path):
@@ -59,3 +60,16 @@ def test_runs_under_a_superseded_archive_get_no_phase(tmp_path):
     rows = sorted(build_index(root), key=lambda r: r["superseded"])
     assert [(r["phase"], r["superseded"], r["experiment"]) for r in rows] == [
         ("phase_11", "", "phase_11_kernel_head_bn"), ("", "archive_adamw_recipe", "phase_11_kernel_head_bn")]
+
+
+def test_an_archive_this_checkout_hides_keeps_its_rows(tmp_path):
+    """git sparse-checkout hides archive_adamw_recipe/ on the laptop: its rows stay, a live run that is gone does not."""
+    row = dict.fromkeys(FIELDS, "") | {"runtime": "pcad", "experiment": "e", "model": "m", "path": "live"}
+    old = [row, row | {"path": "gone"}, row | {"path": "archive_x/m", "superseded": "archive_x"}]
+    index = tmp_path / "runs_index.csv"
+    assert keep_hidden_archives([row], index) == [row]
+    with index.open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=FIELDS)
+        writer.writeheader()
+        writer.writerows(old)
+    assert [r["path"] for r in keep_hidden_archives([row], index)] == ["archive_x/m", "live"]

@@ -3,7 +3,7 @@ scripts/phase11/{plot_kernel_comparison,factor_effects,design_figures}.py.
 
 Reads every outputs/pcad/phase_11/phase_11_*/<model>/results/*_summary.json -- the live experiments of
 configs/experiments/phase_11_*.yaml (seeds 43/44 in the *_seed43/_seed44 ones), never outputs/pcad/archive_* -- and writes
-  results/phase_11_geometry_analysis/{all_runs,main_grid,kernel_geometry,convergence}.csv
+  results/phase_11_geometry_analysis/{all_runs,main_grid,kernel_geometry,convergence}.csv, curves.csv.gz
   results/figures_generated/phase_11_kernel_size_comparison/12_quantization_drop_where.png
 Runs are picked by their factors (ml/model_registrations.py:CELL_FACTORS, via design_figures.frame), never by name.
 
@@ -382,35 +382,61 @@ def noise_band(df, keys):
             for c, by in (("fp32", ["key"]), ("int8", by_start))}
 
 
-LOG_EPOCH = re.compile(r"Epoch\s+(\d+)/(\d+) \| train_loss=[\d.]+ train_acc=([\d.]+)% \| val_loss=([\d.]+) val_acc=([\d.]+)%")
+LOG_EPOCH = re.compile(r"Epoch\s+(?P<epoch>\d+)/(?P<budget>\d+) \| train_loss=(?P<train_loss>[\d.]+) train_acc=(?P<train_acc>[\d.]+)% "
+                       r"\| val_loss=(?P<val_loss>[\d.]+) val_acc=(?P<val_acc>[\d.]+)% val_top5=(?P<val_top5>[\d.]+)%")
+CURVES = "curves.csv.gz"  # in TABLES: every run stage's epochs, the tracked copy of what the gitignored logs hold
+CURVE_ID, CURVE_COLS = ["exp", "key", "stage"], ["epoch", "budget", "train_loss", "train_acc", "val_loss", "val_acc", "val_top5"]
 CONVERGED_PP = 0.5  # fallback threshold until the seed replicates carry test numbers (then noise_band's FP32 value)
 
 
-def convergence(df, band_pp: float, previous: pd.DataFrame | None = None) -> tuple[pd.DataFrame, list[str]]:
-    """Per run and stage (FP32, QAT), from the per-epoch lines Trainer logs. A run counts as converged when its last
-    20% of epochs raised the best validation top-1 by less than band_pp: the cosine schedule has annealed to ~0 there
-    (a fixed budget with the LR decayed to zero, Li, Yumer & Ramanan, ICLR 2020), so a longer one would act on a
-    plateau. Logs are gitignored and PCAD holds the only copy, so a run stage without its log keeps its row from
-    `previous` (the last convergence.csv; `converged` re-judged at band_pp). The stages with neither come back as the
-    second value -- fetch their logs:
-        rsync -a --prune-empty-dirs --include='*/' --include='phase_11_*/*/logs/*.log' --exclude='*' \\
-            rsdsouza@gppd-hpc.inf.ufrgs.br:dnn_study/outputs/pcad/ outputs/pcad/"""
-    # ponytail: a kept row is trusted as is; a run retrained in place needs its log fetched to refresh it
-    prev = {} if previous is None else {(p["exp"], p["key"], p["seed"], p["stage"]): p for p in previous.to_dict("records")}
-    rows, missing = [], []
+def update_curves(df) -> pd.DataFrame:
+    """The per-epoch lines Trainer logs, one row per epoch of every run stage of df (epochs 1-based), kept in TABLES/CURVES.
+    A stage whose log is here is read again, any other keeps its tracked rows; one with neither stops the script."""
+    path = TABLES / CURVES
+    kept = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=CURVE_ID + CURVE_COLS)
+    kept = dict(list(kept.groupby(CURVE_ID))) if len(kept) else {}
+    parts, missing = [], []
+    for r in df.sort_values(["exp", "key"]).itertuples():
+        for stage, name in (("fp32", f"{r.key}.log"), ("qat", f"qat_{r.key}.log")):
+            log, run = r.results.parent / "logs" / name, (r.exp, r.key, stage)
+            ep = {int(m["epoch"]): m.groupdict() for m in LOG_EPOCH.finditer(log.read_text(errors="ignore"))} if log.exists() else {}
+            if ep:  # a resumed epoch keeps its last line
+                part = pd.DataFrame([ep[e] for e in sorted(ep)], columns=CURVE_COLS).apply(pd.to_numeric)
+                parts.append(part.assign(**dict(zip(CURVE_ID, run)))[CURVE_ID + CURVE_COLS])
+            elif run in kept:
+                parts.append(kept[run])
+            else:
+                missing.append(f"{r.exp}/{r.key} {stage}")
+    if missing:
+        raise SystemExit(f"{len(missing)} run stages have neither a log nor rows in {path}: {', '.join(missing[:10])}\nfetch the logs:\n"
+                         "  rsync -a --prune-empty-dirs --include='*/' --include='phase_11_*/*/logs/*.log' --exclude='*' \\\n"
+                         "      rsdsouza@gppd-hpc.inf.ufrgs.br:dnn_study/outputs/pcad/phase_11/ outputs/pcad/phase_11/")
+    c = pd.concat(parts, ignore_index=True)
+    c.to_csv(path, index=False, compression={"method": "gzip", "mtime": 0})  # mtime 0: the same rows give the same bytes
+    return c
+
+
+def curves() -> dict:
+    """{(exp, key, stage): its epochs in order}, from the tracked file (exp without the phase_11_ prefix, as load() has it)."""
+    path = TABLES / CURVES
+    return _curves(path, path.stat().st_mtime_ns)
+
+
+@lru_cache(maxsize=1)
+def _curves(path, _mtime):
+    return dict(list(pd.read_csv(path).groupby(CURVE_ID)))
+
+
+def convergence(df, curves: pd.DataFrame, band_pp: float) -> pd.DataFrame:
+    """Per run and stage (FP32, QAT) of df, from update_curves' rows. A run counts as converged when its last 20% of
+    epochs raised the best validation top-1 by less than band_pp: the cosine schedule has annealed to ~0 there (a fixed
+    budget with the LR decayed to zero, Li, Yumer & Ramanan, ICLR 2020), so a longer one would act on a plateau."""
+    by_run, rows = dict(list(curves.groupby(CURVE_ID))), []
     for r in df.itertuples():
-        for stage, log in (("fp32", r.results.parent / "logs" / f"{r.key}.log"),
-                           ("qat", r.results.parent / "logs" / f"qat_{r.key}.log")):
-            ep = {int(m[1]): (int(m[2]), float(m[3]), float(m[4]), float(m[5]))  # a resumed epoch keeps its last line
-                  for m in LOG_EPOCH.finditer(log.read_text(errors="ignore"))} if log.exists() else {}
-            if not ep:
-                if (r.exp, r.key, r.seed, stage) in prev:
-                    rows.append(prev[r.exp, r.key, r.seed, stage])
-                else:
-                    missing.append(f"{r.exp}/{r.key} s{r.seed} {stage}")
-                continue
-            budget, last = ep[max(ep)][0], max(ep)
-            va = [ep[e][3] for e in sorted(ep)]
+        for stage in ("fp32", "qat"):
+            ep = by_run[r.exp, r.key, stage]
+            budget, last = int(ep.budget.iloc[-1]), int(ep.epoch.iloc[-1])
+            va = ep.val_acc.tolist()
             best, cut = max(va), int(0.8 * len(va))
             rows.append(dict(
                 exp=r.exp, key=r.key, seed=r.seed, stage=stage, budget=budget, complete=last == budget,
@@ -418,11 +444,11 @@ def convergence(df, band_pp: float, previous: pd.DataFrame | None = None) -> tup
                 epoch_within_1pp=next(i + 1 for i, v in enumerate(va) if v >= best - 1),
                 epoch_within_0p5pp=next(i + 1 for i, v in enumerate(va) if v >= best - 0.5),
                 gain_last20pct=best - max(va[:cut]) if cut else float("nan"),
-                min_val_loss_epoch=min(sorted(ep), key=lambda e: ep[e][2]), final_train_acc=ep[last][1]))
+                min_val_loss_epoch=int(ep.epoch.iloc[ep.val_loss.argmin()]), final_train_acc=ep.train_acc.iloc[-1]))
     c = pd.DataFrame(rows)
     if not c.empty:
         c["converged"] = c.complete & (c.gain_last20pct < band_pp)
-    return c, missing
+    return c
 
 
 def design_status(df) -> pd.DataFrame:
@@ -455,12 +481,8 @@ def main():
     df = core(everything)
     band = band_for(noise_bands(df), *REFERENCE_REGIME)["fp32"]  # the strictest floor
     band = band if np.isfinite(band) else CONVERGED_PP
-    conv_csv = TABLES / "convergence.csv"
-    conv, missing = convergence(df, band, pd.read_csv(conv_csv, float_precision="round_trip") if conv_csv.exists() else None)
-    conv.to_csv(conv_csv, index=False)
-    if missing:
-        print(f"\n== convergence: {len(missing)} run stages have no log and no earlier row (fetch the logs, see convergence()): "
-              + ", ".join(missing[:10]) + (" ..." if len(missing) > 10 else ""))
+    conv = convergence(df, update_curves(everything), band)
+    conv.to_csv(TABLES / "convergence.csv", index=False)
     if not conv.empty:
         done = conv[conv.complete]
         print(f"\n== convergence (last 20% of epochs < {band:.2f}pp): {int(done.converged.sum())}/{len(done)} complete runs; "

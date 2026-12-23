@@ -62,9 +62,10 @@ def _fake_runs(root, keep, experiments=EXPERIMENTS):
             labels = rng.integers(0, 200, 50)  # test logits: figure 20's flips and the McNemar tests read them
             for stage in ("fp32", "int8"):
                 np.savez(run / "results" / f"{m}_{stage}_test_logits.npz", logits=rng.random((50, 200)).astype(np.float16), labels=labels)
-            (run / "logs" / f"{m}.log").write_text("".join(
-                f"Epoch {e:3d}/500 | train_loss=1.0 train_acc={2 * e:.2f}% | val_loss=2.0 val_acc={e:.2f}% val_top5=50.00%\n"
-                for e in range(1, 4)))
+            for prefix in ("", "qat_"):
+                (run / "logs" / f"{prefix}{m}.log").write_text("".join(
+                    f"Epoch {e:3d}/500 | train_loss=1.0 train_acc={2 * e:.2f}% | val_loss=2.0 val_acc={e:.2f}% val_top5=50.00%\n"
+                    for e in range(1, 4)))
 
 
 @pytest.mark.parametrize("subset", ["design", "pilot"])
@@ -74,13 +75,15 @@ def test_every_phase_11_figure_renders(tmp_path, monkeypatch, subset):
     runs, figs, tables = tmp_path / "runs", tmp_path / "figs", tmp_path / "tables"
     _fake_runs(runs, (lambda e, m: True) if subset == "design" else (lambda e, m: m in PILOT and "_seed" not in e))
     for mod, name, value in [(analyze_geometry, "RUNS", (runs,)), (design_figures, "RUNS", (runs,)), (analyze_geometry, "FIGS", figs),
-                             (design_figures, "FIGS", figs), (analyze_geometry, "TABLES", tables), (factor_effects, "TABLES", tables)]:
+                             (design_figures, "FIGS", figs), (analyze_geometry, "TABLES", tables), (factor_effects, "TABLES", tables),
+                             (receptive_field, "TABLES", tables)]:
         monkeypatch.setattr(mod, name, value)
     analyze_geometry.main()
     plot_kernel_comparison.main()
     factor_effects.main()
     design_figures.main([])
-    receptive_field.main()  # no checkpoints in the fake tree: every panel says so, nothing is loaded
+    np.savez(tables / receptive_field.MAPS, **{key: np.random.default_rng(0).random((64, 64)) for _, key, _ in receptive_field.panels()})
+    receptive_field.main([])
     written = {p.name for p in figs.glob("*.png")}
     df = design_figures.frame()
     assert set(df[df.early_best].key) == {k for k in df.key if _early(k)}  # epoch 51 of 500 is flagged, 401 is not
@@ -189,15 +192,29 @@ def test_article_figures_print_at_a_readable_scale():
         assert scale >= 0.75, f"{path}: printed at {scale:.2f} of its size"
 
 
-def test_convergence_keeps_the_row_of_a_run_whose_log_is_gone(tmp_path):
-    """Logs live on PCAD only: without its log a run keeps its last row (re-judged at today's band), never drops out."""
-    from scripts.phase11.analyze_geometry import convergence
+def test_curves_outlive_their_logs(tmp_path, monkeypatch):
+    """Logs live on PCAD only: once read, a run's epochs stay in the tracked file, and a run stage with neither stops the script."""
+    from scripts.phase11 import analyze_geometry as ag
 
+    monkeypatch.setattr(ag, "TABLES", tmp_path)
+    logs = tmp_path / "m" / "logs"
+    logs.mkdir(parents=True)
+    line = "Epoch {:3d}/3 | train_loss=1.0 train_acc=10.00% | val_loss={:.1f} val_acc={:.2f}% val_top5=50.00%\n"
+    # epoch 2 was resumed: its last line counts
+    (logs / "m.log").write_text(line.format(1, 3, 5) + line.format(2, 2, 90) + line.format(2, 2, 8) + line.format(3, 4, 7))
     df = pd.DataFrame({"exp": ["e"], "key": ["m"], "seed": [42], "results": [tmp_path / "m" / "results"]})
-    previous = pd.DataFrame([dict(exp="e", key="m", seed=42, stage="fp32", complete=True, gain_last20pct=0.6, converged=True)])
-    conv, missing = convergence(df, 0.5, previous)
-    assert conv[["stage", "converged"]].values.tolist() == [["fp32", False]]
-    assert missing == ["e/m s42 qat"]
+    with pytest.raises(SystemExit, match="e/m qat"):
+        ag.update_curves(df)
+    (logs / "qat_m.log").write_text(line.format(3, 1, 9))
+    c = ag.update_curves(df)
+    before = (tmp_path / ag.CURVES).read_bytes()
+    (logs / "m.log").unlink()
+    (logs / "qat_m.log").unlink()
+    pd.testing.assert_frame_equal(ag.update_curves(df), c, check_dtype=False)
+    assert (tmp_path / ag.CURVES).read_bytes() == before
+    assert ag.curves()["e", "m", "fp32"].val_acc.tolist() == [5, 8, 7]
+    conv = ag.convergence(df, c, band_pp=0.5).set_index("stage")
+    assert conv.best_epoch.to_dict() == {"fp32": 2, "qat": 1} and conv.min_val_loss_epoch["fp32"] == 2 and conv.complete.all()
 
 
 def test_int8_noise_band_leaves_early_best_out():

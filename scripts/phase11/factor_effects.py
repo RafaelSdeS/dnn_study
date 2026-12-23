@@ -23,6 +23,7 @@ Numbered 01-19 without gaps since 2026-10-14 (docs/logs/PHASE11_LOG.md "Figures 
 import math
 import re
 import textwrap
+from functools import lru_cache
 
 import numpy as np
 import pandas as pd
@@ -145,6 +146,7 @@ def contrast_list():
     return rows + FAMILY_CONTRASTS
 
 
+@lru_cache(maxsize=None)  # each run is in many contrasts
 def _test_hits(results, key, stage):
     """Per-image top-1 hits on the held-out test set, or None if the run did not write its test logits."""
     p = results / f"{key}_{stage}_test_logits.npz"

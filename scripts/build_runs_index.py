@@ -153,6 +153,21 @@ def _profiling_rows(outputs_root: Path):
         )
 
 
+def _order(row: dict[str, Any]) -> tuple:
+    return tuple(row[k] for k in ("runtime", "experiment", "model", "stage", "path"))  # path: the disk's order breaks no tie
+
+
+def keep_hidden_archives(rows: list[dict[str, Any]], out: Path) -> list[dict[str, Any]]:
+    """`rows` plus the archived rows of the index at `out` that this checkout does not hold: git sparse-checkout hides
+    archive_adamw_recipe/ on the laptop (CLAUDE.md "Artifacts"), and an archived run never changes."""
+    if not out.exists():
+        return rows
+    seen = {_order(r) for r in rows}
+    with out.open(newline="") as f:
+        hidden = [r for r in csv.DictReader(f) if r["superseded"] and _order(r) not in seen]
+    return sorted(rows + hidden, key=_order)
+
+
 def build_index(outputs_root: Path) -> list[dict[str, Any]]:
     rows = [
         *_classification_rows(outputs_root),
@@ -160,8 +175,7 @@ def build_index(outputs_root: Path) -> list[dict[str, Any]]:
         *_notebook_rows(outputs_root),
         *_profiling_rows(outputs_root),
     ]
-    rows.sort(key=lambda r: (r["runtime"], r["experiment"], r["model"], r["stage"]))
-    return rows
+    return sorted(rows, key=_order)
 
 
 def main():
@@ -170,7 +184,7 @@ def main():
     parser.add_argument("--out", default="results/runs_index.csv", type=Path)
     args = parser.parse_args()
 
-    rows = build_index(args.outputs_root)
+    rows = keep_hidden_archives(build_index(args.outputs_root), args.out)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=FIELDS)

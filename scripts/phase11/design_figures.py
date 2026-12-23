@@ -18,8 +18,8 @@ pre-fix INT8, latencies that still timed the DataLoader, and some only-approxima
     26_kernel_controls.png          phase_11_kernel_controls: (a) width-matched 2x2 / 3x3 pairs, (b) 2x2 -> 3x3 -> 5x5 dose-response
     30_winograd_eligible.png        top-1 INT8 vs the % of MACs in stride-1 2x2 / 3x3 convs (winograd_share), front numbered
 
-18, 19 and 29 read the per-epoch logs, which only PCAD keeps -- fetch them first (analyze_geometry.convergence's rsync; add
-archive_adamw_recipe/ to both paths for --archive).
+18, 19 and 29 draw the epochs analyze_geometry.update_curves keeps in curves.csv.gz: run analyze_geometry first after a sync.
+--archive draws none of the three (only live runs are in that file).
 
     python -m scripts.phase11.design_figures [--archive]
 """
@@ -36,8 +36,8 @@ from matplotlib.patches import Patch
 
 from configs.loader import load_config
 from ml.plotting import AMBER, BLUE, GREEN, GRID, NEUTRAL, PURPLE, RED, TEXT_PRIMARY, TEXT_SECONDARY, apply_report_style, shade
-from scripts.phase11.analyze_geometry import (ARCHIVE, BASE_KEY, BASE_LABEL, EARLY_LABEL, EARLY_SHORT, FIGS, LOG_EPOCH,
-                                              REFERENCE_REGIME, ROOT, REGIME_LABEL, RUNS, band_for, early_handle, early_ring,
+from scripts.phase11.analyze_geometry import (ARCHIVE, BASE_KEY, BASE_LABEL, EARLY_LABEL, EARLY_SHORT, FIGS, REFERENCE_REGIME,
+                                              ROOT, REGIME_LABEL, RUNS, band_for, curves, early_handle, early_ring,
                                               healthy_run, load, noise_band, noise_bands, reference_lines, savefig)
 
 PREVIEW = ROOT / "results/archive_adamw_recipe/figures_generated/phase_11_preview"
@@ -555,12 +555,9 @@ def fig_latency(df, figs, note):
 
 
 def curve(r, stage="fp32"):
-    """(epoch, train top-1, val top-1) of one stage (fp32 or qat), from the log Trainer writes next to the run's results/."""
-    p = r.results.parent / "logs" / f"{'qat_' * (stage == 'qat')}{r.key}.log"
-    if not p.exists():
-        return None
-    ep = {int(m[1]): (float(m[3]), float(m[5])) for m in LOG_EPOCH.finditer(p.read_text(errors="ignore"))}  # resumed: last wins
-    return (sorted(ep), [ep[e][0] for e in sorted(ep)], [ep[e][1] for e in sorted(ep)]) if ep else None
+    """(epoch, train top-1, val top-1) of one stage (fp32 or qat), from the tracked epochs (analyze_geometry.update_curves)."""
+    ep = curves()[r.exp, r.key, stage]
+    return ep.epoch.tolist(), ep.train_acc.tolist(), ep.val_acc.tolist()
 
 
 CURVE_PANELS = [("gap", False), ("gap", True), ("fc", False), ("fc", True)]
@@ -587,8 +584,6 @@ def fig_curves(df, figs, note, panels=None, kernels=K4, name="18_training_curves
         for k in kernels:
             for r in runs[runs.kernels == k].itertuples():
                 c = curve(r)
-                if c is None:
-                    continue
                 drawn = True
                 shown.add(k)
                 ax.plot(c[0], c[2], color=KCOLOR[k], lw=1.6)
@@ -648,8 +643,6 @@ def fig_qat_curves(df, figs, note):
         for k in K4:
             for r in d[(d.kernels == k) & (d["head"] == head) & (d.bn.astype(bool) == bn)].itertuples():
                 c = curve(r, "qat")
-                if c is None:
-                    continue
                 drawn, x8 = True, r.qat_best_ep + 1 if pd.notna(r.qat_best_ep) else c[0][-1]  # log epochs are 1-based
                 ax.plot(c[0], c[2], color=KCOLOR[k], lw=1.6, label=KLABEL[k] + "†" * r.approx)
                 ax.axhline(r.fp32_val, color=KCOLOR[k], ls=":", lw=1.2)
@@ -832,12 +825,11 @@ def main(argv=None):
     fig_quant(df, figs, note)
     fig_flips(df, figs, note)
     fig_latency(df, figs, note if archive else "seed 42 · latência por imagem, batch 1")
-    curves_note = note if archive else "seed 42 · curvas nos 10% do treino separados para validação, não no conjunto de teste"
-    fig_curves(df, figs, curves_note)
-    if not archive:  # the ResNet block has no superseded runs
-        fig_resnet_curves(df, figs, curves_note)
-    fig_qat_curves(df, figs, curves_note)
     if not archive:
+        curves_note = "seed 42 · curvas nos 10% do treino separados para validação, não no conjunto de teste"
+        fig_curves(df, figs, curves_note)
+        fig_resnet_curves(df, figs, curves_note)
+        fig_qat_curves(df, figs, curves_note)
         every = frame(everything=True)
         fig_kblocks(every, figs, note, bands)
         fig_controls(every, figs, "cada ponto = uma seed (42/43/44) · top-1 no conjunto de teste (validação oficial do Tiny ImageNet)")

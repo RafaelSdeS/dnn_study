@@ -147,13 +147,10 @@ def _engine(layers, macs_eff_m, m):
 
 
 def _train(A, key):
-    """Last-epoch training accuracy (augmentation and Dropout on), mean over the key's seeds, from each FP32 log."""
-    from scripts.phase11.analyze_geometry import LOG_EPOCH
+    """Last-epoch training accuracy (augmentation and Dropout on), mean over the key's seeds, from each FP32 run's epochs."""
+    from scripts.phase11.analyze_geometry import curves
 
-    accs = []
-    for exp in A[A.key == key].exp:
-        log = next((ROOT / "outputs").glob(f"*/phase_11/phase_11_{exp}/{key}/logs/{key}.log"))
-        accs.append(float(LOG_EPOCH.findall(log.read_text())[-1][2]))
+    accs = [float(curves()[exp, key, "fp32"].train_acc.iloc[-1]) for exp in A[A.key == key].exp]
     assert accs, key
     return sum(accs) / len(accs)
 
@@ -1320,13 +1317,15 @@ def main():
     for paper in [a.paper] if a.paper else sorted(BUILDERS):
         pairs = BUILDERS[paper]()
         check(paper, pairs)
-        out = TEX[paper].with_name("numbers.tex")
+        out, now = TEX[paper].with_name("numbers.tex"), render(paper, pairs)
+        # the first line carries the commit the numbers last moved at: alone, it is no difference
+        diff = list(difflib.unified_diff(out.read_text().splitlines()[1:] if out.exists() else [], now.splitlines()[1:],
+                                         str(out.relative_to(ROOT)), "the data now", lineterm="", n=0))
         if a.build:
-            out.write_text(render(paper, pairs))
-            print(f"wrote {out.relative_to(ROOT)} ({len(pairs)} macros)")
-        elif a.check:  # the first line carries the commit the file was built at
-            diff = list(difflib.unified_diff(out.read_text().splitlines()[1:], render(paper, pairs).splitlines()[1:],
-                                             str(out.relative_to(ROOT)), "the data now", lineterm="", n=0))
+            if diff:
+                out.write_text(now)
+            print(f"{'wrote' if diff else 'unchanged'} {out.relative_to(ROOT)} ({len(pairs)} macros)")
+        elif a.check:
             print("\n".join(diff) if diff else f"{paper}: {len(pairs)} macros, numbers.tex up to date")
             stale += [paper] if diff else []
         else:
