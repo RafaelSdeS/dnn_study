@@ -5,6 +5,9 @@ Each sweep job runs a single model and writes its own results/{model}_summary.js
 experiment_dir). Reading those
 back — rather than relying on scripts/train.py's own {experiment}_comparison.csv, which each job
 merges its row into but two jobs finishing at once can still race on — is the source of truth.
+
+Usage:
+    python -m scripts.aggregate_results --experiment phase_8_efficient_vit --runtime pcad
 """
 from __future__ import annotations
 

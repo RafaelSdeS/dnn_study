@@ -1,3 +1,5 @@
+"""What a run reports: sizes, FLOPs, ECE, agreement, per-layer stats, the summary JSON and comparison tables; also the paired
+tests (Wilson, McNemar, Holm) and the log parsers. Sizes are weights only, never the optimizer state in *_best.pth."""
 import io
 import gzip
 import json
@@ -556,8 +558,7 @@ def parse_detseg_log(path: str | Path) -> pd.DataFrame:
 
 def load_tensorboard_scalars(event_dir: str | Path) -> pd.DataFrame:
     """Every scalar scripts/train.py's SummaryWriter logged under event_dir, long-form
-    (wall_time, step, tag, value). Needs `tensorboard` (already in environment.yml, just
-    `pip install tensorboard` if the current kernel lacks it).
+    (wall_time, step, tag, value). Needs `tensorboard` (in requirements.txt).
     """
     from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
     acc = EventAccumulator(str(event_dir), size_guidance={"scalars": 0})

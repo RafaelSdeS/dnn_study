@@ -8,7 +8,7 @@ the same images and differ in resolution alone.
     PCAD_DATASET_ROOT=OUT_ROOT/imagenet200_128 python -m scripts.cluster submit --experiment phase_16_resolution_in128 ...
 
 IMAGENET_HF: ~/datasets/imagenet_hf on PCAD, {train,val}.bin (the JPEGs end to end) + .idx.npy (one row per image: offset,
-size, label), Winograd-FPGA's scripts/avaliacao_redes/imagenetv2/prep_imagenet_hf.sh. WNIDS: Tiny ImageNet's wnids.txt.
+size, label), Winograd-FPGA/scripts/avaliacao_redes/imagenetv2/prep_imagenet_hf.sh. WNIDS: Tiny ImageNet's wnids.txt.
 CLASSES_PY: HF ILSVRC/imagenet-1k's classes.py, whose dict lists the 1000 wnids in label order (gated: download it with the
 token, as prep_imagenet_hf.sh does). Writes OUT_ROOT/imagenet200_<s>/train/<wnid>/images/<wnid>_<i>.png and
 OUT_ROOT/imagenet200_<s>/val/images/<wnid>_<i>.png + val_annotations.txt, i = the image's row in its split's index.

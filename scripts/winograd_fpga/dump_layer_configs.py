@@ -1,11 +1,11 @@
 """Emit per-(network, Winograd variant) layer_configs.py-schema JSONs for the sibling
 Winograd-FPGA repo's run_sim{_f23,,_f63}.py -- so its throughput simulation can run against any
 network trained here, not just the VGG16 the module ships with (Winograd-FPGA's own Fase 4,
-per docs/plano_avaliacao_redes_winograd.md: "generalizar o fluxo VGG16 ... para consumir
+per Winograd-FPGA/docs/plano_avaliacao_redes_winograd.md: "generalizar o fluxo VGG16 ... para consumir
 manifesto arbitrario, via net_manifest.py").
 
 Geometry only, no checkpoint needed: the RTL sim always runs synthetic weights (its own
-docs/plano_avaliacao_redes_winograd.md Sec 1.2/5.1), so a freshly-constructed model gives the
+Winograd-FPGA/docs/plano_avaliacao_redes_winograd.md Sec 1.2/5.1), so a freshly-constructed model gives the
 exact same layer shapes a trained one would.
 
 Run:

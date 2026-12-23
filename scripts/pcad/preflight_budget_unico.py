@@ -2,9 +2,9 @@
 PCAD SLURM allocation on it.
 
 ⚠️ Passing this on a laptop only proves the CODE is right. It does NOT prove
-PCAD is ready -- run it there too, inside the same conda env train.sbatch
-activates (`conda activate alexnet_rafael`), before `scripts.cluster
-submit-sweep`. The one thing this repo's own environment.yml/requirements.txt
+PCAD is ready -- run it there too, inside the same .venv train.sbatch
+activates, before `scripts.cluster
+submit-sweep`. The one thing this repo's own requirements.txt
 never had to account for is ml/winograd_bridge.py: every *_fpga model AND the
 qat_wino stage need the SIBLING Winograd-FPGA repo's
 scripts/avaliacao_redes/{qat_wino,models_custom_wino,models_torchvision_wino,
@@ -42,7 +42,7 @@ def main() -> int:
     ap.add_argument("--runtime", default="pcad")
     args = ap.parse_args()
 
-    print("[1] core Python dependencies (environment.yml / requirements.txt)")
+    print("[1] core Python dependencies (requirements.txt)")
     for mod in ("torch", "torchvision", "yaml", "pandas", "tensorboard",
                 "wandb", "kagglehub", "torchmetrics"):
         _check(mod, lambda mod=mod: __import__(mod))

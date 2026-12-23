@@ -157,13 +157,13 @@ def _train(A, key):
 
 @cache
 def kernel():
-    """Paper 1: Phases 11 + 12 (results/phase_11_geometry_analysis, results/phase_12_robustness)."""
+    """Paper 1: Phases 11 + 12 (results/phase_11_kernel_size_comparison, results/phase_12_robustness)."""
     from scripts.phase11.analyze_geometry import noise_bands
 
-    A = pd.read_csv(RES / "phase_11_geometry_analysis/all_runs.csv")
+    A = pd.read_csv(RES / "phase_11_kernel_size_comparison/all_runs.csv")
     R = pd.read_csv(RES / "phase_12_robustness/all_runs.csv")
-    P = pd.read_csv(RES / "phase_11_geometry_analysis/factorial_pair_summary.csv").set_index("contrast")
-    pairs = pd.read_csv(RES / "phase_11_geometry_analysis/factorial_pairs.csv")
+    P = pd.read_csv(RES / "phase_11_kernel_size_comparison/factorial_pair_summary.csv").set_index("contrast")
+    pairs = pd.read_csv(RES / "phase_11_kernel_size_comparison/factorial_pairs.csv")
 
     def m(key, col="fp32"):
         v = A[A.key == key][col]
@@ -549,7 +549,7 @@ def recovery():
     from scripts.phase11.analyze_geometry import load, noise_bands
     from scripts.phase11.design_figures import frame
 
-    A = pd.read_csv(RES / "phase_11_geometry_analysis/all_runs.csv")
+    A = pd.read_csv(RES / "phase_11_kernel_size_comparison/all_runs.csv")
     H = pd.read_csv(RES / "phase_13_hybrids/all_runs.csv")
     C = pd.read_csv(RES / "phase_13_hybrids/contrasts.csv")
     CS = pd.read_csv(RES / "phase_13_hybrids/contrasts_by_seed.csv")

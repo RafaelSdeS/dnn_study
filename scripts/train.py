@@ -1,3 +1,9 @@
+"""Train the models of one experiment: FP32 -> QAT -> INT8 (or qat_wino), one summary JSON per model. Resubmitting a finished run
+only re-evaluates it; a run directory with another protocol is refused. docs/REPRODUCE.md has the retraining recipe.
+
+Usage:
+    python -m scripts.train --experiment default --runtime local [--model NAME] [--dry-run]
+    python -m scripts.train --experiment default --smoke        # 1 epoch per stage, output discarded"""
 from __future__ import annotations
 
 import argparse
@@ -512,7 +518,7 @@ def run_experiment(experiment_cfg: dict[str, Any], runtime_cfg: dict[str, Any]) 
             # Fase 2 do plano de avaliacao Winograd (accelerator-numeric QAT,
             # not fbgemm's per-channel one): fine-tune with the FPGA's own
             # per-tensor pow2 requant + F(4,3) transform in the forward, via
-            # scripts/avaliacao_redes/qat_wino.py in the sibling Winograd-FPGA
+            # Winograd-FPGA/scripts/avaliacao_redes/qat_wino.py, the sibling
             # repo (via ml/winograd_bridge.py). No int8-convert step here -- unlike
             # the fbgemm path, WinoQuantConv2d.forward() already simulates the
             # quantized pipeline in eval mode, so evaluating this checkpoint directly

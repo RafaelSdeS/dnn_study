@@ -1,7 +1,7 @@
-"""[one-off] Measure the *true* deployable size of Phase 7 segmentation checkpoints.
+"""Measure the *true* deployable size of Phase 7 segmentation checkpoints.
 
 The on-disk `*_best.pth` size (what the notebook's `ckpt_size_mb` reads) and the existing
-`summary.model_size_mb` (from compute_segmentation_summary / scripts/phase7/backfill_int8_size_segmentation.py)
+`summary.model_size_mb` (from compute_segmentation_summary / 7c2a46d3:scripts/phase7/backfill_int8_size_segmentation.py)
 both still include backbone_full's dead weight -- see ml.det_seg_models.trim_dead_backbone_weights
 for why: DetSegBackbone carries the *entire* classification network for pretrained-checkpoint
 loading, but forward() only uses a prefix of its `.features` and never touches `.classifier`.
@@ -91,7 +91,7 @@ def measure(phase7_dir: Path) -> None:
             write_true_size(run_dir, model_qat)
 
             # Derive the matching INT8 run's true size too, same conversion the training
-            # script does at eval time -- see scripts/phase7/backfill_int8_size_segmentation.py.
+            # script does at eval time -- see 7c2a46d3:scripts/phase7/backfill_int8_size_segmentation.py.
             int8_dir = run_dir.parent / run_dir.name.replace("_qat_", "_int8_")
             if not int8_dir.is_dir():
                 continue

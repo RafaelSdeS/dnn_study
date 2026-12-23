@@ -3,7 +3,7 @@ scripts/phase11/{plot_kernel_comparison,factor_effects,design_figures}.py.
 
 Reads every outputs/pcad/phase_11/phase_11_*/<model>/results/*_summary.json -- the live experiments of
 configs/experiments/phase_11_*.yaml (seeds 43/44 in the *_seed43/_seed44 ones), never outputs/pcad/archive_* -- and writes
-  results/phase_11_geometry_analysis/{all_runs,main_grid,kernel_geometry,convergence}.csv, curves.csv.gz
+  results/phase_11_kernel_size_comparison/{all_runs,main_grid,kernel_geometry,convergence}.csv, curves.csv.gz
   results/figures_generated/phase_11_kernel_size_comparison/12_quantization_drop_where.png
 Runs are picked by their factors (ml/model_registrations.py:CELL_FACTORS, via design_figures.frame), never by name.
 
@@ -36,7 +36,7 @@ from ml.plotting import BLUE, RED, TEXT_PRIMARY, TEXT_SECONDARY, apply_report_st
 from ml.runtime import experiment_dir
 
 ROOT = Path(__file__).resolve().parents[2]
-TABLES = ROOT / "results/phase_11_geometry_analysis"
+TABLES = ROOT / "results/phase_11_kernel_size_comparison"
 FIGS = ROOT / "results/figures_generated/phase_11_kernel_size_comparison"
 RUNS = (ROOT / "outputs/pcad", ROOT / "outputs/local")  # every runtime a run can come from (CLAUDE.md "Layout")
 ARCHIVE = RUNS[0] / "archive_adamw_recipe"  # the superseded AdamW-recipe runs, flat phase_11_*/<model>/results (not grouped)

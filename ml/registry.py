@@ -1,3 +1,4 @@
+"""MODEL_REGISTRY: name -> constructor, fuse map and metadata. ml/model_registrations.py fills it."""
 MODEL_REGISTRY: dict = {}
 
 

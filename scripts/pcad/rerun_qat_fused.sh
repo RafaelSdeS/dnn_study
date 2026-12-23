@@ -23,7 +23,7 @@ set -euo pipefail
 ARCHIVE=${ARCHIVE:-outputs/pcad/archive_unfused_qat}
 
 # The default-init alexnet_tv_3x3 (factorial cell alexnet_fx_k3_s4_pk3n3_fc_d) lives in archive_old_init;
-# give it a live run dir of its own experiment (configs/experiments/phase_11_reuse_old_init.yaml).
+# give it a live run dir of its own experiment (8fb9d381^:configs/experiments/phase_11_reuse_old_init.yaml).
 if [[ ! -d outputs/pcad/phase_11_reuse_old_init/alexnet_tv_3x3 ]]; then
   mkdir -p outputs/pcad/phase_11_reuse_old_init
   cp -a outputs/pcad/archive_old_init/phase_11_kernel_size_comparison/alexnet_tv_3x3 outputs/pcad/phase_11_reuse_old_init/

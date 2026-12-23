@@ -4,8 +4,8 @@ CLI for Phase 7 detection/segmentation experiments.
 Mirrors scripts/train.py structure but for VOC detection/segmentation.
 
 Usage:
-    python scripts/train_det_seg.py detection --model alexnet_bottleneck --dry-run
-    python scripts/train_det_seg.py detection --model alexnet_bottleneck --runtime pcad
+    python -m scripts.train_det_seg detection --model alexnet_bottleneck --dry-run
+    python -m scripts.train_det_seg detection --model alexnet_bottleneck --runtime pcad
 """
 import argparse
 import json
@@ -263,7 +263,7 @@ def run(args):
 
         # Save the converted checkpoint and its real size -- fp32/qat get one from fit(); int8
         # has no fit() call, so past runs' metrics.json has accuracy but no summary (see
-        # scripts/phase7/backfill_int8_size*.py for backfilling those).
+        # 7c2a46d3:scripts/phase7/backfill_int8_size*.py, which filled those in).
         int8_ckpt_path = run_dir / f"{run_id}_best.pth"
         torch.save(model_int8.state_dict(), int8_ckpt_path)
         history["summary"] = task["summary"](

@@ -1,3 +1,5 @@
+"""The training loop: fit() keeps the best epoch and reloads it before returning, evaluate() reports micro top-1 / top-5 and can
+save the logits, benchmark() times the forward pass alone."""
 import json
 import logging
 import time

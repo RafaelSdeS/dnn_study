@@ -1,3 +1,4 @@
+"""Dataclasses of every protocol value (data, FP32, QAT, qat_wino, detection / segmentation). The YAMLs in configs/ fill them."""
 from dataclasses import dataclass
 from typing import Optional
 

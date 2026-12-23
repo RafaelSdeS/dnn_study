@@ -1,3 +1,5 @@
+"""QAT -> INT8: fuse, prepare, convert, and the one INT8 definition every run uses (INT8_QAT_QCONFIG). Accuracy runs on
+ACCURACY_ENGINE (exact int32 on any CPU), latency on QUANT_ENGINE; the reason of each choice is beside its constant."""
 import copy
 from pathlib import Path
 

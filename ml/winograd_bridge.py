@@ -10,7 +10,7 @@ same tensor shapes, different state_dict keys (checked 2026-09-11 for vgg_style,
 alexnet_fire, alexnet_fire_bypass, alexnet_bottleneck, alexnet_3x3_fc).
 
 Resolved from $WINOGRAD_FPGA_ROOT -- the sibling's scripts/avaliacao_redes locally, or on
-PCAD the avaliacao_redes/ dir of the tarball its scripts/package_avaliacao_bridge_for_pcad.sh
+PCAD the avaliacao_redes/ dir of the tarball Winograd-FPGA/scripts/package_avaliacao_bridge_for_pcad.sh
 builds -- default ~/Documents/Winograd-FPGA/scripts/avaliacao_redes.
 """
 from __future__ import annotations

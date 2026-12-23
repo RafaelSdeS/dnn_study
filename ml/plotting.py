@@ -1,3 +1,4 @@
+"""Figure style shared by report/, notebooks/ and scripts/: palette, model groups, apply_report_style()."""
 import matplotlib.pyplot as plt
 from typing import Iterable
 from cycler import cycler

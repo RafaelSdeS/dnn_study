@@ -1,3 +1,10 @@
+"""Submit, follow and resume runs on Slurm (scripts/slurm/train.sbatch, profile.sbatch). A real submission is refused while the
+code has uncommitted changes: commit, push and pull on PCAD first.
+
+Usage:
+    python -m scripts.cluster submit --experiment EXP --runtime pcad --slurm tupi_4090 --model NAME [--smoke] [--dry-run]
+    python -m scripts.cluster submit-sweep --experiment EXP --runtime pcad --slurm tupi_4090     # one job per model
+    python -m scripts.cluster status JOB_ID        # also: cancel JOB_ID, resume RUN_DIR"""
 from __future__ import annotations
 
 import argparse

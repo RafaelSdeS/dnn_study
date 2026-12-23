@@ -308,7 +308,7 @@ def _vgg_adapted_features(kernels: tuple, stem_stride: int, pool_kernel: int, po
 
 class VGGAdapted(nn.Module):
     """VGG16 (cfgs["D"] + BN) with one knob per factor of the Phase 11 VGG factorial
-    (configs/experiments/phase_11_vgg_factorial.yaml, docs/logs/PHASE11_LOG.md "VGG factorial"):
+    (b752d6cb^:configs/experiments/phase_11_vgg_factorial.yaml, docs/logs/PHASE11_LOG.md "VGG factorial"):
       - kernels: 3 or 2 per conv (13 entries), padding as in _vgg_adapted_features;
       - stem_stride: 1 (VGG) / 2 on the first conv;
       - pool_kernel: 2 (VGG) / 3 = MaxPool2d(3, 2, padding=1) -- overlap only, the map size never changes

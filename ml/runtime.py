@@ -1,3 +1,5 @@
+"""Plumbing every CLI shares: seeds, provenance (commit, machine, dataset sha256), config profiles, dataset path and the run
+directory layout. `experiment_dir` is the only place that knows Phase 11's runs sit one level deeper."""
 from __future__ import annotations
 
 import json

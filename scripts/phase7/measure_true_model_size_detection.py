@@ -1,7 +1,7 @@
-"""[one-off] Measure the *true* deployable size of Phase 7 detection (SSD) checkpoints.
+"""Measure the *true* deployable size of Phase 7 detection (SSD) checkpoints.
 
 Detection counterpart to scripts/phase7/measure_true_model_size_segmentation.py -- same bug, same fix.
-The existing `summary.model_size_mb` (from compute_detection_summary / scripts/phase7/backfill_int8_size.py)
+The existing `summary.model_size_mb` (from compute_detection_summary / 7c2a46d3:scripts/phase7/backfill_int8_size.py)
 still includes DetSegBackbone's dead weight: see ml.det_seg_models.trim_dead_backbone_weights for
 why. For alexnet_tv that dead weight is ~57M of ~58.5M "backbone" params (its stock torchvision
 classifier), so alexnet_tv's raw model_size_mb (~223MB) made it look far less size-efficient than
@@ -104,7 +104,7 @@ def measure(phase7_dir: Path) -> None:
             write_true_size(run_dir, model_qat)
 
             # Derive the matching INT8 run's true size too, same conversion the training
-            # script does at eval time -- see scripts/phase7/backfill_int8_size.py.
+            # script does at eval time -- see 7c2a46d3:scripts/phase7/backfill_int8_size.py.
             int8_dir = run_dir.parent / run_dir.name.replace("_qat_", "_int8_")
             if not int8_dir.is_dir():
                 continue

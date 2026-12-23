@@ -1,3 +1,5 @@
+"""Phase 6: latency, throughput, power (GpuSampler reads nvidia-smi) and kernel traces, plus a reference F(2x2,3x3) and FFT
+convolution to compare cuDNN with. INT8 latency runs on QUANT_ENGINE."""
 import time
 import json
 import subprocess

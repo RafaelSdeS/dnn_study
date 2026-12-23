@@ -3,7 +3,7 @@ set -euo pipefail
 
 # .venv (not conda) -- conda init lives in ~/.bashrc, which a non-interactive batch shell never
 # sources, so `command -v conda` always misses here. Same failure ("python: command not found")
-# and same fix as scripts/slurm/det_seg.sbatch/prune_channels.sbatch already needed (jobs
+# and same fix as scripts/slurm/det_seg.sbatch and prune_channels.sbatch already needed (jobs
 # 812276-812278, and 821240/821241 on 2026-09-13). git rev-parse, not $TRAIN_REPO_ROOT/$PWD, for
 # the same reason: a bad TRAIN_REPO_ROOT doubles the repo path instead of failing loudly.
 cd "$(git rev-parse --show-toplevel)"

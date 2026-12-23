@@ -1,3 +1,4 @@
+"""Save, resume and compress training checkpoints ({name}_best.pth, {name}_resume.pth, the small tracked qat_{name}.pth.gz)."""
 import gzip
 import shutil
 from pathlib import Path

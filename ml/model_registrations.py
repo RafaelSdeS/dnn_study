@@ -100,7 +100,7 @@ register_model("alexnet_2x2_fc", AlexNet2x2FC, fuse_map=FUSE_MAP_ALEXNET_TV, fus
 register_model("alexnet_stacked", AlexNetStacked, fuse_map=FUSE_MAP_STACKED, fuse_root_attr="features", lr=1e-3)
 register_model("alexnet_mixed", AlexNetMixed, fuse_map=FUSE_MAP_ALEXNET_TV, fuse_root_attr="features", lr=3e-4)
 
-# Phase 11 (configs/experiments/phase_11_kernel_size_comparison.yaml): original torchvision
+# Phase 11 (first design, b752d6cb^:configs/experiments/phase_11_kernel_size_comparison.yaml): original torchvision
 # AlexNet/VGG16, from scratch, only kernel_size changes -- see models/baselines.py.
 def _fuse_map_vgg16(cfg=VGG_CFGS["D"]):
     """[[conv_idx, bn_idx, relu_idx], ...] for the Sequential models.baselines._vgg16_features
@@ -590,7 +590,7 @@ register_model(
 # Winograd-FPGA study (configs/experiments/budget_unico.yaml). Geometry comes from the
 # sibling repo's own builders via ml/winograd_bridge.py -- see its docstring for why the
 # native classes above can't be reused (same shapes, different state_dict keys). Network
-# set follows that repo's docs/plano_avaliacao_redes_winograd.md §2.3/§2.4 as of 2026-09-10.
+# set follows Winograd-FPGA/docs/plano_avaliacao_redes_winograd.md §2.3/§2.4 as of 2026-09-10.
 # No fuse_map (no fbgemm qat/int8 stage) and no lr: budget_unico's uniform_hparams gives
 # every model the same one.
 # NOTE: ctor() needs WINOGRAD_FPGA_ROOT to resolve -- unlike every ctor above it can raise
@@ -611,8 +611,8 @@ register_model("resnet18_fpga", torchvision_model("resnet18"))
 register_model("vgg13_fpga", torchvision_model("vgg13"))
 register_model("squeezenet1_1_fpga", torchvision_model("squeezenet1_1"))  # out of budget_unico: qat_wino breaks on it
 
-# Originais das redes que a adaptacao ao acelerador MUDA (Winograd-FPGA
-# scripts/avaliacao_redes/diff_adaptacao.py, 2026-09-25): a MESMA rede antes da conversao,
+# Originais das redes que a adaptacao ao acelerador MUDA
+# (Winograd-FPGA/scripts/avaliacao_redes/diff_adaptacao.py, 2026-09-25): a MESMA rede antes da conversao,
 # para medir o custo da adaptacao com o mesmo protocolo (configs/experiments/budget_unico_orig.yaml).
 # Custom: o builder da ponte sem convert_stride2_and_pools. Torchvision: so' a cabeca de 200
 # classes (o `par()` do diff_adaptacao.py e' a mesma definicao). As outras 7 do budget_unico

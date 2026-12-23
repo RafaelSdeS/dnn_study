@@ -1,3 +1,5 @@
+"""Tiny ImageNet loaders (and any dataset in its folder layout: CIFAR-100, Phase 16's ImageNet-200): a seeded 90/10 train / val
+split that only picks the best epoch, and the official val split as the test set every reported number comes from."""
 import random
 from pathlib import Path
 
