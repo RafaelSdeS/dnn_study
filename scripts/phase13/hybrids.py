@@ -101,7 +101,7 @@ def fig_hybrids(s42, figs, reps=None):
     figure reads without its caption. `reps`: the runs at other seeds, small dots on their cell."""
     v = s42.set_index("key")
     extra = {k: g.fp32.tolist() for k, g in reps.groupby("key")} if reps is not None and len(reps) else {}
-    fig, axes = plt.subplots(1, 2, figsize=(8.9, 4.4), sharey=True, layout="constrained")  # printed at \textwidth
+    fig, axes = plt.subplots(1, 2, figsize=(8.9, 4.15), sharey=True, layout="constrained")  # printed at \textwidth
     for ax, s in zip(axes, (2, 1)):
         under = ax.get_xaxis_transform()  # x in data, y in axes fraction: the header over each group, the MACs under each tick
         for gi, big in enumerate((False, True)):
@@ -113,7 +113,7 @@ def fig_hybrids(s42, figs, reps=None):
                         continue
                     pts.append((x, v.loc[key, "fp32"]))
                     ax.scatter([x] * len(extra.get(key, [])), extra.get(key, []), s=16, color=c, alpha=0.5, lw=0, zorder=2)
-                    ax.text(x, -0.235 - 0.06 * row, f"{v.loc[key, 'macs_eff_m']:.0f}M", transform=under, ha="center", va="top",
+                    ax.text(x, -0.26 - 0.066 * row, f"{v.loc[key, 'macs_eff_m']:.0f}M", transform=under, ha="center", va="top",
                             fontsize=9, color=c)
                 if pts:
                     ax.plot(*zip(*pts), color=c, lw=1.4, alpha=0.7, zorder=2)
@@ -134,7 +134,7 @@ def fig_hybrids(s42, figs, reps=None):
         if ref in v.index:
             ax.text(-0.5, v.loc[ref, "fp32"] + 0.15, label, fontsize=8.5, color=TEXT_SECONDARY, va="bottom")
     for row, k in enumerate((3, 2)):  # one label per row, in its color: a two-line "MACs / por imagem" read as two rows
-        axes[0].text(-0.75, -0.235 - 0.06 * row, f"MACs {k}×{k}", transform=axes[0].get_xaxis_transform(), ha="right", va="top",
+        axes[0].text(-0.75, -0.26 - 0.066 * row, f"MACs {k}×{k}", transform=axes[0].get_xaxis_transform(), ha="right", va="top",
                      fontsize=9, color=KCOLOR[f"k{k}x{k}"])
     axes[0].set_ylabel("Top-1 FP32 no teste (%)")
     handles = [Line2D([], [], marker="o", color=KCOLOR[f"k{k}x{k}"], lw=1.4, ms=7, label=f"corpo {k}×{k}") for k in (3, 2)]

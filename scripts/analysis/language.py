@@ -181,7 +181,7 @@ PHRASES = [
     ("Top-1 no teste (%)", "Test top-1 (%)"),
     ("top-1 no teste (%)", "test top-1 (%)"),
     ("INT8 inflado pelo QAT", "INT8 inflated by QAT"),
-    ("simulação inflada pelo QAT\n", "simulation inflated by QAT "),
+    ("simulação inflada pelo QAT", "simulation inflated by QAT"),
     ("simulação − FP32", "simulation − FP32"),
     ("início do QAT", "start of QAT"),
     ("fim do QAT", "end of QAT"),
@@ -239,7 +239,7 @@ PHRASES = [
 ]
 RULES = [  # (regex, replacement), after the phrases: word order and number format
     (re.compile(r"INT8 \(não mostrado\): (\S+) a (\S+) pp do FP32"),  # hybrids.int8_note
-     r"INT8 (not shown): \1 to \2 pp from FP32 in every network"),
+     r"INT8 (not shown): \1 to \2 pp from FP32"),
     (re.compile(r"\bpar (AlexNet|VGG16|ResNet-18)\b"), r"\1 pair"),
     (re.compile(r"mapa final (\d+×\d+)"), r"\1 final map"),
     (re.compile(r"mapa\s(\d+×\d+)"), r"\1 map"),

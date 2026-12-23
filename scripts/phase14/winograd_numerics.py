@@ -194,7 +194,7 @@ def fig_numerics(df, figs):
     y = {n: i for i, n in enumerate(order)}
     variants = [v for v in VARIANTS if (df.variant == v).any()]
     # printed at 0.86 \textwidth in the article: drawn near that size (2026-11-11 review)
-    fig, axes = plt.subplots(1, len(variants), figsize=(7.7, 0.24 * len(order) + 1.4), sharey=True, squeeze=False, layout="constrained")
+    fig, axes = plt.subplots(1, len(variants), figsize=(7.7, 0.2 * len(order) + 1.4), sharey=True, squeeze=False, layout="constrained")
     for ax, v in zip(axes[0], variants):
         s = df[df.variant == v]
         ax.axvline(0, color=TEXT_SECONDARY, lw=0.8)

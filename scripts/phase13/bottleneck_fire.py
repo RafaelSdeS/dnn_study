@@ -76,7 +76,7 @@ def fig_bottleneck_fire(s42, figs, reps=None):
     legend line, as in hybrids.fig_hybrids. `reps`: the runs at other seeds, small dots on their cell."""
     v = s42.set_index("key")
     extra = {k: g.fp32.tolist() for k, g in reps.groupby("key")} if reps is not None and len(reps) else {}
-    fig, axes = plt.subplots(1, 2, figsize=(8.9, 4.2), sharey=True, layout="constrained")  # printed at \textwidth
+    fig, axes = plt.subplots(1, 2, figsize=(8.9, 3.55), sharey=True, layout="constrained")  # printed at \textwidth
     for ax, (n, nlabel) in zip(axes, PER_STAGE):
         under = ax.get_xaxis_transform()  # x in data, y in axes fraction: the cost rows under the ticks
         for row, k in enumerate((3, 2)):
@@ -91,7 +91,7 @@ def fig_bottleneck_fire(s42, figs, reps=None):
                 ax.annotate(f"{r.fp32:.1f}", (ui, r.fp32), xytext=(-8 if k == 3 else 8, 0), textcoords="offset points",
                             ha="right" if k == 3 else "left", va="center", fontsize=8.5, color=c, zorder=4,
                             bbox=dict(facecolor="white", edgecolor="none", pad=0.4, alpha=0.8))
-                ax.text(ui, -0.09 - 0.06 * row, f"{r.macs_eff_m:.0f}M" + (f" ({r.winograd_pct:.0f}%)" if pd.notna(r.get("winograd_pct"))
+                ax.text(ui, -0.115 - 0.077 * row, f"{r.macs_eff_m:.0f}M" + (f" ({r.winograd_pct:.0f}%)" if pd.notna(r.get("winograd_pct"))
                                                                          else ""),
                         transform=under, ha="center", va="top", fontsize=9, color=c)
             if pts:
@@ -101,7 +101,7 @@ def fig_bottleneck_fire(s42, figs, reps=None):
         ax.set_xlim(-0.6, len(UNITS) - 0.4)
         ax.set_title(nlabel, fontsize=10)
     for row, k in enumerate((3, 2)):  # one label per row, in its color: a two-line label read as two rows
-        axes[0].text(-0.75, -0.09 - 0.06 * row, f"MACs {k}×{k} (% Winograd)", transform=axes[0].get_xaxis_transform(), ha="right",
+        axes[0].text(-0.75, -0.115 - 0.077 * row, f"MACs {k}×{k} (% Winograd)", transform=axes[0].get_xaxis_transform(), ha="right",
                      va="top", fontsize=9, color=KCOLOR[f"k{k}x{k}"])
     axes[0].set_ylabel("Top-1 FP32 no teste (%)")
     handles = [Line2D([], [], marker="o", color=KCOLOR[f"k{k}x{k}"], lw=1.4, ms=7, label=f"corpo {k}×{k}") for k in (3, 2)]
