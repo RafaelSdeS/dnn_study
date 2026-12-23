@@ -36,16 +36,14 @@ partition that trained it so its FP32/QAT numbers reproduce exactly. Phase 11's 
 `*.pth`/log from all three runtimes, at the same relative path under `~/dnn_study`. Fetch one when
 needed: `rsync -avP rsdsouza@gppd-hpc.inf.ufrgs.br:dnn_study/<relpath> <relpath>`. Before deleting
 a checkpoint on either side, compare by md5, not size — same-model checkpoints have identical sizes.
-What the laptop does hold (checked 2026-11-24): only training logs, all md5-identical on PCAD -- 332 of the live `phase_11/phase_11_*`
-runs and 61 of `archive_adamw_recipe/`. Keep them: figures 18 / 19 / 29 (`scripts/phase11/design_figures.py:curve()`) draw from
-them and silently drop a curve whose log is missing, and `convergence.csv` reads a log once (it keeps the row afterwards); bring a
-new run's `logs/` with its sync. The other archives' logs (83, `archive_{old_init,qat_bnfreeze,quantized_logits_qat,unfused_qat}`,
+The laptop still has the training logs of the live `phase_11/phase_11_*` runs and of `archive_adamw_recipe/`, but since 2026-12-23 nothing needs them: `analyze_geometry.update_curves` keeps every epoch in the tracked
+`results/phase_11_geometry_analysis/curves.csv.gz`; bring a new Phase 11 run's `logs/` once, with its sync. The other archives' logs (83, `archive_{old_init,qat_bnfreeze,quantized_logits_qat,unfused_qat}`,
 read by no script) were deleted 2026-11-24. The INT8 artifacts over GitHub's limit, the `archive_legacy_phases/` `.pth` and the
 2026-09-18 local M7 runs (`outputs/local/archive_winograd_old_recipe/`, copied to PCAD 2026-10-30, md5 identical) left the laptop in the
 2026-11-10 cleanup; PCAD holds them. Sparse-checkout history: `archive_adamw_recipe/` (2026-10-15), every `qat_*.pth.gz`
 (2026-11-19), the `outputs/pcad/**/*_val_logits.npz` (2026-12-05, 3.7 GB, verified against PCAD) and the Phase 12 / 13 / 15
-`*_test_logits.npz` (2026-12-15, 1.2 GB). Figure 22's nine FP32 checkpoints left the laptop 2026-12-15: on PCAD and Hestia
-(`~/Documents/dnn_study` or `~/dnn_study_backup/`, md5-identical).
+`*_test_logits.npz` (2026-12-15, 1.2 GB). Figure 22's nine FP32 checkpoints left the laptop 2026-12-15: on PCAD;
+since 2026-12-23 the figure is drawn from `receptive_field.npz` and needs them only for `--compute`.
 
 **One slug per phase**, `phase_N_description`, used identically in `notebooks/`, `results/`,
 `results/figures_generated/`, `outputs/*/` **and `configs/experiments/`**. The experiment name
@@ -285,12 +283,12 @@ scripts/                  # CLI entry points (used instead of notebooks for PCAD
                                #   families pooled, marker = family) --, 24 VGG16 kernel blocks against its all-3x3 / all-2x2
                                #   nets (dot plot; patterns still queued are named in its title), 26 kernel controls (dots, every seed),
                                #   29 ResNet-18 training curves per stem / block kernel, 30 accuracy x % of MACs a Winograd engine runs
-                               #   (stride-1 2x2 / 3x3 convs, from *_layer_stats.json); INT8 fronts leave the early-best runs out (18/19/29 need
-                               #   the gitignored logs, analyze_geometry.convergence's rsync); --archive previews them on the
+                               #   (stride-1 2x2 / 3x3 convs, from *_layer_stats.json); INT8 fronts leave the early-best runs out (18/19/29 draw
+                               #   curves.csv.gz, analyze_geometry.update_curves); --archive previews the others on the
                                #   superseded runs (results/archive_adamw_recipe/figures_generated/phase_11_preview/)
-    receptive_field.py         # 22 effective receptive field per kernel (Luo et al. 2016); needs the gitignored FP32
-                               #   checkpoints (prints the rsync for each missing one) and the KaggleHub test images; run WITHOUT them it still
-                               #   overwrites 22 with 'checkpoint só no PCAD' panels (git checkout restores it) -- fetch them first, delete after
+    receptive_field.py         # 22 effective receptive field per kernel (Luo et al. 2016); drawn from
+                               #   receptive_field.npz; --compute makes it again from the gitignored FP32 checkpoints (it prints the rsync
+                               #   of each missing one) and the KaggleHub test images
   phase12/                 # `python -m scripts.phase12.<name>` (2026-10-21, docs/logs/PHASE11_LOG.md "Controls and robustness runs")
     export_cifar100.py         # CIFAR-100 written in Tiny ImageNet's folder layout (train/<class>/images, val/images + val_annotations.txt),
                                #   so ml/data.py loads it unchanged: `PCAD_DATASET_ROOT=<dir> python -m scripts.train --experiment phase_12_cifar100`
