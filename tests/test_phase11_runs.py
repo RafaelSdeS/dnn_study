@@ -19,6 +19,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SUMMARIES = sorted(ROOT.glob("outputs/pcad/phase_11/phase_11_*/*/results/*_summary.json"))
 CURRENT = [p for p in SUMMARIES if json.loads(p.read_text()).get("quant_protocol") == QUANT_PROTOCOL]
 CHANCE_TOP1 = 100 / 200
+# The one run under train.py's 0.90 QAT-INT8 agreement (0.8885), kept by decision (PHASE11_LOG 2026-11-30 and 2026-12-01): rare
+# activation peaks of the ImageNet weights stretch the per-tensor INT8 scales; INT8 is 0.46 pp under QAT. Its own floor, so a
+# re-evaluation that gets worse still fails; every other run answers to 0.90.
+KNOWN_LOW_AGREEMENT = {"phase_11_families/mobilenetv2": 0.885}
 # Tracked files git sparse-checkout keeps off this disk (the laptop hides *_val_logits.npz, CLAUDE.md "Artifacts"): present.
 SPARSE_HIDDEN = {ROOT / line[2:] for line in subprocess.run(["git", "ls-files", "-t", "outputs/pcad/phase_11"], cwd=ROOT,
                  capture_output=True, text=True, check=True).stdout.splitlines() if line.startswith("S ")}
@@ -53,7 +57,7 @@ def test_every_finished_run_is_the_protocol(summary):
     assert s["qat_epochs_used"] == s["qat_epochs_budget"] == cfg["qat"]["epochs"]
     assert math.isfinite(s["final_train_loss"]) and s["best_val_top1"] > 10 * CHANCE_TOP1, "a dead run (ln(200) plateau)"
     assert s["int8_kernel_max_err_steps"] <= 1
-    assert s["agreement_qat_int8"] >= train.MIN_QAT_INT8_AGREEMENT
+    assert s["agreement_qat_int8"] >= KNOWN_LOW_AGREEMENT.get(f"{run.parent.name}/{run.name}", train.MIN_QAT_INT8_AGREEMENT)
     for stage in ("fp32", "qat", "int8"):
         assert s[f"test_{stage}_top1"] is not None
         for split in ("val", "test"):

@@ -87,9 +87,10 @@ SEEDS_HANDLE = dict(marker="o", color=TEXT_SECONDARY, alpha=0.5, ls="", ms=4, la
 
 
 def int8_note(cells):
-    """The cell figures (01_hybrids, bottleneck_fire's) draw FP32 only: this legend line gives INT8's range from it."""
+    """The cell figures (01_hybrids, bottleneck_fire's) draw FP32 only: this legend line gives INT8's range from it. Short: a
+    legend wider than the figure widens the PNG, which the article then prints smaller."""
     d = cells.int8 - cells.fp32
-    return Line2D([], [], ls="", label=f"INT8 (não mostrado): entre {d.min():+.1f} e {d.max():+.1f} p.p. do FP32 em cada rede")
+    return Line2D([], [], ls="", label=f"INT8 (não mostrado): {d.min():+.1f} a {d.max():+.1f} p.p. do FP32")
 
 
 def fig_hybrids(s42, figs, reps=None):

@@ -74,6 +74,9 @@ análises passam, por arquivo.
 - Falham, e já falhavam antes: `test_article_figures_print_at_a_readable_scale` (`phase_13_hybrids/01_hybrids.png` impressa a 0,70 no artigo
   longo; o mínimo é 0,75) e `test_every_finished_run_is_the_protocol[phase_11_families/mobilenetv2]` (concordância QAT-INT8 de 0,8885; o
   mínimo é 0,90, caso conhecido da MobileNetV2 pré-treinada).
+  Resolvidos no mesmo dia, depois da etapa 3: a legenda de `01_hybrids`, `01_bottleneck_fire` e `01_winograd_numerics` alargava o PNG
+  e foi encurtada ou quebrada em duas linhas (todas as figuras do artigo longo acima de 0,75); o run da MobileNetV2 tem piso próprio no
+  teste (0,885), com o motivo; os outros continuam em 0,90.
 
 ## Etapa 2 — fácil de achar
 

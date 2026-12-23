@@ -220,7 +220,7 @@ def fig_numerics(df, figs):
         handles.append(Line2D([], [], color=RED, lw=1.2, ls=":", label="mediana calibrada"))
     if df.early.any():
         ring = early_handle("ring")
-        ring.set_label("simulação inflada pelo QAT (melhor época FP32 antes de 80% do treino)")
+        ring.set_label("simulação inflada pelo QAT\n(melhor época FP32 antes de 80% do treino)")
         handles.append(ring)
     if handles:
         fig.legend(handles=handles, loc="outside lower center", frameon=False, fontsize=9, ncols=min(len(handles), 3))

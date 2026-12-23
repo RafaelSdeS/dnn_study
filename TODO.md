@@ -29,8 +29,6 @@ the log's rule, then `python -m scripts.papers.macros --check`.
 - Which email the authors use: the papers say `rassouza@`, the long article `rafael.souza@inf.ufrgs.br`.
 - Page cuts wait for a venue.
 - Phases 16 and 17 and the mixed-kernel nets are not in the papers yet.
-- `tests/test_phase11_figures.py::test_article_figures_print_at_a_readable_scale` fails: `phase_13_hybrids/01_hybrids.png` prints at 0.70 of its size
-  in the long article (minimum 0.75).
 
 ## Repository
 
