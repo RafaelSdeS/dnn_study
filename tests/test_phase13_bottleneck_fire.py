@@ -9,10 +9,10 @@ matplotlib.use("Agg")
 
 
 def _patch(monkeypatch, tmp_path, runs):
-    from scripts.phase11 import design_figures
+    from scripts.analysis import runs as ar
     from scripts.phase13 import bottleneck_fire
 
-    for mod, name, value in [(bottleneck_fire, "RUNS", (runs,)), (design_figures, "RUNS", (runs,)),
+    for mod, name, value in [(bottleneck_fire, "RUNS", (runs,)), (ar, "RUNS", (runs,)),
                              (bottleneck_fire, "FIGS", tmp_path / "figs"), (bottleneck_fire, "TABLES", tmp_path / "tables")]:
         monkeypatch.setattr(mod, name, value)
     return bottleneck_fire

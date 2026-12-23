@@ -29,7 +29,7 @@ from ml.config import DataConfig
 from ml.data import create_imagenet_loaders, create_test_loader
 from ml.registry import MODEL_REGISTRY
 from ml.runtime import ensure_dataset_path, experiment_dir
-from scripts.phase11.analyze_geometry import ROOT
+from scripts.analysis.runs import ROOT
 
 RUNS = ROOT / "outputs/pcad"
 OUT = ROOT / "results/phase_15_distillation"

@@ -23,7 +23,6 @@ Numbered 01-19 without gaps since 2026-10-14 (docs/logs/PHASE11_LOG.md "Figures 
 import math
 import re
 import textwrap
-from functools import lru_cache
 
 import numpy as np
 import pandas as pd
@@ -32,13 +31,12 @@ from matplotlib.colors import to_rgba
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-from configs.loader import load_config
 from ml.plotting import BLUE, GREEN, GRID, NEUTRAL, PURPLE, RED, TEXT_PRIMARY, TEXT_SECONDARY, apply_report_style
 from ml.reporting import holm, mcnemar_p, wilson_ci
-from scripts.phase11.analyze_geometry import (BASE_KEY, BASE_LABEL, EARLY_LABEL, EARLY_SHORT, LAYOUTS, REGIME_LABEL, RESNET_BASE, TABLES,
-                                              VGG_BASE, band_for, early_handle, early_ring, noise_bands, pair_band,
-                                              reference_handles, reference_lines, savefig)
-from scripts.phase11.design_figures import FLABEL, K4, KCOLOR, KLABEL, cell_label, frame
+from scripts.analysis.runs import BASE_KEY, TABLES, _test_hits, design_cells, frame, with_pooling
+from scripts.analysis.stats import REGIME_LABEL, band_for, noise_bands, pair_band
+from scripts.analysis.style import (BASE_LABEL, EARLY_LABEL, EARLY_SHORT, FLABEL, K4, KCOLOR, KLABEL, LAYOUTS, RESNET_BASE,
+                                    VGG_BASE, cell_label, early_handle, early_ring, reference_handles, reference_lines, savefig)
 
 COMP = "Compensação (profundidade e blocos)"
 PRE = "Pré-treino ImageNet (não → sim)"
@@ -95,24 +93,6 @@ FAMILY_CONTRASTS = [  # (factor, label, A, B, note): what the cell grid can't ex
 ]
 
 
-def with_pooling(cells):
-    return cells.assign(pooling=cells.pool_count.astype(int).astype(str) + "pool" + cells.pool_kernel.astype(int).astype(str)
-                        + "x" + cells.pool_kernel.astype(int).astype(str))
-
-
-def design_cells():
-    """Every cell the phase_11_*.yaml files train (trained yet or not), with its factors."""
-    from pathlib import Path
-    from ml.model_registrations import CELL_FACTORS
-
-    models = {m for p in (Path(__file__).resolve().parents[2] / "configs/experiments").glob("phase_11_*.yaml")
-              for m in load_config(f"experiments/{p.name}")["models"]}
-    cells = pd.DataFrame([{"cell": k, **f} for k, f in CELL_FACTORS.items() if k in models])
-    # the controls (width-scaled nets, k5x5) share every FACTORS value with a design cell: out of the pairing, as in core()
-    width = cells["width"].fillna(1.0) if "width" in cells else 1.0  # no control cell in the yamls yet: no column
-    return with_pooling(cells[(width == 1.0) & (cells.kernels != "k5x5")])
-
-
 def pairs_of(cells):
     """Every (a, b) of cells equal in all FACTORS but the one(s) a PAIRS entry varies; the other columns of a and b come
     along with _a / _b suffixes, the shared factors as plain columns."""
@@ -146,16 +126,6 @@ def contrast_list():
     return rows + FAMILY_CONTRASTS
 
 
-@lru_cache(maxsize=None)  # each run is in many contrasts
-def _test_hits(results, key, stage):
-    """Per-image top-1 hits on the held-out test set, or None if the run did not write its test logits."""
-    p = results / f"{key}_{stage}_test_logits.npz"
-    if not p.exists():
-        return None
-    z = np.load(p)
-    return z["logits"].argmax(1) == z["labels"]
-
-
 def _pair_stats(idx, a, b):
     """Seed-42 McNemar p-value (Dietterich 1998) of A vs B on the same test images, FP32 and INT8, plus each side's
     95% Wilson interval -- the test-set sampling error; the seed band covers the training noise."""
@@ -173,7 +143,7 @@ def _pair_stats(idx, a, b):
 
 def contrasts(df, bands=None):
     """One row per contrast both of whose runs have finished (a pending pair is left out until then); with bands
-    (analyze_geometry.noise_bands), the noise band its single-seed difference is judged by (band_fp32 / band_int8)."""
+    (analysis.stats.noise_bands), the noise band its single-seed difference is judged by (band_fp32 / band_int8)."""
     idx = df.set_index(["key", "seed"])
     assert idx.index.is_unique, idx.index[idx.index.duplicated()]
     rows = []
@@ -189,7 +159,7 @@ def contrasts(df, bands=None):
             d_fp32=d["fp32"].mean(), d_fp32_seeds=" / ".join(f"{x:+.2f}" for x in d["fp32"]),
             d_int8=d["int8"].mean(), d_int8_seeds=" / ".join(f"{x:+.2f}" for x in d["int8"]),
             **{f"{c}_{side}": v[c].mean() for side, v in [("A", va), ("B", vb)] for c in ["fp32", "int8"]},
-            macs_change_pct=100 * (vb["macs_eff_m"][0] / va["macs_eff_m"][0] - 1),  # effective cost (analyze_geometry.load)
+            macs_change_pct=100 * (vb["macs_eff_m"][0] / va["macs_eff_m"][0] - 1),  # effective cost (analysis.runs.load)
             params_change_pct=100 * (vb["params_eff_m"][0] / va["params_eff_m"][0] - 1), note=note,
             **({f"band_{c}": v for c, v in pair_band(*(band_for(bands, *idx.loc[(k, 42), ["family", "bn"]]) for k in (a, b))).items()}
                if bands is not None else {})))

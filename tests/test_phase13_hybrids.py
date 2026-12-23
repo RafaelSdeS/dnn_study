@@ -9,13 +9,13 @@ matplotlib.use("Agg")
 
 
 def test_phase_13_figure_and_contrasts(tmp_path, monkeypatch):
-    from scripts.phase11 import design_figures
+    from scripts.analysis import runs as ar
     from scripts.phase13 import hybrids
 
     runs = tmp_path / "runs"
     _fake_runs(runs, lambda e, m: True)
     _fake_runs(runs, lambda e, m: True, ["phase_13_hybrids", "phase_13_hybrids_seed43"])
-    for mod, name, value in [(hybrids, "RUNS", (runs,)), (design_figures, "RUNS", (runs,)),
+    for mod, name, value in [(hybrids, "RUNS", (runs,)), (ar, "RUNS", (runs,)),
                              (hybrids, "FIGS", tmp_path / "figs"), (hybrids, "TABLES", tmp_path / "tables")]:
         monkeypatch.setattr(mod, name, value)
     hybrids.main()

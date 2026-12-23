@@ -1,6 +1,6 @@
 # Plano: arrumação do repositório (2026-12-22, revisto em 2026-12-23)
 
-**Etapas 1 e 2 feitas em 2026-12-23; a 3 está desenhada e não começou; a 4 espera a fila do PCAD.** Cada etapa começa com o ok do usuário e termina com o seu aceite. A versão de 2026-12-22 está em
+**Etapas 1, 2 e 3 feitas em 2026-12-23; a 4 espera a fila do PCAD.** Cada etapa começa com o ok do usuário e termina com o seu aceite. A versão de 2026-12-22 está em
 `d45b9b4f`; o que mudou, e por quê, está no fim.
 
 ## Objetivo, em três critérios que dá para testar
@@ -132,6 +132,23 @@ Nenhum job da fila importa estes módulos. `phase15.probe` roda no PCAD, mas já
 2. **`scripts/papers/`**: `kernel`, `recovery` e `winograd` têm 363-375 linhas cada dentro de `macros.py`. Um módulo por artigo, um de
    auxiliares; `python -m scripts.papers.macros` continua igual.
 
+**Aceite:** `regenerate.sh` com `git diff` vazio, fora a pasta renomeada; nenhum caminho citado em documento vivo ou código falta no repo; cada linha
+da tabela 2a leva a um arquivo que existe.
+
+**Resultado (2026-12-23):** `regenerate.sh` deixa `results/` e `report/` idênticos byte a byte. `tests/test_cited_paths.py` (novo) falha se um
+documento vivo ou o código citar um caminho que não existe; os YAMLs de runs já feitos ficam fora dele, porque são registro. O texto longo
+do `REFERENCE.md` e do `TODO.md` está em `7c2a46d3`.
+
+## Etapa 3 — modular: as análises
+
+Nenhum job da fila importa estes módulos. `phase15.probe` roda no PCAD, mas já terminou.
+
+1. **`scripts/analysis/`**: hoje as Phases 12-17, os artigos e os slides usam `phase11/analyze_geometry.py` como biblioteca, e há 38 imports dentro
+   de função, boa parte só para contornar ciclos. Três módulos: `runs` (achar e carregar runs, curvas, logits), `style` (`savefig`, cores,
+   rótulos, vírgula decimal, idioma) e `stats` (faixas de ruído, testes pareados). A Phase 11 passa a importar dali como as outras.
+2. **`scripts/papers/`**: `kernel`, `recovery` e `winograd` têm 363-375 linhas cada dentro de `macros.py`. Um módulo por artigo, um de
+   auxiliares; `python -m scripts.papers.macros` continua igual.
+
 **Desenho (2026-12-23, ainda não escrito):** mover as funções sem mudar o corpo.
 - `runs`: `load`, `frame`, `core`, `LEGACY`, `seed42`, `grid_cells`, `baseline`, `healthy_run`, `design_cells`, `_test_hits`, `winograd_share`,
   `update_curves` / `curves`, e `_side` (hoje a Phase 14 a importa dos artigos).
@@ -143,6 +160,14 @@ Nenhum job da fila importa estes módulos. `phase15.probe` roda no PCAD, mas já
 **Aceite:** `regenerate.sh` com `git diff` vazio (tabelas, figuras e `numbers.tex`); `papers.macros --check`; testes das Phases 11-17, artigos e
 slides, por arquivo; um teste novo de poucas linhas garante que `scripts/analysis/` não importa de `phase*`, `papers` nem `slides`.
 
+**Resultado (2026-12-23):** `results/` e os `numbers.tex` idênticos byte a byte. As 468 funções e constantes foram movidas com o mesmo corpo; só
+`summary()`, dos slides, mudou o jeito de pedir as macros. Onde cada coisa ficou:
+- `scripts/analysis/runs.py` (carregar runs, fatores, curvas), `stats.py` (faixas de ruído, fronteira de Pareto), `style.py` (`savefig`, cores, rótulos),
+  `language.py` (pt-BR e as cópias em inglês, antes `papers/english.py`), `slide_copies.py` (as cópias de slide, antes em `slides.py`).
+- `scripts/papers/{kernel,recovery,winograd}.py` e `common.py`; `macros.py` ficou com 85 linhas e o mesmo comando.
+- `tests/test_analysis_layers.py`: `analysis/` não importa nenhum outro script, e uma fase só importa `analysis/` e a si mesma.
+- São cinco módulos, não os três previstos: `savefig` chama as cópias em inglês e de slide, e as duas usam o formatador de vírgula.
+
 ## Etapa 4 — modular: o treino (só com a fila vazia)
 
 1. **`scripts/train.py`**: `run_experiment` tem 453 linhas. Uma função por estágio (FP32, QAT, `qat_wino`, INT8) e uma para o resumo.
@@ -153,7 +178,7 @@ slides, por arquivo; um teste novo de poucas linhas garante que `scripts/analysi
 resubmetido, que só reavalia e tem de repetir o seu top-1 de teste.
 
 ## Fora do plano, com o motivo
-- **Trocar os YAMLs de seed por `--seed`** (estava na etapa 3): `analyze_geometry.NOISE_KEYS` lê os `phase_11_*_seed43.yaml` para montar a faixa
+- **Trocar os YAMLs de seed por `--seed`** (estava na etapa 3): `analysis/stats.py:NOISE_KEYS` lê os `phase_11_*_seed43.yaml` para montar a faixa
   de ruído. Quatro deles sairiam, e a faixa poderia mudar sem erro. Além disso, o YAML é o registro de cada run.
 - **Enxugar o registry** (578 dos 831 modelos sem uso): vêm de poucos `product(...)`. Filtrar exigiria uma lista das células usadas, mais código que hoje.
 - **Classe base para os 20 `forward` iguais em `models/`**: economiza ~100 linhas e obriga a revalidar todas as redes. Cada uma legível sozinha vale mais.

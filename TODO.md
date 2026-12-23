@@ -34,8 +34,7 @@ the log's rule, then `python -m scripts.papers.macros --check`.
 
 ## Repository
 
-- Stage 3 of `docs/plans/REPO_CLEANUP_PLAN.md` (`scripts/analysis/`, one module per paper): designed there, not started.
-- Stage 4 (split `scripts/train.py`, one loss hook in `Trainer`): only with PCAD's queue empty.
+- Stage 4 of `docs/plans/REPO_CLEANUP_PLAN.md` (split `scripts/train.py`, one loss hook in `Trainer`): only with PCAD's queue empty.
 - After that, `git pull` on PCAD.
 - Ask the GPPD admin to check tupi4 (dmesg / MCE, microcode, memtest). `exclude: tupi4` stays until then.
 

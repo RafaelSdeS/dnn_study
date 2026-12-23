@@ -15,7 +15,7 @@ net and each packed-Winograd variant (F23 / F43 / F63), the test top-1 of its `q
     results/figures_generated/phase_14_winograd_numerics/01_winograd_numerics.png
                  d per net, one panel per variant, the median a line (the calibrated arm hollow in its base variant's
                  panel, its median dotted); a ring on a net whose FP32 best epoch came early
-                 (scripts/phase11/analyze_geometry.py:EARLY_FRAC), as every Phase 11 figure marks it
+                 (scripts/analysis/runs.py:EARLY_FRAC), as every Phase 11 figure marks it
     placement.csv / results/figures_generated/phase_14_winograd_numerics/02_f63_placement.png
                  where the F(6,3) convs sit (the placement arms of PLACEMENT, analytic scales, resnet18_fpga and vgg13_fpga)
                  vs the test top-1: the two nets side by side, one row per finished F(6,3) arm, its eligible convs in module
@@ -61,6 +61,10 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from scripts.analysis.runs import EARLY_FRAC, _side, frame
+from scripts.analysis.stats import noise_bands
+from scripts.analysis.style import early_handle, early_ring, savefig
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_RUNS = ROOT / "outputs/pcad"  # holds phase_14_winograd_f{23,43,43c,63,63c}_pack/<net>/results/
@@ -111,8 +115,6 @@ def mults(layers, tiles):
     every other layer one multiplication per MAC; mults(layers, {}) = the direct MACs.
     ponytail: the tile products only; transforms and an engine's cycles are not modelled (the papers' throughput figures are)."""
     import math
-
-    from scripts.papers.macros import _side
 
     return sum(math.ceil(_side(l) / tiles[n]) ** 2 * (tiles[n] + l["kernel_size"][0] - 1) ** 2 * l["in_channels"] * l["out_channels"] if n in tiles
                else l["macs"] for n, l in layers.items() if l["type"] in ("Conv2d", "Linear"))
@@ -169,7 +171,6 @@ def medians(df):
 def early_best(runs, net):
     """True when the net's seed-42 FP32 run (phase_14_winograd_fp32, or the Phase 11 cell it reuses) picked its best epoch
     before EARLY_FRAC of its budget; False when that summary is not under `runs`."""
-    from scripts.phase11.analyze_geometry import EARLY_FRAC
 
     pats = (f"phase_11/phase_11_*/{net}/results/{net}_summary.json",  # Phase 11's sit under phase_11/ (ml/runtime.py:experiment_dir)
             f"phase_14_*/{net}/results/{net}_summary.json")
@@ -186,7 +187,6 @@ def fig_numerics(df, figs):
     from matplotlib.lines import Line2D
 
     from ml.plotting import BLUE, RED, TEXT_SECONDARY, apply_report_style
-    from scripts.phase11.analyze_geometry import early_handle, early_ring, savefig
 
     apply_report_style()
     order = df[df.variant == "f63"].sort_values("d").net.tolist()
@@ -258,7 +258,6 @@ def fig_placement(df, figs):
 
     from ml.plotting import BLUE, TEXT_SECONDARY, apply_report_style
     from ml.winograd_bridge import wino_keep
-    from scripts.phase11.analyze_geometry import savefig
 
     apply_report_style()
     # the tile's size as the shade of BLUE, so the mixed row reads as "Winograd, but the small tile"
@@ -365,7 +364,6 @@ def fig_scales(df, su, figs):
     import matplotlib.pyplot as plt
 
     from ml.plotting import BLUE, NEUTRAL, TEXT_SECONDARY, apply_report_style
-    from scripts.phase11.analyze_geometry import savefig
 
     apply_report_style()
     nets = [n for n in SCALE_NETS if (df.net == n).any()]
@@ -432,7 +430,6 @@ def fig_conv_error(probes, placement, figs):
 
     from ml.plotting import BLUE, TEXT_SECONDARY, apply_report_style
     from ml.winograd_bridge import wino_keep
-    from scripts.phase11.analyze_geometry import savefig
 
     tags = ("firsthalf", "lasthalf", "firsthalfqat", "lasthalfqat")
     nets = [n for n in ELIGIBLE if all((probes / f"f63_probe_{n}_{t}_s0.json").exists() for t in tags)]
@@ -495,7 +492,6 @@ def fig_collapse(probes, figs):
     from matplotlib.ticker import FixedLocator, FuncFormatter, MaxNLocator, NullFormatter
 
     import ml.plotting as mp
-    from scripts.phase11.analyze_geometry import savefig
 
     def layers(net, mode):
         return json.loads((probes / f"f63_probe_{net}_{mode}_s0.json").read_text())["new"]["f63"]["layers"]
@@ -534,14 +530,13 @@ def fig_own_error(probes, figs):
     """Figure 08 (the papers' Fig. 5; 04 stays for the long article): each F(6,3) conv's own error (1 - cos_clean, the conv
     alone against the exact one on the same input) at the start and the end of QAT, in module order, one panel per net.
     Each half's end of QAT comes from that half's arm (the firsthalfqat / lasthalfqat probes), so a dotted line splits the
-    halves; dashed, each half's median at the start and the end (the start's is scripts/papers/macros.py's ownFirst /
+    halves; dashed, each half's median at the start and the end (the start's is scripts/papers/winograd.py's ownFirst /
     ownLast, the same median of the same probes)."""
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
 
     from ml.plotting import BLUE, TEXT_SECONDARY, apply_report_style
-    from scripts.phase11.analyze_geometry import savefig
 
     tags = ("firsthalf", "lasthalf", "firsthalfqat", "lasthalfqat")
     nets = [n for n in ELIGIBLE if all((probes / f"f63_probe_{n}_{t}_s0.json").exists() for t in tags)]
@@ -596,7 +591,6 @@ def fig_time(df, throughput_csv, figs):
     from matplotlib.lines import Line2D
 
     from ml.plotting import AMBER, BLUE, GRID, RED, TEXT_SECONDARY, apply_report_style
-    from scripts.phase11.analyze_geometry import savefig
 
     t = pd.read_csv(throughput_csv)
     t["net"] = t.net.replace(GATE64_NAMES)
@@ -643,7 +637,6 @@ def fig_time_per_net(df, throughput_csv, figs, covered=()):
     from matplotlib.lines import Line2D
 
     from ml.plotting import AMBER, BLUE, RED, TEXT_SECONDARY, apply_report_style
-    from scripts.phase11.analyze_geometry import savefig
 
     t = pd.read_csv(throughput_csv)
     t["net"] = t.net.replace(GATE64_NAMES)
@@ -685,7 +678,6 @@ def fig_qat_curves(runs, figs):
     import matplotlib.pyplot as plt
 
     from ml.plotting import PALETTE, apply_report_style
-    from scripts.phase11.analyze_geometry import savefig
 
     label = {**{a: PLACEMENT[a][0] for a in PLACEMENT}, **SCALES}
     hist = {}
@@ -736,8 +728,6 @@ def main(runs=DEFAULT_RUNS, out=DEFAULT_OUT, figs=DEFAULT_FIGS):
         k.round(4).to_csv(out / "k3x3stacked.csv", index=False)
     covered = set()
     if len(c := collect(Path(runs), "_cover")):
-        from scripts.phase11.analyze_geometry import noise_bands
-        from scripts.phase11.design_figures import frame
 
         c = c.merge(df[["net", "variant", "arm"]].rename(columns={"arm": "base_arm"}), on=["net", "variant"])
         c["d_base"] = c.arm - c.base_arm  # cover - the base arm (f43c / f63c on every conv), one seed

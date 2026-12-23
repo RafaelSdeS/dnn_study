@@ -17,7 +17,8 @@ import numpy as np
 import pandas as pd
 
 from ml.plotting import BLUE, GREEN, NEUTRAL, TEXT_SECONDARY, apply_report_style
-from scripts.phase11.analyze_geometry import ROOT, RUNS, load, savefig
+from scripts.analysis.runs import ROOT, RUNS, load
+from scripts.analysis.style import savefig
 
 FIGS = ROOT / "results/figures_generated/phase_17_width_scaling"
 TABLES = ROOT / "results/phase_17_width_scaling"

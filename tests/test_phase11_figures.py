@@ -70,13 +70,13 @@ def _fake_runs(root, keep, experiments=EXPERIMENTS):
 
 @pytest.mark.parametrize("subset", ["design", "pilot"])
 def test_every_phase_11_figure_renders(tmp_path, monkeypatch, subset):
+    from scripts.analysis import runs as ar, style
     from scripts.phase11 import analyze_geometry, design_figures, factor_effects, plot_kernel_comparison, receptive_field
 
     runs, figs, tables = tmp_path / "runs", tmp_path / "figs", tmp_path / "tables"
     _fake_runs(runs, (lambda e, m: True) if subset == "design" else (lambda e, m: m in PILOT and "_seed" not in e))
-    for mod, name, value in [(analyze_geometry, "RUNS", (runs,)), (design_figures, "RUNS", (runs,)), (analyze_geometry, "FIGS", figs),
-                             (design_figures, "FIGS", figs), (analyze_geometry, "TABLES", tables), (factor_effects, "TABLES", tables),
-                             (receptive_field, "TABLES", tables)]:
+    for mod, name, value in [(ar, "RUNS", (runs,)), (style, "FIGS", figs), (design_figures, "FIGS", figs), (ar, "TABLES", tables),
+                             (analyze_geometry, "TABLES", tables), (factor_effects, "TABLES", tables), (receptive_field, "TABLES", tables)]:
         monkeypatch.setattr(mod, name, value)
     analyze_geometry.main()
     plot_kernel_comparison.main()
@@ -85,7 +85,7 @@ def test_every_phase_11_figure_renders(tmp_path, monkeypatch, subset):
     np.savez(tables / receptive_field.MAPS, **{key: np.random.default_rng(0).random((64, 64)) for _, key, _ in receptive_field.panels()})
     receptive_field.main([])
     written = {p.name for p in figs.glob("*.png")}
-    df = design_figures.frame()
+    df = ar.frame()
     assert set(df[df.early_best].key) == {k for k in df.key if _early(k)}  # epoch 51 of 500 is flagged, 401 is not
     if subset == "design":
         assert written == FIGURES, (FIGURES - written, written - FIGURES)
@@ -102,7 +102,7 @@ def test_every_phase_11_figure_renders(tmp_path, monkeypatch, subset):
 def test_figure_numbers_get_a_decimal_comma(tmp_path):
     """savefig writes numbers as report/ic_report/ic_report.tex does (pt-BR): texts, table cells and ticks; only digit.digit."""
     import matplotlib.pyplot as plt
-    from scripts.phase11.analyze_geometry import savefig
+    from scripts.analysis.style import savefig
 
     fig, ax = plt.subplots()
     ax.plot([0, 0.5], [0, 2.5])
@@ -141,7 +141,8 @@ DESIGN_PAIRS = {"Kernel 11-5-3-3-3 → 3×3": 10, "Kernel 3×3 → 2×2": 14, "K
 
 
 def test_the_design_has_every_contrast_and_no_orphan_cell():
-    from scripts.phase11.factor_effects import design_cells, pairs_of
+    from scripts.analysis.runs import design_cells
+    from scripts.phase11.factor_effects import pairs_of
 
     cells, pairs = design_cells(), pairs_of(design_cells())
     assert pairs.groupby("contrast").size().to_dict() == DESIGN_PAIRS
@@ -194,9 +195,10 @@ def test_article_figures_print_at_a_readable_scale():
 
 def test_curves_outlive_their_logs(tmp_path, monkeypatch):
     """Logs live on PCAD only: once read, a run's epochs stay in the tracked file, and a run stage with neither stops the script."""
-    from scripts.phase11 import analyze_geometry as ag
+    from scripts.analysis import runs as ar
+    from scripts.phase11.analyze_geometry import convergence
 
-    monkeypatch.setattr(ag, "TABLES", tmp_path)
+    monkeypatch.setattr(ar, "TABLES", tmp_path)
     logs = tmp_path / "m" / "logs"
     logs.mkdir(parents=True)
     line = "Epoch {:3d}/3 | train_loss=1.0 train_acc=10.00% | val_loss={:.1f} val_acc={:.2f}% val_top5=50.00%\n"
@@ -204,22 +206,22 @@ def test_curves_outlive_their_logs(tmp_path, monkeypatch):
     (logs / "m.log").write_text(line.format(1, 3, 5) + line.format(2, 2, 90) + line.format(2, 2, 8) + line.format(3, 4, 7))
     df = pd.DataFrame({"exp": ["e"], "key": ["m"], "seed": [42], "results": [tmp_path / "m" / "results"]})
     with pytest.raises(SystemExit, match="e/m qat"):
-        ag.update_curves(df)
+        ar.update_curves(df)
     (logs / "qat_m.log").write_text(line.format(3, 1, 9))
-    c = ag.update_curves(df)
-    before = (tmp_path / ag.CURVES).read_bytes()
+    c = ar.update_curves(df)
+    before = (tmp_path / ar.CURVES).read_bytes()
     (logs / "m.log").unlink()
     (logs / "qat_m.log").unlink()
-    pd.testing.assert_frame_equal(ag.update_curves(df), c, check_dtype=False)
-    assert (tmp_path / ag.CURVES).read_bytes() == before
-    assert ag.curves()["e", "m", "fp32"].val_acc.tolist() == [5, 8, 7]
-    conv = ag.convergence(df, c, band_pp=0.5).set_index("stage")
+    pd.testing.assert_frame_equal(ar.update_curves(df), c, check_dtype=False)
+    assert (tmp_path / ar.CURVES).read_bytes() == before
+    assert ar.curves()["e", "m", "fp32"].val_acc.tolist() == [5, 8, 7]
+    conv = convergence(df, c, band_pp=0.5).set_index("stage")
     assert conv.best_epoch.to_dict() == {"fp32": 2, "qat": 1} and conv.min_val_loss_epoch["fp32"] == 2 and conv.complete.all()
 
 
 def test_int8_noise_band_leaves_early_best_out():
     """An early-best seed's INT8 is QAT's extra training, not seed noise: the INT8 floor compares it only with early seeds."""
-    from scripts.phase11.analyze_geometry import noise_band
+    from scripts.analysis.stats import noise_band
 
     df = pd.DataFrame({"key": ["a"] * 3 + ["b"] * 3, "fp32": [40.0, 40.5, 41.0] * 2,
                        "int8": [40.0, 40.5, 46.0, 41.0, 40.5, 41.0], "early_best": [False, False, True, False, False, False]})

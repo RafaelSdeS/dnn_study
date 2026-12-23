@@ -58,7 +58,8 @@ ml/          core package; notebooks and scripts import everything from here
 models/      architectures by phase: baselines, alexnet_variants, compensation, tinyhybridnet, final_architecture, vit_variants
 configs/     YAML via configs/loader.py:load_config(name); runtime/ (local, pcad), slurm/ (partitions), experiments/ (+ _protocols/ extends-only fragments)
 scripts/     CLI entry points: train.py, cluster.py, train_det_seg.py, profile_hardware.py, aggregate_results.py,
-             build_runs_index.py, build_cross_phase_results.py; per-phase dirs phase6/ phase7/ phase9/ phase11/ phase12/ phase13/ phase14/ phase15/ phase16/ phase17/ papers/ winograd_fpga/ lab/ pcad/ slurm/
+             build_runs_index.py, build_cross_phase_results.py; analysis/ (what the analyses of Phases 11-17, the papers and the slides share: runs, stats, style,
+             language, slide_copies; imports no other script, and a phase imports only it and itself: tests/test_analysis_layers.py); per-phase dirs phase6/ phase7/ phase9/ phase11/ phase12/ phase13/ phase14/ phase15/ phase16/ phase17/ papers/ winograd_fpga/ lab/ pcad/ slurm/
 tests/       pytest (by file; see Running)
 notebooks/   by phase slug (Phases 1–5, 7–10)
 results/     curated tracked CSV/JSON/figures; figures_generated/phase_*/; results_aggregate/ (regenerated, never hand-edited)

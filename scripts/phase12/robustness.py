@@ -27,9 +27,10 @@ from matplotlib.patches import Patch
 
 from ml.model_registrations import CELL_FACTORS
 from ml.plotting import AMBER, BLUE, GREEN, NEUTRAL, RED, TEXT_SECONDARY, apply_report_style
-from scripts.phase11.analyze_geometry import (EARLY_SHORT, ROOT, RUNS, early_handle, early_ring, int8_bar, load, noise_band,
-                                              precision_handles, savefig)
-from scripts.phase11.design_figures import FMARK, KCOLOR, KLABEL, SEED_HANDLES, seed_dots
+from scripts.analysis.runs import ROOT, RUNS, load
+from scripts.analysis.stats import noise_band
+from scripts.analysis.style import (EARLY_SHORT, FMARK, KCOLOR, KLABEL, SEED_HANDLES, early_handle, early_ring, int8_bar,
+                                    precision_handles, savefig, seed_dots)
 
 FIGS = ROOT / "results/figures_generated/phase_12_robustness"
 TABLES = ROOT / "results/phase_12_robustness"

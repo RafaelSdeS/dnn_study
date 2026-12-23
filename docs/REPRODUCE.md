@@ -41,8 +41,10 @@ Everything is read from `outputs/<runtime>/<experiment>/<net>/results/` (tracked
 | all | `build_cross_phase_results` | `results/results_aggregate/` | |
 | papers | `papers.macros --build` | `report/paper_*/numbers.tex`: every number the three papers quote | |
 
-- **A number in a paper:** find its macro in `report/paper_<name>/numbers.tex`, then the `put(("<macro>", ...))` line in the papers'
-  module, which says the table and the row it reads.
+- **A number in a paper:** find its macro in `report/paper_<name>/numbers.tex`, then the `put(("<macro>", ...))` line in
+  `scripts/papers/{kernel,recovery,winograd}.py`, which says the table and the row it reads.
+- **A new analysis:** `scripts/analysis/runs.py` loads the runs, `stats.py` has the noise bands and `style.py` has `savefig` and the colours. Add the
+  script to `scripts/regenerate.sh` and to the table above.
 - **A sync brought new runs:** fetch their logs too (they are not in git), run `scripts/regenerate.sh <phase>` and commit what moved.
   `phase11.analyze_geometry` copies each log's epochs into `curves.csv.gz`; after that the log is not needed.
 - **The long article** (`report/artigo_kernel/`) takes its figures from level A, but its numbers were typed by hand.

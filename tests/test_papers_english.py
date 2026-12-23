@@ -1,4 +1,4 @@
-"""The papers' English figures (scripts/papers/english.py): FIG_LANG=en translates a paper's figure into figures_generated_en and
+"""The papers' English figures (scripts/analysis/language.py): FIG_LANG=en translates a paper's figure into figures_generated_en and
 drops its suptitle, skips a figure no paper uses, and refuses one left with Portuguese in it."""
 import matplotlib
 import matplotlib.pyplot as plt
@@ -17,7 +17,7 @@ def _fig(label):
 
 
 def test_translates_and_skips(tmp_path, monkeypatch):
-    from scripts.phase11.analyze_geometry import savefig
+    from scripts.analysis.style import savefig
 
     monkeypatch.setenv("FIG_LANG", "en")
     pt = tmp_path / "figures_generated" / "phase_15_distillation"
@@ -29,7 +29,7 @@ def test_translates_and_skips(tmp_path, monkeypatch):
 
 
 def test_refuses_portuguese(tmp_path, monkeypatch):
-    from scripts.papers.english import english, translate
+    from scripts.analysis.language import english, translate
 
     assert translate("aluno 2×2, diferença fechada: -0,5 p.p.") == "2×2 student, gap closed: −0.5 pp"
     assert translate("F(2,3): -0,5") == "F(2,3): −0.5"  # the comma of F(m,r) is no decimal comma

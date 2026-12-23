@@ -1,16 +1,64 @@
-"""English copies of the papers' figures (docs/plans/PAPERS_PLAN.md, 2026-12-06): with FIG_LANG=en in the environment, the
-shared savefig (scripts/phase11/analyze_geometry.py) hands every figure here instead of drawing it in pt-BR. A figure a paper
-uses is translated phrase by phrase, loses its suptitle (the caption carries it) and goes to results/figures_generated_en/<phase>/;
-any other is skipped. A text left with Portuguese in it fails the figure, naming the text, so no figure ships half translated.
+"""The language of a figure's texts, for scripts/analysis/style.py:savefig. Every figure is written in pt-BR (comma_decimals:
+decimal comma, true minus, '64 px'); with FIG_LANG=en in the environment savefig calls english() instead, for the papers' copies
+(docs/plans/PAPERS_PLAN.md, 2026-12-06): a figure a paper uses is translated phrase by phrase, loses its suptitle (the caption
+carries it) and goes to results/figures_generated_en/<phase>/; any other is skipped. A text left with Portuguese in it fails the
+figure, naming the text, so no figure ships half translated.
 
     FIG_LANG=en python -m scripts.phase15.distillation      # and likewise each phase script
 """
 import re
 from pathlib import Path
 
+import matplotlib.ticker as mticker
 from matplotlib.table import Table
 from matplotlib.text import Text
 
+DECIMAL = re.compile(r"(?<=\d)\.(?=\d)")  # only digit.digit: 'et al.' and the like stay
+MINUS = re.compile(r"(?<![\w.,])-(?=\d)")  # a sign, not a joiner: '-0,5' -> '−0,5'; '11-5-3' and 'k11-2' stay
+PX = re.compile(r"(?<=\d)px\b")  # '64px' -> '64 px', as the article writes it (the code's keys keep '64px')
+
+
+def pt_br(text):
+    """A figure text as the article prints it: decimal comma, true minus sign, '64 px'."""
+    return PX.sub(" px", MINUS.sub("−", DECIMAL.sub(",", text)))
+
+
+class _Comma(mticker.Formatter):
+    """Any tick formatter, with a decimal comma: delegates to the one it wraps, then swaps the point (or applies `fn`: the
+    papers' English copies translate their tick labels through it, english() below)."""
+
+    def __init__(self, inner, fn=lambda s: DECIMAL.sub(",", s)):
+        self.inner, self.fn = inner, fn
+
+    def set_locs(self, locs):
+        self.inner.set_locs(locs)
+
+    def __call__(self, x, pos=None):
+        return self.fn(self.inner(x, pos))
+
+    def format_ticks(self, values):
+        return [self.fn(s) for s in self.inner.format_ticks(values)]
+
+    def get_offset(self):
+        return self.fn(self.inner.get_offset())
+
+
+def comma_decimals(fig):
+    """Every number of a figure with a decimal comma, a true minus sign and '64 px', as the report and article write them (pt-BR):
+    its texts (titles, labels, legends, table cells) now, its ticks when they are drawn (matplotlib's own minus) -- one
+    pass here instead of a format per f-string."""
+    texts = fig.findobj(Text) + [c.get_text() for t in fig.findobj(Table) for c in t.get_celld().values()]
+    for t in texts:
+        t.set_text(pt_br(t.get_text()))
+    for ax in fig.axes:
+        for axis in (ax.xaxis, ax.yaxis):  # shared axes share one formatter: wrapped once
+            if not isinstance(axis.get_major_formatter(), _Comma):
+                axis.set_major_formatter(_Comma(axis.get_major_formatter()))
+            if not isinstance(axis.get_minor_formatter(), _Comma):
+                axis.set_minor_formatter(_Comma(axis.get_minor_formatter()))
+
+
+# The papers' English copies
 PAPER_FIGS = {  # name -> paper (kernel cost | recovery | winograd), as in PAPERS_PLAN
     "11_factorial_matched_pairs.png": "kernel", "26_kernel_controls.png": "kernel",
     "03_kernel_vgg16.png": "kernel", "16_quantization_robustness.png": "kernel", "04_kernel_effect_everywhere.png": "kernel",
@@ -222,8 +270,6 @@ def english(fig, name, figs):
     """Translate `fig` in place; return its English directory, or None when no paper uses it."""
     if name not in PAPER_FIGS:
         return None
-    from scripts.phase11.analyze_geometry import _Comma
-
     if getattr(fig, "_suptitle", None):
         fig._suptitle.remove()
         fig._suptitle = None

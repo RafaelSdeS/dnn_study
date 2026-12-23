@@ -93,7 +93,7 @@ evaluating the live model would recalibrate its observers. W&B is offline; sync 
 | 17 | Phase 11's GAP + BN cell | channels scaled by 0.44 to 3.38 (`_w44` ... `_w338`) |
 
 Every stride-1 2x2 conv pads with `models/baselines.py:SymmetricPad2d`. The seed yamls (`*_seed43`, `*_seed44`) also define the noise band
-(`analyze_geometry.noise_bands`), so they are part of the analysis.
+(`scripts/analysis/stats.py:noise_bands`), so they are part of the analysis.
 
 ## Machines
 

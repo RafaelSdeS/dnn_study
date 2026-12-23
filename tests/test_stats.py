@@ -24,7 +24,7 @@ def test_holm_step_down():
 
 
 def test_pareto_front_keeps_only_undominated_points():
-    from scripts.phase11.design_figures import pareto_front
+    from scripts.analysis.stats import pareto_front
 
     # (cost, acc): (2, 25) loses to (2, 30) at equal cost, (3, 20) to the cheaper (2, 30)
     assert pareto_front([1, 2, 3, 2, 4], [10, 30, 20, 25, 40]).tolist() == [True, True, False, False, True]

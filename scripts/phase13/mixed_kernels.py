@@ -11,7 +11,8 @@ read from Phase 11 and phase_13_hybrids. Phase 11's figures and tables never rea
 import numpy as np
 import pandas as pd
 
-from scripts.phase11.analyze_geometry import ROOT, RUNS, load
+from scripts.analysis.runs import ROOT, RUNS, load
+
 
 TABLES = ROOT / "results/phase_13_mixed_kernels"
 BAND = 0.8  # pp: a single-run difference's band (PHASE11_LOG); between n-seed means BAND / sqrt(n): 0.46 at 3 seeds

@@ -225,7 +225,7 @@ O que muda:
 ### Infraestrutura comum (feita uma vez, antes do artigo 1)
 
 **A. Figuras em inglês sem tocar nas atuais.**
-- O ponto único é o `savefig` em `scripts/phase11/analyze_geometry.py`, usado pelas Fases 11–15. Com `FIG_LANG=en` no
+- O ponto único é o `savefig` em `scripts/analysis/style.py`, usado pelas Fases 11–17. Com `FIG_LANG=en` no
   ambiente, ele:
   - grava em `results/figures_generated_en/<fase>/` no lugar de `figures_generated`;
   - não chama `comma_decimals`, então os decimais saem com ponto;
@@ -238,7 +238,7 @@ O que muda:
 
 **B. Números.** O `scripts/papers/macros.py` segue o `macros_iscas.py`: um auto-teste roda por padrão, e
 `--build --paper {kernel,recovery,winograd}` grava `report/<pasta>/numbers.tex`, com a fonte e o commit num comentário. Ele lê
-os CSVs de `results/` e o `load()` de `scripts/phase11/analyze_geometry.py`. O `.tex` faz `\input{numbers}`.
+os CSVs de `results/` e o `load()` de `scripts/analysis/runs.py`. O `.tex` faz `\input{numbers}`.
 
 **C. Pastas.** `report/paper_kernel_cost/`, `report/paper_recovery/` e `report/paper_winograd_fpga/`, cada uma com `main.tex`,
 `refs.bib`, `numbers.tex` e o PDF:
@@ -373,7 +373,7 @@ Accuracy: F(2,3), F(4,3) and F(6,3) Across 16 CNNs*.
 - Padrão: `~/Documents/Winograd-FPGA/docs/ISCAS_2026___Thomas___Multifilter_Winograd/{main.tex,refs.bib}`,
   `~/Documents/Winograd-FPGA/artigos/OJCAS/main.tex`, `~/Documents/Winograd-FPGA/scripts/avaliacao_redes/macros_iscas.py`.
 - Conteúdo: `report/artigo_kernel/artigo_kernel.tex`; `docs/logs/PHASE{11..15}_LOG.md`.
-- Figuras: `scripts/phase11/analyze_geometry.py` (`savefig`, `comma_decimals`, `pt_br`) e os scripts que o chamam:
+- Figuras: `scripts/analysis/style.py` (`savefig`), `scripts/analysis/language.py` (`comma_decimals`, `pt_br`, `english`) e os scripts que o chamam:
   `scripts/phase11/design_figures.py`, `scripts/phase12/robustness.py`, `scripts/phase13/{hybrids,bottleneck_fire}.py`,
   `scripts/phase14/winograd_numerics.py`, `scripts/phase15/distillation.py`.
 - Números: `results/phase_11_kernel_size_comparison/*.csv`, `results/phase_12_robustness/all_runs.csv`, `results/phase_13_*/`,

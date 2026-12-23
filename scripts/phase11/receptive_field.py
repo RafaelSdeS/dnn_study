@@ -25,8 +25,8 @@ from scipy.ndimage import gaussian_filter
 from torch import nn
 
 from ml.plotting import TEXT_PRIMARY, apply_report_style
-from scripts.phase11.analyze_geometry import BASE_KEY, ROOT, TABLES, savefig
-from scripts.phase11.design_figures import KCOLOR, KLABEL, frame, seed42
+from scripts.analysis.runs import BASE_KEY, ROOT, TABLES, frame, seed42
+from scripts.analysis.style import KCOLOR, KLABEL, savefig
 
 KERNELS = ["k11-5-3", "k11-3", "k11-2", "kalt3-2", "k3x3", "k3x3stacked", "k2x2", "k2x2stacked"]  # row 1: 11x11 conv1
 N_IMAGES = 200

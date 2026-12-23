@@ -1,5 +1,5 @@
 """Phase 11 figures 01-03, 27, 28 -- the kernel pattern, one network/layout per figure. Cells are picked by their factors
-(ml/model_registrations.py:CELL_FACTORS, via design_figures.frame); within one panel only the kernel changes.
+(ml/model_registrations.py:CELL_FACTORS, via scripts/analysis/runs.py:frame); within one panel only the kernel changes.
 
     01_kernel_original_layout.png  AlexNet, torchvision's layout: FC + Dropout (= AlexNet) | GAP
     02_kernel_64px_layout.png      AlexNet, 64px layout: {GAP, FC + Dropout} x {no BN, BN}, 2 x 2 (dots = seeds, where replicated)
@@ -9,7 +9,7 @@
     28_resnet_kernel_stem.png      ResNet-18 + BN + GAP: its 7-3 against the stem / block kernels (phase_11_resnet_kernel_stem)
 
 Bars are seed 42, as in every other Phase 11 figure; a replicated cell's seeds are the dots beside them. A kernel the
-design plans for a panel (factor_effects.design_cells) that has not run yet is a "pendente" tick, so a figure shows its
+design plans for a panel (analysis.runs.design_cells) that has not run yet is a "pendente" tick, so a figure shows its
 whole block while the queue runs. 27 / 28 hold what figure 11 leaves out since 2026-10-24 (contrasts of 1-2 pairs).
 The old figure 01 (accuracy x size) is retired: figure 13 (scripts/phase11/design_figures.py) plots every run against MACs and
 INT8 size, with the Pareto front. "layout original" / "layout 64px": scripts/phase11/analyze_geometry.py's docstring.
@@ -25,10 +25,9 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 from ml.plotting import NEUTRAL, apply_report_style
-from scripts.phase11.analyze_geometry import (BASE_KEY, BASE_LABEL, RESNET_BASE, VGG_BASE, early_handle, early_ring, int8_bar,
-                                              precision_handles, reference_handles, reference_lines, savefig)
-from scripts.phase11.design_figures import K4, KCOLOR, KLABEL, RESNET_K, frame
-from scripts.phase11.factor_effects import design_cells
+from scripts.analysis.runs import BASE_KEY, design_cells, frame
+from scripts.analysis.style import (BASE_LABEL, K4, KCOLOR, KLABEL, RESNET_BASE, RESNET_K, VGG_BASE, early_handle, early_ring,
+                                    int8_bar, precision_handles, reference_handles, reference_lines, savefig)
 
 ORIGINAL = dict(family="alexnet", stride=4, pooling="3pool3x3", bn=False)
 PX64 = dict(family="alexnet", stride=2, pooling="2pool2x2")

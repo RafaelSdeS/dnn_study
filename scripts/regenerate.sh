@@ -22,7 +22,7 @@ declare -A REST=(
   [16]="phase16.resolution"
   [17]="phase17.width_scaling"
 )
-# the scripts that draw a figure a paper uses (scripts/papers/english.py:PAPER_FIGS): run again for its English copy
+# the scripts that draw a figure a paper uses (scripts/analysis/language.py:PAPER_FIGS): run again for its English copy
 export ENGLISH=" phase11.factor_effects phase11.design_figures phase11.plot_kernel_comparison phase11.receptive_field phase12.robustness
  phase13.hybrids phase13.bottleneck_fire phase14.winograd_numerics phase15.distillation "
 export MPLBACKEND=Agg OMP_NUM_THREADS=1 LOGS  # one thread each: more only fight over the cores

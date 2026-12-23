@@ -20,7 +20,9 @@ import pandas as pd
 from matplotlib.lines import Line2D
 
 from ml.plotting import BLUE, RED, apply_report_style
-from scripts.phase11.analyze_geometry import ROOT, RUNS, load, noise_band, savefig
+from scripts.analysis.runs import ROOT, RUNS, load
+from scripts.analysis.stats import noise_band
+from scripts.analysis.style import savefig
 
 FIGS = ROOT / "results/figures_generated/phase_16_resolution"
 TABLES = ROOT / "results/phase_16_resolution"

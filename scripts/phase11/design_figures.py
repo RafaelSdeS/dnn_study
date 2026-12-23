@@ -1,6 +1,6 @@
 """Phase 11 figures 13-20, 24-26, 29, 30 -- the design read through its factors (ml/model_registrations.py:CELL_FACTORS), not run names.
 Selecting by factor is what lets one file draw the live runs and, with --archive, the superseded AdamW-recipe runs
-(LEGACY maps their names onto the same factors) -- a preview of each figure's form, not its numbers: validation split,
+(scripts/analysis/runs.py:LEGACY maps their names onto the same factors) -- a preview of each figure's form, not its numbers: validation split,
 pre-fix INT8, latencies that still timed the DataLoader, and some only-approximate twins (marked †).
 
     13_pareto_accuracy_cost.png     top-1 INT8 vs MACs; Pareto front numbered, named beside the plot
@@ -18,7 +18,7 @@ pre-fix INT8, latencies that still timed the DataLoader, and some only-approxima
     26_kernel_controls.png          phase_11_kernel_controls: (a) width-matched 2x2 / 3x3 pairs, (b) 2x2 -> 3x3 -> 5x5 dose-response
     30_winograd_eligible.png        top-1 INT8 vs the % of MACs in stride-1 2x2 / 3x3 convs (winograd_share), front numbered
 
-18, 19 and 29 draw the epochs analyze_geometry.update_curves keeps in curves.csv.gz: run analyze_geometry first after a sync.
+18, 19 and 29 draw the epochs analysis.runs.update_curves keeps in curves.csv.gz: run analyze_geometry first after a sync.
 --archive draws none of the three (only live runs are in that file).
 
     python -m scripts.phase11.design_figures [--archive]
@@ -34,27 +34,18 @@ from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-from configs.loader import load_config
 from ml.plotting import AMBER, BLUE, GREEN, GRID, NEUTRAL, PURPLE, RED, TEXT_PRIMARY, TEXT_SECONDARY, apply_report_style, shade
-from scripts.phase11.analyze_geometry import (ARCHIVE, BASE_KEY, BASE_LABEL, EARLY_LABEL, EARLY_SHORT, FIGS, REFERENCE_REGIME,
-                                              ROOT, REGIME_LABEL, RUNS, band_for, curves, early_handle, early_ring,
-                                              healthy_run, load, noise_band, noise_bands, reference_lines, savefig)
+from scripts.analysis.runs import (BASE_KEY, ROOT, _test_hits, baseline, curves, design_cells, frame, grid_cells,
+                                   healthy_run, seed42, winograd_share)
+from scripts.analysis.stats import REFERENCE_REGIME, REGIME_LABEL, band_for, noise_band, noise_bands, pareto_front
+from scripts.analysis.style import (BASE_LABEL, EARLY_LABEL, EARLY_SHORT, FIGS, FLABEL, FMARK, GEOMS, K4, KCOLOR, KLABEL,
+                                    RESNET_K, SEED_HANDLES, cell_label, early_handle, early_ring, reference_lines, savefig,
+                                    seed_dots)
 
 PREVIEW = ROOT / "results/archive_adamw_recipe/figures_generated/phase_11_preview"
 PREVIEW_NOTE = ("PRÉVIA — runs antigas: receita AdamW, split de validação, INT8 antes das correções de 30/09–03/10; "
                 "† = só aproximadamente a célula nova")
 LIVE_NOTE = "seed 42 · top-1 no conjunto de teste (validação oficial do Tiny ImageNet)"
-
-K4 = ["k11-5-3", "k3x3", "k2x2", "kalt3-2"]
-KLABEL = {"k11-5-3": "11-5-3-3-3", "k3x3": "3×3", "k2x2": "2×2", "kalt3-2": "alternado 3-2", "k3x3stacked": "3×3, dois por estágio",
-          "k2x2stacked": "2×2, dois por estágio", "k11-3": "conv1 11×11 + 3×3", "k11-2": "conv1 11×11 + 2×2", "k7-3": "7×7 + 3×3 (original)", "k7-2": "conv1 7×7 + 2×2",
-          "k3x3deepstem": "3×3, conv1 profunda", "k2x2deepstem": "2×2, conv1 profunda"}
-# every Phase 11 colour comes from ml/plotting.py's report palette; a deeper variant of a kernel = a darker shade of its hue
-KCOLOR = {"k11-5-3": AMBER, "k3x3": GREEN, "k2x2": BLUE, "kalt3-2": RED, "k3x3stacked": shade(GREEN, 0.45), "k2x2stacked": shade(BLUE, 0.45),
-          "k11-3": PURPLE, "k11-2": shade(PURPLE, 0.45),  # purple = a large conv1 / stem before a small-kernel body (as k7-2); darker = 2x2 body
-          "k7-3": AMBER, "k7-2": shade(PURPLE, 0.45), "k3x3deepstem": shade(GREEN, 0.45), "k2x2deepstem": shade(BLUE, 0.45)}  # deep stem = depth, as stacked
-RESNET_K = ["k7-3", "k3x3", "k2x2", "kalt3-2", "k7-2", "k3x3deepstem", "k2x2deepstem"]
-FAMILY_TAG = {"vgg16": "VGG16", "resnet18": "ResNet-18"}  # nets kept at their own geometry, always with BN
 # figures 16 / 20: one x group per kind of kernel, every family pooled -- (family, kernel) groups were 14, 19 once the ResNet
 # block lands; these stay 7. The colour repeats the group (no legend), the marker is the family, as in 13 / 17 / 25
 # short lines: seven groups share 0.8 \textwidth in the article (figures 16/20)
@@ -63,81 +54,7 @@ KGROUPS = [("original", {"k11-5-3", "k7-3"}, AMBER), ("3×3", {"k3x3"}, GREEN), 
            ("alt. 3-2", {"kalt3-2"}, RED), ("conv1\ngrande", {"k11-3", "k11-2", "k7-2"}, PURPLE),
            ("2 por\nestágio", {"k3x3stacked", "k2x2stacked", "k3x3deepstem", "k2x2deepstem"}, shade(GREEN, 0.45)),
            ("outras", None, NEUTRAL)]
-GEOMS = {(2, 2, 2): "layout 64px\nconv1 s2, 2 pools 2×2", (4, 2, 2): "conv1 s4,\n2 pools 2×2",
-         (2, 3, 3): "conv1 s2,\n3 pools 3×3", (4, 3, 3): "layout original\nconv1 s4, 3 pools 3×3"}
-
-
-def _f(kernels, family="alexnet", stride=2, pool_kernel=2, pool_count=2, head="fc", bn=False, dropout=False,
-       pretrained=False, approx=False):
-    return dict(family=family, kernels=kernels, stride=stride, pool_kernel=pool_kernel, pool_count=pool_count, head=head,
-                bn=bn, dropout=dropout, pretrained=pretrained, approx=approx)
-
-
-S4P3 = dict(stride=4, pool_kernel=3, pool_count=3)  # torchvision's AlexNet layout
-LEGACY = {  # superseded run -> the factors of the cell it previews; approx = not layer-for-layer that cell
-    "alexnet_adapted_orig_fc": _f("k11-5-3"), "alexnet_adapted_orig_gap": _f("k11-5-3", head="gap"),
-    "alexnet_3x3_fc": _f("k3x3"), "alexnet_3x3_gap": _f("k3x3", head="gap"), "alexnet_3x3_gap_bn": _f("k3x3", head="gap", bn=True),
-    "alexnet_adapted_2x2_fc": _f("k2x2", approx=True), "alexnet_adapted_2x2_gap": _f("k2x2", head="gap", approx=True),
-    "alexnet_mixed_fc": _f("kalt3-2", approx=True), "alexnet_mixed": _f("kalt3-2", head="gap", approx=True),
-    "alexnet_mixed_fc_bn": _f("kalt3-2", bn=True, approx=True), "alexnet_mixed_bn": _f("kalt3-2", head="gap", bn=True, approx=True),
-    "alexnet_geo_s4_p3_fc": _f("k11-5-3", **S4P3), "alexnet_geo_s4_p3_gap": _f("k11-5-3", head="gap", **S4P3),
-    "alexnet_geo_s4_p3_fc_k3": _f("k3x3", **S4P3), "alexnet_geo_s4_p2_fc": _f("k11-5-3", stride=4),
-    "alexnet_geo_s2_p3_fc": _f("k11-5-3", pool_kernel=3, pool_count=3), "alexnet_geo_s2_p2_drop_fc": _f("k11-5-3", dropout=True),
-    "alexnet_tv_scratch": _f("k11-5-3", dropout=True, **S4P3), "alexnet_tv": _f("k11-5-3", dropout=True, pretrained=True, **S4P3),
-    "alexnet_tv_3x3": _f("k3x3", dropout=True, **S4P3), "alexnet_tv_2x2": _f("k2x2", dropout=True, approx=True, **S4P3),
-    "alexnet_adapted_orig_fc_pt": _f("k11-5-3", pretrained=True),
-    "alexnet_stacked": _f("k3x3stacked", bn=True), "alexnet_stacked_gap": _f("k3x3stacked", head="gap", bn=True),
-    "vgg16": _f("k3x3", "vgg16", stride=1, pool_count=5, bn=True, dropout=True),
-    "vgg16_2x2": _f("k2x2", "vgg16", stride=1, pool_count=5, bn=True, dropout=True, approx=True),
-}
 LEGACY_NOISE = ["alexnet_3x3_fc", "alexnet_adapted_orig_fc", "alexnet_3x3_gap", "alexnet_adapted_orig_gap"]  # seeds 42-44
-
-
-def core(df: pd.DataFrame) -> pd.DataFrame:
-    """Figures 01-22's 64 px design: without the input-size block (phase_11_input224, Tiny ImageNet enlarged to 224), the
-    VGG kernel blocks (phase_11_vgg_kernel_blocks) and the controls (phase_11_kernel_controls: width-scaled nets and the
-    5x5 net -- the pairing of 04-11 has no width factor), whose questions get figures of their own."""
-    return df[(df.input_size.fillna(64) == 64) & ~df.kernels.fillna("").str.startswith("kblocks")
-              & (df.get("width", 1.0) == 1.0) & (df.kernels != "k5x5")]
-
-
-def frame(archive: bool = False, everything: bool = False) -> pd.DataFrame:
-    """load() + each run's factors; the families (phase_11_families.yaml) get family 'família' and no grid factors.
-    pooling = '<n>pool<k>x<k>', the one pooling factor of the design (pool count and window always change together).
-    Only the core() runs unless everything (the all-runs tables)."""
-    if archive:
-        df = load(ARCHIVE)
-        # the old runs only have the validation split; no early-best mark: it is about the current recipe's cosine-to-0
-        # SGD, and the previews stay as they were
-        df = df.assign(fp32=df.fp32_val, qat=df.qat_raw, int8=df.int8_raw, early_best=False)
-        facts = LEGACY
-    else:
-        from ml.model_registrations import CELL_FACTORS
-        df, facts = load(*RUNS), CELL_FACTORS
-    if df.empty:
-        return df
-    families = load_config("experiments/phase_11_families.yaml")["models"]
-    df = df[df.key.isin(facts) | df.key.isin(families)]
-    assert not df.duplicated(["key", "seed"]).any(), df[df.duplicated(["key", "seed"], keep=False)][["exp", "key", "seed"]]
-    f = pd.DataFrame([{"key": k, **v} for k, v in facts.items()])
-    df = df.merge(f, on="key", how="left")
-    df["family"] = df.family.fillna("família")
-    for c in ("bn", "dropout", "pretrained", "approx"):  # bool, so ~ / query("not bn") negate (object dtype would not)
-        df[c] = df[c].fillna(False).astype(bool) if c in df else False
-    df["width"] = df["width"].fillna(1.0) if "width" in df else 1.0  # only the controls' cells carry one
-    df["hk"] = np.where(df.family == "família", "família", np.where(df.dropout, "fcdrop", df["head"]))
-    df["pooling"] = [f"{n:.0f}pool{k:.0f}x{k:.0f}" if pd.notna(k) else None for n, k in zip(df.pool_count, df.pool_kernel)]
-    return df if archive or everything else core(df)
-
-
-def pareto_front(cost, acc):
-    """Mask of the points no other point beats on both axes (cost no higher and accuracy higher)."""
-    cost, acc = np.asarray(cost, float), np.asarray(acc, float)
-    mask, best = np.zeros(len(cost), bool), -np.inf
-    for i in np.lexsort((-acc, cost)):  # by cost; at equal cost the most accurate first
-        if acc[i] > best:
-            mask[i], best = True, acc[i]
-    return mask
 
 
 def plain_log(ax, *axes):
@@ -154,55 +71,7 @@ def color(r):
     return KCOLOR.get(r.kernels, NEUTRAL) if r.family != "família" else NEUTRAL
 
 
-GEO_LABEL = {(2, 2, 2): "64px", (4, 3, 3): "layout original"}
-# a family net's name in the figures, as the article's tables write it; a key missing here prints without its alexnet_ prefix
-FAMILY_NAME = {"alexnet_bottleneck": "Bottleneck", "alexnet_depthwisesep": "DepthwiseSep", "alexnet_fire": "Fire",
-               "alexnet_fire_bypass": "FireBypass", "alexnet_final_bottleneck_fire": "Bottleneck + Fire",
-               "alexnet_final_bottleneck_residual": "FinalBottleneckResidual", "alexnet_final_depthwise_fire": "Depthwise + Fire",
-               "alexnet_final_fire_residual": "Fire + residual", "alexnet_small_kernel_with_bn": "SmallKernel + BN",
-               "mobilenetv2": "MobileNetV2 (pré-treinada)", "mobilenetv2_scratch": "MobileNetV2 (do zero)",
-               "tinymobilenetv2": "TinyMobileNetV2", "tinyhybridnet": "TinyHybridNet", "vgg_style": "VGG-Style"}
-
-
-def cell_label(f, skip=()):
-    """kernel · geometry · head · Dropout · BN · pretraining of one cell (a factor dict, row or Series), leaving out the
-    factors in skip -- with skip = the factor a matched pair varies, what its two cells share. A family net: its name."""
-    g = f.get if hasattr(f, "get") else (lambda k, d=None: getattr(f, k, d))
-    if g("family") == "família":
-        return FAMILY_NAME.get(g("key"), g("key").removeprefix("alexnet_"))
-    s, pk, pn = (int(g(k)) for k in ("stride", "pool_kernel", "pool_count"))
-    tag = FAMILY_TAG.get(g("family"), "")
-    geo = ("" if tag else f"{pn} pools {pk}×{pk}" if "stride" in skip else f"conv1 stride {s}" if "pooling" in skip
-           else GEO_LABEL.get((s, pk, pn), f"conv1 s{s} · {pn} pools {pk}×{pk}"))
-    k = g("kernels")  # a VGG kernel-block pattern (kblocks3-3-3-2-2) has no KLABEL entry: "kernel por bloco 3-3-3-2-2"
-    tags = [tag + ("" if "kernels" in skip else " " * bool(tag) + KLABEL.get(k, k.replace("kblocks", "kernel por bloco ")) + "†" * bool(g("approx", False))), geo,
-            "" if "head" in skip else {"gap": "GAP", "fc": "FC"}[g("head")], "Dropout" * (bool(g("dropout")) and "dropout" not in skip),
-            "" if "bn" in skip or tag else ("BN" if g("bn") else "sem BN"), "pré-treino" * (bool(g("pretrained")) and "pretrained" not in skip),
-            "224 px" * bool(g("input_size") == 224 and "input_size" not in skip)]
-    return " · ".join(t for t in tags if t)
-
-
 short = cell_label
-
-
-def seed42(df):
-    return df[df.seed == 42]
-
-
-def grid_cells(df, family="alexnet", geom=(2, 2, 2)):
-    """The from-scratch cells of one geometry with each head as the reference nets have it -- GAP, or FC with AlexNet's
-    Dropout 0.5 (since 2026-10-07; the FC cells without Dropout are only the Dropout contrast): the main factorial's slice."""
-    g = seed42(df)
-    return g[(g.family == family) & (g.stride == geom[0]) & (g.pool_kernel == geom[1]) & (g.pool_count == geom[2])
-             & ((g["head"] == "gap") | g.dropout.astype(bool)) & ~g.pretrained.astype(bool)]
-
-
-def baseline(df):
-    """AlexNet trained from scratch, torchvision's layout (with Dropout): the reference line of every figure."""
-    g = seed42(df)
-    b = g[(g.family == "alexnet") & (g.kernels == "k11-5-3") & (g.stride == 4) & (g.pool_kernel == 3) & g.dropout.astype(bool)
-          & ~g.pretrained.astype(bool) & ~g.bn.astype(bool)]
-    return b.iloc[0] if len(b) else None
 
 
 def legend_kernels(kernels):
@@ -223,10 +92,6 @@ def base_ring(ax, x, y):
 
 BASE_HANDLE = Line2D([], [], marker="s", mfc="none", mec="k", mew=1.5, ls="", ms=10,  # ms 13 ran into the ring below it
                      label="AlexNet sem adaptar")  # the captions say which one
-
-
-FMARK = {"alexnet": "o", "vgg16": "s", "resnet18": "D", "família": "X"}  # figures 13/17/25: the marker is the family
-FLABEL = {"alexnet": "AlexNet", "vgg16": "VGG16", "resnet18": "ResNet-18", "família": "outras redes"}
 EFF_NOTE = "custo efetivo: sem os pesos do classificador FC que só multiplicam as cópias repetidas pelo AdaptiveAvgPool"
 
 
@@ -379,7 +244,6 @@ def fig_geometry(df, figs, note, pending=True):
     axes[0].set_ylabel("Top-1 (%)")
     missing = {}
     if pending:
-        from scripts.phase11.factor_effects import design_cells  # imported here: factor_effects imports this module
         c = design_cells()
         c = c[(c.family == "alexnet") & (c["head"] == "fc") & c.dropout & ~c.bn & ~c.pretrained & c.kernels.isin(K4) & (c.input_size == 64)]
         for r in c[~c.cell.isin(seed42(df).key)].itertuples():
@@ -401,19 +265,6 @@ def worst_input_ratio(r):
         return np.nan
     acts = [v["activation_in"] for v in list(json.loads(p.read_text()).values())[1:]]
     return max((a["max"] / a["p999"] for a in acts if a.get("p999")), default=np.nan)
-
-
-def winograd_share(r):
-    """% of a run's effective MACs (macs_eff_m, figure 13's x) in convs a Winograd F(m, r) engine runs, from its
-    *_layer_stats.json: stride 1, dilation 1, groups 1, a 2x2 or 3x3 kernel -- the small kernels the study is about.
-    ponytail: layer geometry only; Winograd-FPGA's eligibility_wino.audit_net also tiles the map, not modelled here."""
-    p = r.results / f"{r.key}_layer_stats.json"
-    if not p.exists():
-        return np.nan
-    ok = sum(v["macs"] for v in json.loads(p.read_text()).values()
-             if v["type"] == "Conv2d" and v["stride"] == [1, 1] and v["dilation"] == [1, 1] and v["groups"] == 1
-             and v["kernel_size"] in ([2, 2], [3, 3]))
-    return 100 * ok / (r.macs_eff_m * 1e6)
 
 
 def kernel_groups(d):
@@ -455,7 +306,7 @@ def fig_quant(df, figs, note):
             run_point(ax, i + rng.uniform(-0.25, 0.25), r.dq, r, c)
     group_ticks(ax, groups)
     # printed, not drawn (2026-10-24: off the title, a null result the figure does not need). Without the early-best runs:
-    # their INT8 - FP32 is QAT's extra training (analyze_geometry.EARLY_FRAC), not quantization
+    # their INT8 - FP32 is QAT's extra training (analysis.runs.EARLY_FRAC), not quantization
     q = d[~d.early_best & d.ratio.notna()]
     rho = q[["ratio", "dq"]].corr(method="spearman").iloc[0, 1]
     print(f"16: Spearman rho(worst layer-input max / p99.9, INT8 - FP32) = {rho:+.2f}, n = {len(q)} (early-best runs left out)")
@@ -469,7 +320,6 @@ def fig_quant(df, figs, note):
 
 def flips(r):
     """(% of the test images right in FP32 and wrong in INT8, % wrong -> right) of one run, from its test logits."""
-    from scripts.phase11.factor_effects import _test_hits  # imported here: factor_effects imports this module
     a, b = (_test_hits(r.results, r.key, s) for s in ("fp32", "int8"))
     return (100 * np.mean(a & ~b), 100 * np.mean(~a & b)) if a is not None and b is not None else (np.nan, np.nan)
 
@@ -555,7 +405,7 @@ def fig_latency(df, figs, note):
 
 
 def curve(r, stage="fp32"):
-    """(epoch, train top-1, val top-1) of one stage (fp32 or qat), from the tracked epochs (analyze_geometry.update_curves)."""
+    """(epoch, train top-1, val top-1) of one stage (fp32 or qat), from the tracked epochs (analysis.runs.update_curves)."""
     ep = curves()[r.exp, r.key, stage]
     return ep.epoch.tolist(), ep.train_acc.tolist(), ep.val_acc.tolist()
 
@@ -620,7 +470,6 @@ def fig_curves(df, figs, note, panels=None, kernels=K4, name="18_training_curves
 def fig_resnet_curves(df, figs, note):
     """Figure 29: figure 18 for the ResNet-18 block (phase_11_resnet_kernel_stem: GAP + BN, from scratch, every stem /
     block kernel in one panel); the kernels still queued are named in the title."""
-    from scripts.phase11.factor_effects import design_cells  # imported here: factor_effects imports this module
     runs = seed42(df)
     runs = runs[(runs.family == "resnet18") & ~runs.pretrained.astype(bool)]
     c = design_cells()
@@ -665,22 +514,6 @@ def fig_qat_curves(df, figs, note):
                  "simulando o INT8; a melhor época vira o INT8 real (losango); acima do pontilhado = o QAT ganhou acurácia\n" + note,
                  fontsize=11)
     savefig(fig, "19_qat_curves.png", figs)
-
-
-def seed_dots(ax, x, r, c):
-    """Every seed of one net at x (FP32 filled, INT8 hollow) and a tick at the FP32 seed mean -- figure 26 and Phase 12's
-    03, where the ~1 pp a contrast asks about would vanish on a bar axis from 0. True when an INT8 got the early-best ring."""
-    ax.scatter([x] * len(r), r.fp32, color=c, s=55, zorder=3)
-    ax.scatter([x] * len(r), r.int8, marker="D", facecolors="white", edgecolors=c, lw=1.6, s=55, zorder=3)
-    ax.plot([x], [r.fp32.mean()], color=c, marker="_", ms=22, zorder=2)
-    for e in r[r.early_best].itertuples():
-        early_ring(ax, x, e.int8)
-    return bool(r.early_best.any())
-
-
-SEED_HANDLES = [Line2D([], [], marker="o", color=TEXT_SECONDARY, ls="", ms=7, label="FP32 (uma seed por ponto)"),
-                Line2D([], [], marker="D", mfc="white", mec=TEXT_SECONDARY, ls="", ms=7, label="INT8 (uma seed por ponto)"),
-                Line2D([], [], marker="_", color=TEXT_SECONDARY, ls="", ms=12, label="média FP32 das seeds")]
 
 
 VGG_CONVS = (2, 2, 3, 3, 3)  # convs per VGG16 block
@@ -728,7 +561,6 @@ def fig_kblocks(df, figs, note, bands):
     ax.set_xlabel("kernel de cada bloco (alt. = alternado conv a conv) · convoluções 2×2 de 13", fontsize=9)
     ax.set_ylabel("Top-1 (%)")
     ax.margins(x=0.08, y=0.12)
-    from scripts.phase11.factor_effects import design_cells  # imported here: factor_effects imports this module
     c = design_cells()
     pending = [k.removeprefix("kblocks") for k in sorted(set(c[c.family == "vgg16"].kernels.dropna()))
                if k.startswith("kblocks") and k not in blocks]

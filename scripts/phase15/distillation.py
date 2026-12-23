@@ -20,8 +20,8 @@ import pandas as pd
 from matplotlib.lines import Line2D
 
 from ml.plotting import TEXT_SECONDARY, apply_report_style
-from scripts.phase11.analyze_geometry import ROOT, RUNS, load, savefig
-from scripts.phase11.design_figures import KCOLOR
+from scripts.analysis.runs import ROOT, RUNS, load
+from scripts.analysis.style import KCOLOR, savefig
 
 FIGS = ROOT / "results/figures_generated/phase_15_distillation"
 TABLES = ROOT / "results/phase_15_distillation"

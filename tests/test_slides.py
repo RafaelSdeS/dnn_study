@@ -1,4 +1,4 @@
-"""The talk's big-screen figures (scripts/slides.py): FIG_MEDIUM=slides redraws a slide's figure at its printed size into
+"""The talk's big-screen figures (scripts/analysis/slide_copies.py): FIG_MEDIUM=slides redraws a slide's figure at its printed size into
 figures_generated_slides, with no text under MIN_PT and no suptitle, and skips a figure no slide uses."""
 import matplotlib
 import matplotlib.pyplot as plt
@@ -18,8 +18,8 @@ def _fig():
 
 
 def test_slide_copy_and_skip(tmp_path, monkeypatch):
-    from scripts.phase11.analyze_geometry import savefig
-    from scripts.slides import DPI, MIN_PT, SLIDE_FIGS
+    from scripts.analysis.style import savefig
+    from scripts.analysis.slide_copies import DPI, MIN_PT, SLIDE_FIGS
 
     monkeypatch.setenv("FIG_MEDIUM", "slides")
     pt = tmp_path / "figures_generated" / "phase_15_distillation"

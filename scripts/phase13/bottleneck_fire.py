@@ -23,8 +23,8 @@ import pandas as pd
 from matplotlib.lines import Line2D
 
 from ml.plotting import apply_report_style
-from scripts.phase11.analyze_geometry import ROOT, RUNS, load, savefig
-from scripts.phase11.design_figures import KCOLOR, winograd_share
+from scripts.analysis.runs import ROOT, RUNS, load, winograd_share
+from scripts.analysis.style import KCOLOR, savefig
 from scripts.phase13.hybrids import GRID, SEEDS_HANDLE, contrasts_by_seed, int8_note
 
 FIGS = ROOT / "results/figures_generated/phase_13_bottleneck_fire"

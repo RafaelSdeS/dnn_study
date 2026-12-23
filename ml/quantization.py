@@ -57,7 +57,7 @@ ACCURACY_ENGINE = "qnnpack"
 QUANT_ENGINE = "onednn"
 # Written into every run summary; analysis treats a QAT/INT8 number without the current value as superseded.
 # 2026-10-03: the INT8 definition above, fused Linear/add + ReLU, W8 logits layer, Wu et al. 2020's QAT schedule --
-# and, for Phase 11, the new FP32 recipe that landed the same day, so analyze_geometry.load drops FP32 without it too.
+# and, for Phase 11, the new FP32 recipe that landed the same day, so scripts/analysis/runs.py:load drops FP32 without it too.
 # 2026-10-06: INT8 accuracy on ACCURACY_ENGINE; nothing retrained, a 2026-10-03 run is re-evaluated by resubmitting it.
 # 2026-10-07: non-fused fake-quant (above); QAT keeps BN intact (never frozen; folded into the per-channel weight scale
 # only at conversion: Wu et al. 2020, Nagel et al. 2021 Sec. 4.2) and EMA activation ranges throughout (Jacob et al. 2018
