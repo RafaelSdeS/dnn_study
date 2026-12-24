@@ -24,8 +24,9 @@ short, and 13 in `~/queue_wave2_normal.txt`, Phase 16; the feeders run on PCAD, 
 
 ## Next on PCAD, behind the queue above
 
-- **`phase_18_kernel_order`** (`docs/logs/PHASE18_LOG.md`, rule fixed): kalt3-2's kernels in three other orders, 3 seeds, 9 runs on `tupi_4090_short`. Yamls and
-  registrations written and tested; PCAD pulls them only once the queue above is empty.
+- **`phase_18_kernel_order`** (`docs/logs/PHASE18_LOG.md`, rule fixed): kalt3-2's kernels in three other orders, 3 seeds, 9 runs on `tupi_4090_short`. Armed
+  2026-12-24: `~/phase18_chain.sh` feeds `~/queue_phase18_short.txt` once both queue files are empty and nothing of ours is pending on tupi / beagle (`touch
+  ~/phase18_go` starts it at once). It runs from `~/dnn_study_p18`, a code-only clone writing into `~/dnn_study/outputs/pcad`; `~/dnn_study` is not pulled.
 
 ## Papers
 
