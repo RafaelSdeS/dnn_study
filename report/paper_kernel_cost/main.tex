@@ -110,7 +110,9 @@ blocks~\cite{he_resnet_2016}, and MobileNets moved the spatial work to depthwise
 convolutions~\cite{sandler_mobilenetv2_2018}, the route by which ConvNeXt and RepLKNet later brought back $7\times7$ to
 $31\times31$ kernels~\cite{liu_convnext_2022,ding_replknet_2022}. Even-sized kernels have no center, and padding them on one side
 shifts the feature map by half a pixel per layer; symmetric padding removes the shift and lowers the ImageNet top-1 error of a
-half-width ResNet-50 by about 2.5\,pp~\cite{wu_evenkernel_2019}, an effect of the same order as the ones we measure.
+half-width ResNet-50 by about 2.5\,pp~\cite{wu_evenkernel_2019}, an effect of the same order as the ones we measure. At a fixed
+time cost, replacing three $3\times3$ layers by six $2\times2$ ones lowered the ImageNet top-5 error of a plain network from 15.9 to
+14.9\%, while at a fixed depth wide $2\times2$ layers and narrower $3\times3$ ones performed alike~\cite{he_constrainedcost_2015}.
 
 \subsection{Comparing architectures}
 A training recipe can account for more of an accuracy gap than the architecture it is credited
@@ -119,8 +121,10 @@ reason~\cite{radosavovic_designspaces_2019}. The closest precedent in method var
 network on 128-px ImageNet---activations, pooling, BatchNorm, the classifier and the learning parameters---in
 FP32~\cite{mishkin_systematic_2017}. Seed variance is itself a first-order source of differences between
 benchmarks~\cite{bouthillier_variance_2021}. Hardware-aware architecture search picks each layer's kernel, from $3\times3$
-to $7\times7$, under a latency budget~\cite{tan_mnasnet_2019,cai_proxylessnas_2019,wu_fbnet_2019}, and Winograd-aware
-search also picks, per layer, the Winograd tile and the bit width~\cite{fernandez_winoaware_2020}; both report the network
+to $7\times7$, under a latency budget~\cite{tan_mnasnet_2019,cai_proxylessnas_2019,wu_fbnet_2019}; a search for
+super-resolution also chose $2\times2$ and asymmetric kernels, which cut the latency on a neural processing unit by 15\% at equal
+quality~\cite{bhardwaj_sesr_2022}; and Winograd-aware
+search also picks, per layer, the Winograd tile and the bit width~\cite{fernandez_winoaware_2020}. All report the network
 they find, not what the restriction costs once everything else is held fixed. What remains open is the cost of the kernel itself, with the recipe, the geometry and
 the classifier held fixed and the network carried to INT8. We hold them fixed, vary one factor at a time, and measure the seed noise
 each comparison has to clear.

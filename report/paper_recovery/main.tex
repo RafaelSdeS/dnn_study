@@ -63,7 +63,7 @@ quantization-aware training, hardware-aware design
 
 Convolutions dominate the inference cost of CNNs, and Winograd minimal filtering \cite{winograd1980,lavin_gray_2016} is the standard way
 to cut the multiplications of small kernels; accelerators built on it implement $3\by3$ kernels
-\cite{lu_fccm_2017,schmitz_sbcci_2026}, and some also $2\by2$ ones \cite{li_winogen_2024,schmitz_iscas_2027}. A network meant for such an engine has to give up the large kernels
+\cite{lu_fccm_2017,li_winogen_2024,schmitz_sbcci_2026}, and one also $2\by2$ ones \cite{schmitz_iscas_2027}. A network meant for such an engine has to give up the large kernels
 of classical designs such as AlexNet \cite{krizhevsky_imagenet_2012}. Under one training recipe, that costs AlexNet little
 when it ends on global average pooling (GAP) \cite{lin_nin_2014} with BatchNorm (BN) \cite{ioffe_bn_2015}, and several
 points when it keeps its fully connected (FC) classifier, where the loss is one of generalization
@@ -101,7 +101,7 @@ smaller kernel also saves less on such an engine: per output, a direct $2\by2$ c
 of a $3\by3$ one, 56\% fewer, but with the same $m\by m$ tile it needs $(m+1)^2/(m+2)^2$, 44\%, 31\% and 23\% fewer for
 $m=2$, 4 and 6. FPGA
 engines implement $F(m,3)$ for dense convolutions of stride~1 \cite{lu_fccm_2017,li_winogen_2024,schmitz_sbcci_2026}, and
-some also $F(m,2)$ \cite{li_winogen_2024,schmitz_iscas_2027}. A $1\by1$ convolution has nothing to save, and strided,
+one also $2\by2$ kernels, as $F(3,2)$ \cite{schmitz_iscas_2027}. A $1\by1$ convolution has nothing to save, and strided,
 depthwise and dilated ones do not map onto the datapath of these engines. For such an engine, what a network costs is
 therefore not only its MACs but the share of them in stride-1 dense $2\by2$ and $3\by3$ convolutions.
 
@@ -109,14 +109,15 @@ therefore not only its MACs but the share of them in stride-1 dense $2\by2$ and 
 
 Two stacked $k\by k$ convolutions see a $(2k-1)\by(2k-1)$ window with $2k^2$ weights per pair of channels instead of
 $(2k-1)^2$, and add a non-linearity \cite{simonyan_vgg_2015}: two $3\by3$ convolutions see $5\by5$ with 18 weights instead
-of 25, and two $2\by2$ ones see $3\by3$ with 8 instead of 9. The first layer's stride sets the resolution at which every
+of 25, and two $2\by2$ ones see $3\by3$ with 8 instead of 9. On ImageNet, six $2\by2$ layers in place of three $3\by3$ ones,
+at about the same cost, cut the top-5 error from 15.9 to 14.9\% \cite{he_constrainedcost_2015}. The first layer's stride sets the resolution at which every
 later layer works: halving it quadruples their output positions and their MACs. ResNet pairs a $7\by7$ stride-2 first layer
 with a $3\by3$ body, keeps a stride-1 first layer on 32-px images, and adds identity shortcuts, projected by a $1\by1$
 convolution where the shape changes \cite{he_resnet_2016}. Shrinking AlexNet's first layer from $11\by11$ with stride 4 to
 $7\by7$ with stride 2 raised its ImageNet accuracy \cite{zeiler_visualizing_2014}. Even kernels have no center pixel and
 shift the feature map unless padded symmetrically \cite{wu_evenkernel_2019}. Recent designs go the other way and enlarge
 the kernels, to $7\by7$ \cite{liu_convnext_2022} or $31\by31$ \cite{ding_replknet_2022}, but as depthwise convolutions,
-which a Winograd engine does not run either.
+which Winograd engines do not run either.
 
 \subsection{Cheap units}
 

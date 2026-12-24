@@ -65,8 +65,8 @@ Winograd convolution, fixed-point arithmetic, quantization-aware training, FPGA,
 Winograd minimal filtering \cite{winograd1980,lavin_gray_2016} computes an $m\by m$ tile of a $3\by3$ convolution with
 $(m+2)^2$ multiplications instead of $9m^2$, a saving that grows with the tile: $2.25\by$ for $F(2,3)$, $4\by$ for $F(4,3)$
 and $5.06\by$ for $F(6,3)$. FPGA accelerators turn that saving into throughput
-\cite{lu_fccm_2017,li_winogen_2024,schmitz_sbcci_2026,schmitz_iscas_2027}; some also run $2\by2$ kernels with $F(m,2)$
-\cite{li_winogen_2024,schmitz_iscas_2027}, and we run one such mode, $F(3,2)$, on four networks with $2\by2$ kernels. The price
+\cite{lu_fccm_2017,li_winogen_2024,schmitz_sbcci_2026,schmitz_iscas_2027}; an $F(2,3)$ engine can also run $2\by2$ kernels, as $F(3,2)$
+\cite{schmitz_iscas_2027}, a mode we run on four networks with $2\by2$ kernels. The price
 is numerical: the transform matrices of
 larger tiles have larger entries, so the transformed values need more bits and the error of the algorithm grows with the
 tile \cite{barabasz_error_2020}. An engine that packs two products into one DSP48E2 \cite{xilinx_wp486_2016,schmitz_iscas_2027} must

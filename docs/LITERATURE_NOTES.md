@@ -67,11 +67,11 @@ Corpo AlexNet GAP, sempre três convs 3×3 e duas 2×2, 3 seeds, receita da Fase
 > **He, Sun, "Convolutional Neural Networks at Constrained Time Cost", CVPR 2015.** [arXiv 1412.1710](https://arxiv.org/abs/1412.1710) · `[PDF]`
 > *O que faz.* Troca kernels mantendo o custo. Três 3×3 viram seis 2×2 e o erro top-5 cai de 15,9 para 14,9 % na ImageNet; com a profundidade fixa, largura e tamanho do
 > filtro (3×3 ou 2×2) "não mostram prioridade" um sobre o outro. *Por que importa.* É o precedente direto do nosso resultado com duas 2×2 por estágio, e mistura tamanhos por
-> estágio. Usa pad 0 e pad 1 em pares de 2×2. *Ação:* citar nos artigos 1 e 3 (não está em nenhum `refs.bib`).
+> estágio. Usa pad 0 e pad 1 em pares de 2×2. *Ação:* citado nos artigos 1 e 3 (24/12/2026).
 
 > **Bhardwaj et al., "Collapsible Linear Blocks for Super-Efficient Super Resolution" (SESR), MLSys 2022.** [arXiv 2103.09404](https://arxiv.org/abs/2103.09404) · `[PDF]`
 > *O que faz.* Uma busca guiada pela latência de uma NPU monta uma rede com 3×3 nas pontas e 2×2, 2×1, 3×2 e 2×3 no meio: 15 % menos latência que a SESR-M5 com a mesma
-> qualidade. *Por que importa.* É o trabalho mais próximo de misturar 2×2 e 3×3 por causa do hardware, e a busca também pôs 3×3 no começo. *Ação:* citar; é a comparação que
+> qualidade. *Por que importa.* É o trabalho mais próximo de misturar 2×2 e 3×3 por causa do hardware, e a busca também pôs 3×3 no começo. *Ação:* citado no artigo 1 (24/12/2026); é a comparação que
 > um revisor vai pedir.
 
 > **Wu et al., "Convolution with even-sized kernels and symmetric padding", NeurIPS 2019.** [arXiv 1903.08385](https://arxiv.org/abs/1903.08385) · `[PDF]`
@@ -170,11 +170,10 @@ Buscas sem resultado direto: "depthwise convolution DSP packing 4-bit FPGA", "Wi
 
 > **Li et al., "WinoGen", DAC 2024.** [10.1145/3649329.3657392](https://doi.org/10.1145/3649329.3657392) · `[PDF]`
 > *O que faz.* Gera o IP em Chisel. O IP F(6,3) roda 1×1, 3×3, 5×5 e 7×7 **no mesmo circuito** (tabela 1), e a tabela 2 traz VGG16, AlexNet e YOLOv2 em 8–16 bits. *Por que importa.* Trocar de kernel por
-> camada num motor Winograd não é inédito. *Ação:* já citado; ver o aviso abaixo.
+> camada num motor Winograd não é inédito. *Ação:* já citado; ver abaixo.
 
-> **Aviso para os artigos 2 e 3.** Eles citam o WinoGen como exemplo de motor com 2×2 por F(m,2) (`paper_winograd_fpga/main.tex:68`, `paper_recovery/main.tex:66` e `:104`). O texto do
-> WinoGen promete kernel arbitrário, mas a tabela 1 não lista nenhum F(m,2) e a seção de fundamentos diz que o kernel costuma ser ímpar ("usually, k is even and n is odd"). Reler e
-> trocar por "aceita kernel arbitrário", ou tirar a citação dessa frase.
+> **Nos artigos 2 e 3, corrigido em 24/12/2026.** Eles citavam o WinoGen como exemplo de motor com 2×2 por F(m,2). O texto promete tile e kernel arbitrários, mas a tabela 1 só traz kernels 1×1,
+> 3×3, 5×5 e 7×7, e a seção de fundamentos diz que o kernel costuma ser ímpar. A frase sobre 2×2 agora cita só o artigo do ISCAS, que tem o modo F(3,2).
 
 > **Ye et al., "HybridDNN", DAC 2020.** [arXiv 2004.03804](https://arxiv.org/abs/2004.03804) · `[PDF]`
 > *O que faz.* Cada instrução leva um campo `WINO_FLAG` que escolhe conv direta ou Winograd, e a exploração decide o modo; o modelo de latência erra 4,27 % (VU9P) e 4,03 % (PYNQ-Z1).

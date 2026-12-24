@@ -31,10 +31,6 @@ short, and 13 in `~/queue_wave2_normal.txt`, Phase 16; the feeders run on PCAD, 
 ## Papers
 
 - Literature notes, venues and 2027 deadlines (2026-12-24): `docs/LITERATURE_NOTES.md`. First dates: IJCNN 31/01, ISVLSI 01/03 (tentative), SBCCI 05/04.
-- Papers 2 and 3 cite WinoGen for 2x2 kernels with F(m,2) (`paper_winograd_fpga/main.tex:68`, `paper_recovery/main.tex:66`, `:104`); its Table 1 lists no F(m,2). Reread
-  and reword.
-- Not cited yet and close to us: He and Sun 2015 (`1412.1710`), SESR 2022 (`2103.09404`).
-
 - Paper 2 (`report/paper_winograd_fpga/`): four `\TODO` for the accelerator group. They are author order, their OK on the datapath subsection, whether F(4,3)
   closes above 193 MHz and which build the final ISCAS reports use, and their funding.
 - Which email the authors use: the papers say `rassouza@`, the long article `rafael.souza@inf.ufrgs.br`.
