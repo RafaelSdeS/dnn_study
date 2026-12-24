@@ -22,7 +22,17 @@ short, and 13 in `~/queue_wave2_normal.txt`, Phase 16; the feeders run on PCAD, 
 | `phase_16_resolution_in128_seed{43,44}` | 14 | does the kernel's cost depend on the image size? The rule reads at three seeds; 64 px is complete | PHASE16_LOG |
 | `phase_17_width_scaling{,_seed43,_seed44}` | 12 of 24 (one only needs its INT8 evaluation, 847300) | what a MAC buys, 33M to 840M | PHASE17_LOG |
 
+## Next on PCAD, behind the queue above
+
+- **`phase_18_kernel_order`** (`docs/logs/PHASE18_LOG.md`, rule fixed): kalt3-2's kernels in three other orders, 3 seeds, 9 runs on `tupi_4090_short`. Yamls and
+  registrations written and tested; PCAD pulls them only once the queue above is empty.
+
 ## Papers
+
+- Literature notes, venues and 2027 deadlines (2026-12-24): `docs/LITERATURE_NOTES.md`. First dates: IJCNN 31/01, ISVLSI 01/03 (tentative), SBCCI 05/04.
+- Papers 2 and 3 cite WinoGen for 2x2 kernels with F(m,2) (`paper_winograd_fpga/main.tex:68`, `paper_recovery/main.tex:66`, `:104`); its Table 1 lists no F(m,2). Reread
+  and reword.
+- Not cited yet and close to us: He and Sun 2015 (`1412.1710`), SESR 2022 (`2103.09404`).
 
 - Paper 2 (`report/paper_winograd_fpga/`): four `\TODO` for the accelerator group. They are author order, their OK on the datapath subsection, whether F(4,3)
   closes above 193 MHz and which build the final ISCAS reports use, and their funding.

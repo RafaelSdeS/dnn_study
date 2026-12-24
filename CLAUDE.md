@@ -30,9 +30,10 @@ Scope: classification on **Tiny ImageNet-200** (64×64, 200 classes), FP32 → Q
 | 15 | `phase_15_distillation` | does a 3×3 teacher close the 2×2 FC nets' gap? soft / hard distillation + 3×3 self-distillation control, 3 seeds: soft closes 2.76 of the 5.03 pp, hard nothing |
 | 16 | `phase_16_resolution` | does the kernel's cost depend on the image size? Tiny's 200 classes rebuilt from ImageNet (PCAD `~/datasets/imagenet_hf`) at 64 and 128 px, 7 nets |
 | 17 | `phase_17_width_scaling` | what a MAC buys: the AlexNet 64px GAP + BN net widened 33M → 840M (2×2 and 3×3 at equal MACs on every level, the alternating 3-2 at three widths); the layout's other designs against that curve |
+| 18 | `phase_18_kernel_order` | which part of the alternating 3-2 net pays: its three 3×3 and two 2×2 in three other orders, read against Phase 17's width curve (log + yamls; runs behind the PCAD queue) |
 
 What is queued or open: `TODO.md`; what is done: the phase logs (`docs/logs/PHASE<N>_LOG.md`). The article (`report/artigo_kernel/`) covers Phases 11–15.
-Phases 13–17 are **extra studies kept apart from Phase 11**: nothing under Phase 11 (yamls, figures, tests, log) reads their runs. A new experiment gets its own slug.
+Phases 13–18 are **extra studies kept apart from Phase 11**: nothing under Phase 11 (yamls, figures, tests, log) reads their runs. A new experiment gets its own slug.
 Phase 11's one recipe (`configs/experiments/_protocols/no_patience.yaml`): 500 ep SGD m0.9 lr 0.01 wd 5e-4 bs128, cosine, pad4-crop-flip + AutoAugment, He init, no early stopping; QAT 50 ep lr 1e-4 → 1e-6, BN intact, EMA observers. Every value is cited in the yaml and `docs/logs/PHASE11_LOG.md`.
 
 ## Artifacts

@@ -1,0 +1,10 @@
+# Replicates of phase_18_kernel_order.yaml (2026-12-24, docs/logs/PHASE18_LOG.md): the same three nets, three seeds from the
+# start. Same protocol as every Phase 11 run (_protocols/no_patience.yaml), enforced by tests/test_config.py: only the seed
+# differs (it also moves the 90/10 split).
+extends: _protocols/no_patience
+seed: 44
+name: phase_18_kernel_order_seed44
+models:
+  - alexnet_k3-3-3-2-2_stride2_2pool2x2_map8_gap_bn
+  - alexnet_k2-2-3-3-3_stride2_2pool2x2_map8_gap_bn
+  - alexnet_k2-3-2-3-3_stride2_2pool2x2_map8_gap_bn

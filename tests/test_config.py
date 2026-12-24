@@ -107,8 +107,8 @@ def test_every_phase_11_experiment_shares_the_protocol_exactly():
     assert reference["uniform_hparams"] is True
     assert reference["stages"] == ["fp32", "qat", "int8"]
 
-    # Phase 13 (the hybrids) and Phase 17 (width scaling), extra studies outside Phase 11, train on exactly this protocol too
-    names = [n for n in _experiment_names() if n.startswith(("phase_11_", "phase_13_", "phase_17_"))]
+    # Phase 13 (the hybrids), Phase 17 (width scaling) and Phase 18 (kernel order), extra studies outside Phase 11, train on exactly this protocol too
+    names = [n for n in _experiment_names() if n.startswith(("phase_11_", "phase_13_", "phase_17_", "phase_18_"))]
     assert len(names) >= 8, names  # the 8 files of the minimal design (2026-10-04)
     for name in names:
         cfg = load_config(f"experiments/{name}.yaml")
