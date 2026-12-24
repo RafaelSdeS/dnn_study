@@ -164,10 +164,10 @@ vgg_kernel_blocks_seed44,vgg16_kblocks3-2-3-3-3_stride1_5pool2x2_map2_gap_bn,44,
 vgg_kernel_blocks_seed44,vgg16_kblocks3-3-2-3-3_stride1_5pool2x2_map2_gap_bn,44,tupi6,59.02000069618225,59.32999849319458,59.359997510910034,True
 vgg_kernel_blocks_seed44,vgg16_kblocks3-3-3-2-3_stride1_5pool2x2_map2_gap_bn,44,tupi3,58.61999988555908,58.67999792098999,58.649998903274536,True
 vgg_kernel_blocks_seed44,vgg16_kblocks3-3-3-3-2_stride1_5pool2x2_map2_gap_bn,44,tupi6,58.799999952316284,58.789998292922974,58.810001611709595,True
-vgg_kernel_blocks_seed44,vgg16_kblocks2-3-2-3-2_stride1_5pool2x2_map2_gap_bn,44,,,,,False
-vgg_kernel_blocks_seed44,vgg16_kblocks3-2-3-2-3_stride1_5pool2x2_map2_gap_bn,44,,,,,False
+vgg_kernel_blocks_seed44,vgg16_kblocks2-3-2-3-2_stride1_5pool2x2_map2_gap_bn,44,tupi2,58.52000117301941,58.6899995803833,58.649998903274536,True
+vgg_kernel_blocks_seed44,vgg16_kblocks3-2-3-2-3_stride1_5pool2x2_map2_gap_bn,44,tupi1,57.88000226020813,57.8499972820282,57.87000060081482,True
 vgg_kernel_blocks_seed44,vgg16_kblocks2-2-2-3-3_stride1_5pool2x2_map2_gap_bn,44,tupi5,58.55000019073486,58.27000141143799,58.24999809265137,True
-vgg_kernel_blocks_seed44,vgg16_kblocks3-3-3-2-2_stride1_5pool2x2_map2_gap_bn,44,,,,,False
+vgg_kernel_blocks_seed44,vgg16_kblocks3-3-3-2-2_stride1_5pool2x2_map2_gap_bn,44,tupi2,58.70000123977661,58.84000062942505,58.78000259399414,True
 vgg_kernel_head,vgg16_k3x3_stride1_5pool2x2_map2_gap_bn,42,tupi3,59.3500018119812,59.380000829696655,59.46999788284302,True
 vgg_kernel_head,vgg16_k3x3_stride1_5pool2x2_map2_fcdrop_bn,42,tupi6,59.2199981212616,59.28000211715698,59.10999774932861,True
 vgg_kernel_head,vgg16_k2x2_stride1_5pool2x2_map2_gap_bn,42,tupi3,56.84000253677368,56.950002908706665,56.90000057220459,True
@@ -192,4 +192,4 @@ vgg_kernel_head_seed44,vgg16_k2x2_stride1_5pool2x2_map2_gap_bn,44,tupi3,56.83000
 vgg_kernel_head_seed44,vgg16_k3x3_stride1_5pool2x2_map2_fc_bn,44,,,,,False
 vgg_kernel_head_seed44,vgg16_k2x2_stride1_5pool2x2_map2_fc_bn,44,,,,,False
 vgg_kernel_head_seed44,vgg16_kalt3-2_stride1_5pool2x2_map2_gap_bn,44,tupi3,58.71000289916992,58.74999761581421,58.799999952316284,True
-vgg_kernel_head_seed44,vgg16_kalt3-2_stride1_5pool2x2_map2_fcdrop_bn,44,,,,,False
+vgg_kernel_head_seed44,vgg16_kalt3-2_stride1_5pool2x2_map2_fcdrop_bn,44,tupi1,59.81000065803528,59.780001640319824,59.689998626708984,True

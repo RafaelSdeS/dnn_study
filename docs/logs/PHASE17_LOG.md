@@ -49,3 +49,13 @@ FP32 test top-1 is the reading; INT8 in the tables (|INT8 - FP32| <= 0.5 pp in t
 - 2026-12-23 (sync): 1 of 24 in, 3x3 at w44 (33M) seed 42: 49.09 FP32 / 48.85 INT8. One seed, one kernel at the level: no rule
   read. Descriptive: 33M -> 75M gives 3.01 pp per doubling of MACs against 1.07 from 75M to 167M. The alternating 2-3
   (`phase_13_mixed_kernels`, 3 seeds, 122M) falls **below** the width curve (-0.76, band 0.46), the 3-2 above it (+1.27).
+- 2026-12-24 (sync): 12 of 24 in (7 at seed 42, 5 at seed 43). Not final: only 75M and 167M have 3 seeds of both kernels.
+  - Equal MACs, 2x2 - 3x3 in FP32 [band]: 33M -0.03 [0.57, 2 seeds], 375M -0.28 [0.57, 2 seeds], 840M -0.66 [0.80, 1 seed]; with 75M
+    -0.01 and 167M +0.02 [0.46], all five levels collapse so far. 840M in INT8 is -1.28, past its band, at one seed.
+  - Gain per doubling of MACs: 33M -> 75M +3.26 pp, 75M -> 167M +1.07, 167M -> 375M -0.28, 375M -> 840M -0.30. Width seems to stop
+    paying past 167M (level means 53.82, 53.49, 53.14).
+  - Alternating 3-2: above the curve at all three widths, +1.03 (w67) and +1.14 (w150) at one seed [0.80], +1.27 at three [0.46].
+  - The designs past 167M now have a curve to be read against (its 375M / 840M ends are at 2 and 1 seeds): two 2x2 per stage +3.51 and
+    two 3x3 +2.46 (one seed) above; 11x11 conv1 + 3x3 on it (+0.37); the original 11-5-3-3-3 -0.60 and 5x5 -4.14 below.
+  - 846548 (3x3 w225, seed 42) hit QOS short's 4 h inside the INT8 stage, after 500 + 50 epochs: 847300 re-evaluates it. 846859 (2x2 w225,
+    seed 43) got USR1 in the same stage, finished with a complete summary and was requeued anyway: cancelled.

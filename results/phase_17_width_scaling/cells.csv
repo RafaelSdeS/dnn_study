@@ -1,5 +1,7 @@
 key,n,fp32,fp32_min,fp32_max,int8,macs,kernels,width
-alexnet_k3x3_stride2_2pool2x2_map8_gap_bn_w44,1,49.0900,49.0900,49.0900,48.8500,33.5261,k3x3,0.4444
+alexnet_k2x2_stride2_2pool2x2_map8_gap_bn_w67,2,48.7900,48.6000,48.9800,48.8650,33.5207,k2x2,0.6667
+alexnet_k3x3_stride2_2pool2x2_map8_gap_bn_w44,2,48.8200,48.5500,49.0900,48.8250,33.5261,k3x3,0.4444
+alexnet_kalt3-2_stride2_2pool2x2_map8_gap_bn_w67,1,52.0800,52.0800,52.0800,52.0900,54.0241,kalt3-2,0.6667
 alexnet_k2x2_stride2_2pool2x2_map8_gap_bn,3,52.5767,52.3900,52.7000,52.3600,74.5984,k2x2,1.0000
 alexnet_k3x3_stride2_2pool2x2_map8_gap_bn_w67,3,52.5867,52.4200,52.9000,52.5900,75.0775,k3x3,0.6667
 alexnet_k11-2_stride2_2pool2x2_map8_gap_bn,3,55.9333,55.6400,56.1000,56.1100,97.6015,k11-2,1.0000
@@ -10,5 +12,10 @@ alexnet_k3x3_stride2_2pool2x2_map8_gap_bn,3,53.8100,53.5000,54.0000,53.8900,167.
 alexnet_k11-3_stride2_2pool2x2_map8_gap_bn,3,54.1400,53.5400,54.5500,54.0067,189.3519,k11-3,1.0000
 alexnet_k2x2stacked_stride2_2pool2x2_map8_gap_bn,1,57.2500,57.2500,57.2500,57.5500,200.7716,k2x2stacked,1.0000
 alexnet_k11-5-3_stride2_2pool2x2_map8_gap_bn,3,53.0767,52.8300,53.3100,52.8967,239.6836,k11-5-3,1.0000
+alexnet_kalt3-2_stride2_2pool2x2_map8_gap_bn_w150,1,54.7700,54.7700,54.7700,54.5100,268.6925,kalt3-2,1.5000
+alexnet_k2x2_stride2_2pool2x2_map8_gap_bn_w225,2,53.3500,53.0800,53.6200,53.3400,374.2848,k2x2,2.2500
+alexnet_k3x3_stride2_2pool2x2_map8_gap_bn_w150,2,53.6300,53.5800,53.6800,53.6500,374.8608,k3x3,1.5000
 alexnet_k3x3stacked_stride2_2pool2x2_map8_gap_bn,1,55.8700,55.8700,55.8700,56.1500,450.7914,k3x3stacked,1.0000
 alexnet_k5x5_stride2_2pool2x2_map8_gap_bn,3,49.2533,49.1600,49.3600,49.2267,464.0788,k5x5,1.0000
+alexnet_k2x2_stride2_2pool2x2_map8_gap_bn_w338,1,52.8100,52.8100,52.8100,52.6500,840.1190,k2x2,3.3750
+alexnet_k3x3_stride2_2pool2x2_map8_gap_bn_w225,1,53.4700,53.4700,53.4700,53.9300,840.9830,k3x3,2.2500

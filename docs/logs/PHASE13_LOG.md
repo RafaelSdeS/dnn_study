@@ -707,3 +707,6 @@ INT8, band 0.46 pp:
   cheapest of the four. The all-2x2 stacked body stays the recommendation.
 - Confound, not separated here: in the AlexNet and VGG16 alternations the order also sets how many convs are 3x3 (3 of 5 vs 2 of
   5; 7 vs 6 of 13) and which kernel the first conv has.
+- 2026-12-24 (queue, user's OK): the 39 unit hybrids and the 4 Bottleneck seeds moved from QOS normal to short (`tupi_4090_short`),
+  with the other 22 lines of `~/queue_wave2_normal.txt` that are not Phase 16: `~/queue_wave2b_short.txt`, feeder QOS=short MAX=15. The normal
+  queue had submitted nothing since 2026-12-19. No result here. The gate stands (each unit type's first run past epoch 1).

@@ -2834,3 +2834,13 @@ generalization paragraph with `alain_probes_2016`); macros `lrFcCostLo/Hi`, `fcE
     `bandVgg` 0.9), and ResNet-18's 7-3 -> 3x3 (-0.95, one seed) is now "at the edge of", not "inside", the single-seed band.
     `nRuns` 228 -> 238; still 10 pp. The VGG16 floor moves again with the four runs left: `macros --build --paper kernel` then.
   - `tests/test_phase11_figures.py` had expected the VGG16 seed yamls without kalt3-2 since 192b7fa: fixed.
+
+- 2026-12-24 (sync): the last 4 of the 14 runs of 2026-12-16 are in, seed 44 of `vgg16_kalt3-2` FC + Dropout and of
+  `vgg16_kblocks{2-3-2-3-2,3-2-3-2-3,3-3-3-2-2}`. By the rule (3-seed means, band 0.46 pp), test top-1 FP32 / INT8:
+  - VGG16 FC + Dropout alternating 3-2, 59.51 / 59.63: **above** 3x3 (+0.68 / +0.76; FP32 +0.08 / +0.49 / +1.47 by seed, so 3x3's
+    low seed 44, 58.34, carries much of it), **ties** 2x2 (+0.34 / +0.39).
+  - Blocks 2-3-2-3-2 58.61 / 58.62, 2-2-2-3-3 58.57 / 58.53, 3-3-3-2-2 58.52 / 58.52, 3-2-3-2-3 58.17 / 58.23: the four multi-block
+    patterns **do not separate from each other** (0.44 / 0.39 between the extremes). All four are below 3x3 (-0.66 to -1.10 /
+    -0.83 to -1.21) and above 2x2 (+1.33 to +1.76 / +1.23 to +1.61).
+  - The VGG16 noise floor stays at +-0.9 as printed (`bandVgg`). In paper_kernel_cost only two counts moved: `nRuns` 238 -> 242,
+    `nUnflagged` 150 -> 154.

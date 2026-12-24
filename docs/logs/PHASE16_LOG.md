@@ -95,3 +95,7 @@ of the export only, not a rule.
   kept on the laptop; PCAD's is overwritten by 847085 (its aggregate row too: check it on the next sync). The other 26 runs of
   this sync read the right dataset, and every Phase 16 line left in `~/queue_wave2_normal.txt` sets the variable. 64 px therefore
   stays at 13 of 14, 128 px at seed 42 only.
+- 2026-12-24 (sync): 847085 is in and read `imagenet200_64`: `k3x3stacked_..._in64` seed 44 is 62.09 FP32 / 62.45 INT8. 64 px is
+  complete, 7 nets x 3 seeds. Two per stage 3x3 -> 2x2 at 3 seeds: +1.44 [0.64] FP32 / +1.18 [0.67] INT8 (it was +1.51 [0.87] FP32 at
+  two); the other contrasts did not move. 128 px still at seed 42 only: the rule waits. Its 14 seed runs stay in QOS normal (846428
+  in Slurm, 13 in `~/queue_wave2_normal.txt`), because their INT8 stage alone is near QOS short's 4 h.

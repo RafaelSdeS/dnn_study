@@ -168,3 +168,7 @@ the kernel**; otherwise = none resolvable at 3 seeds. Per kind, on FP32 and on I
   2026-12-19): 48.90 FP32 / 48.81 INT8 at seed 42, 1.85 / 1.81 pp under the recipe's teacher (50.75 / 50.62). Its two students
   wait: 847065 (2x2) in Slurm, the 3x3 control in `~/queue_wave3_kd_nols.txt`. `distillation.py` now reads `kd_*` experiments only: a
   teacher entered `gap_closed.csv` as a kind of its own.
+- 2026-12-24 (sync): soft KD on the GAP + BN cells, seed 42 (845040 / 845041), FP32 / INT8: the 2x2 student **loses** 1.11 / 0.59 pp
+  (52.39 -> 51.28 FP32) and the 3x3 one gains 0.84 / 0.18 (53.50 -> 54.34), so the gap widens: gap closed -1.95 / -0.77, against +2.90 /
+  +2.26 with FC at the same seed. One seed, the rule is not read; but it asks for the same sign in 3 of 3, so "closes part of the
+  gap" is already out for GAP. Seeds 43 / 44 (845042-845045) decide between "nothing resolvable" and "widens it".
