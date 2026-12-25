@@ -172,3 +172,5 @@ the kernel**; otherwise = none resolvable at 3 seeds. Per kind, on FP32 and on I
   (52.39 -> 51.28 FP32) and the 3x3 one gains 0.84 / 0.18 (53.50 -> 54.34), so the gap widens: gap closed -1.95 / -0.77, against +2.90 /
   +2.26 with FC at the same seed. One seed, the rule is not read; but it asks for the same sign in 3 of 3, so "closes part of the
   gap" is already out for GAP. Seeds 43 / 44 (845042-845045) decide between "nothing resolvable" and "widens it".
+- 2026-12-25 (sync): soft KD on the GAP + BN cells, seed 43, 2x2 student only (845042): it loses again, 1.32 / 0.20 pp FP32 / INT8 (52.64 -> 51.32
+  FP32), after 1.11 / 0.59 at seed 42. Its 3x3 control (845043) is running, so there is no gap closed at this seed yet.

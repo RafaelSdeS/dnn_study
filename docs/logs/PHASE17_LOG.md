@@ -59,3 +59,11 @@ FP32 test top-1 is the reading; INT8 in the tables (|INT8 - FP32| <= 0.5 pp in t
     two 3x3 +2.46 (one seed) above; 11x11 conv1 + 3x3 on it (+0.37); the original 11-5-3-3-3 -0.60 and 5x5 -4.14 below.
   - 846548 (3x3 w225, seed 42) hit QOS short's 4 h inside the INT8 stage, after 500 + 50 epochs: 847300 re-evaluates it. 846859 (2x2 w225,
     seed 43) got USR1 in the same stage, finished with a complete summary and was requeued anyway: cancelled.
+- 2026-12-25 (sync): 16 of 24 in (7 at seed 42, 8 at seed 43, 1 at seed 44). Still not final: 33M, 375M and 840M lack seeds.
+  - Equal MACs, 2x2 - 3x3 in FP32 [band]: 33M -0.03 [0.57], 75M -0.01 [0.46], 167M +0.02 [0.46], 375M -0.17 [0.52], 840M -0.40 [0.69, 3x3 at
+    one seed]: all five collapse. INT8 at 840M is -0.98, past its band (-1.28 yesterday), and still rests on that one 3x3 seed.
+  - Gain per doubling of MACs: +3.26, +1.07, -0.33, -0.14 pp (level means 48.81, 52.58, 53.82, 53.44, 53.27).
+  - Alternating 3-2 above the curve at all three widths: +1.21 (w67, 2 seeds) [0.57], +1.27 (w100, 3 seeds) [0.46], +1.09 (w150, 2 seeds) [0.57].
+  - Seed 44's 3x3 w225 (847166) hit QOS short's 4 h at QAT epoch 35 and was not requeued: Slurm's USR1 most likely came after the FP32 fit's
+    stop check and before the QAT trainer existed, so it marked the finished trainer and was lost. Resubmitted (847405), it resumes
+    there. 847079 (3x3 w150, seed 44) finished with a complete summary and was requeued anyway: cancelled.

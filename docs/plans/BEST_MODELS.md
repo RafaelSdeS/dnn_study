@@ -176,7 +176,7 @@ figures 02, 11, 14 and 16.
 - **VGG16 with mixed kernels, 3 seeds (2026-12-24, PHASE11_LOG).** They do not change the ranking. GAP: the four patterns with two or three
   2x2 blocks reach 58.2-58.6 % FP32, not separable from each other, below 3x3 (59.27) and above 2x2 (56.84). FC + Dropout: the
   alternating 3-2 reaches 59.51 / 59.63, above 3x3 (58.83 / 58.87), level with 2x2 (59.17 / 59.24).
-- **Width (Phase 17, 12 of 24 runs, 2026-12-24, PHASE17_LOG).** So far 2x2 and 3x3 tie at equal MACs from 33M to 840M, and widening the 64px
+- **Width (Phase 17, 16 of 24 runs, 2026-12-25, PHASE17_LOG).** So far 2x2 and 3x3 tie at equal MACs from 33M to 840M, and widening the 64px
   GAP + BN net past 167M MACs adds nothing. Read it as final only at three seeds.
 - **Nothing out on PCAD (2026-12-06).** Last in: Phase 15's 12 distillation runs (PHASE15_LOG "2026-12-06": soft KD from the
   same-seed 3x3 closes part of the 2x2 FC + BN gap, +2.76 pp FP32 / +2.04 INT8 in 3 of 3 seeds, 5.03 -> 2.27 pp; the distilled 2x2,
